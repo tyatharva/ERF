@@ -4,7 +4,6 @@
     Real moisture_cutoff            = 500.0; pp_prob.query("moisture_source_cutoff", moisture_cutoff);
     Real moisture_cutoff_transition =  50.0; pp_prob.query("moisture_source_cutoff_transition", moisture_cutoff_transition);
 
-
     Vector<Real> zlevels;
     Gpu::DeviceVector<Real> d_zlevels;
 
@@ -25,11 +24,8 @@
     {
         const auto &box = mfi.tilebox();
         const Array4<Real>& qsrc_arr = qsrc->array(mfi);
-        if (box.length(0) != 1)
+        if (box.length(0) == 1)
         {
-            // spatially varying source not used in this problem
-            qsrc->setVal(0.0);
-        } else {
             ParallelFor(box, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
                 const Real z_cc = d_zlevels_arr[k];
                 if (z_cc < moisture_cutoff) {
