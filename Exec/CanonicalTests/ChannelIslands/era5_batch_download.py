@@ -189,7 +189,16 @@ def main():
         the two streams of a chunk run concurrently; each thread builds its
         own cdsapi client. Returns the batch filename."""
         bf = batch_name(stream, cs, ce)
-        expected = len(tsteps) * spec["fields_per_time"]
+        # CDS day/time lists are a CROSS PRODUCT, so a chunk that does not fill
+        # every (day, time) slot gets back MORE timesteps than it asked for and
+        # len(tsteps) is the wrong expectation. A 9-frame chunk (Jan 9 00..21Z
+        # plus Jan 10 00Z) is 2 days x 8 times = 16 timesteps: measured 7104
+        # messages against a len(tsteps) expectation of 3996, and the validator
+        # deleted a perfectly good download. Expect what download_batch actually
+        # requests. split_batch buckets by validity time and drops the surplus.
+        ndays = len({t.strftime("%d") for t in tsteps})
+        ntimes = len({t.strftime("%H:%M") for t in tsteps})
+        expected = ndays * ntimes * spec["fields_per_time"]
         if os.path.exists(bf) and not validate_batch(bf, expected):
             print(f"{tag} deleting invalid batch file for re-download", flush=True)
             os.remove(bf)
