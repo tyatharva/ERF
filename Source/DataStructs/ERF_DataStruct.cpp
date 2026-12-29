@@ -339,6 +339,15 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
         use_real_bcs = ( (init_type == InitType::WRFInput) || (init_type == InitType::Metgrid) );
     }
 
+    // A CustomBinary run takes its lateral boundary conditions from its lateral-forcing files
+    //    if asked to; otherwise those files only force the momentum in a sponge
+    if (init_type == InitType::CustomBinary) {
+        pp.queryAdd("use_real_bcs", use_real_bcs);
+#ifndef ERF_USE_NETCDF
+        if (use_real_bcs) { amrex::Error("erf.use_real_bcs needs ERF to be built with NetCDF"); }
+#endif
+    }
+
     if ( (init_type == InitType::WRFInput) || (init_type == InitType::Metgrid) ) {
         if (terrain_type != TerrainType::StaticFittedMesh) {
             amrex::Error("Only terrain_type = StaticFittedMesh are allowed with init_type = WRFInput or Metgrid");
@@ -1938,7 +1947,15 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
 
     // The lateral forcing and the real-data boundary conditions of a wrfbdy or met_em file
     //    would both drive the lateral boundaries
-    if (custom_binary_lateral_forcing && use_real_bcs) {
+    if (init_type == InitType::CustomBinary && use_real_bcs) {
+        if (!custom_binary_lateral_forcing) {
+            amrex::Error("ERROR: erf.use_real_bcs with erf.init_type = CustomBinary takes its data from the "
+                         "lateral-forcing files; set erf.custom_binary.lateral_forcing = true");
+        }
+        custom_binary_lateral_sponge_strength = zero;
+        amrex::Print() << "The custom binary files drive the lateral boundary conditions; "
+                       << "their lateral momentum sponge is off" << std::endl;
+    } else if (custom_binary_lateral_forcing && use_real_bcs) {
         amrex::Error("ERROR: 'erf.custom_binary.lateral_forcing' cannot be used with the real-data lateral "
                      "boundary conditions; set erf.use_real_bcs = false");
     }

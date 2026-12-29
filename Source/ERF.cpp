@@ -2589,6 +2589,9 @@ ERF::InitData_post ()
         // Create the needed bdy_data_xlo etc ... since we don't read it in from checkpoint any more
         // This follows init_from_wrfinput()
         //
+        if (solverChoice.use_real_bcs && solverChoice.init_type == InitType::CustomBinary) {
+            fill_bdy_data_from_custom_binary();
+        }
         bool use_moist = (solverChoice.moisture_type != MoistureType::None);
         if (solverChoice.use_real_bcs && solverChoice.init_type == InitType::WRFInput) {
 
@@ -5431,6 +5434,9 @@ ERF::init_only (int lev, double elapsed_time)
         // ERF_InitFromCustomBinary.cpp); the physbc's are needed for the base state's ghost cells
         make_physbcs(lev);
         init_from_custom_binary(lev, elapsed_time);
+#ifdef ERF_USE_NETCDF
+        if (solverChoice.use_real_bcs && lev == 0) { fill_bdy_data_from_custom_binary(); }
+#endif
     } else if ( (solverChoice.init_type == InitType::Uniform        ) ||
                 (solverChoice.init_type == InitType::ConstantDensity) ||
                 (solverChoice.init_type == InitType::Isentropic     ) ||
@@ -6448,9 +6454,10 @@ ERF::ParameterSanityChecks ()
         }
     }
 
-    // We don't allow use_real_bcs to be true if init_type is not either InitType::WRFInput or InitType::Metgrid
+    // We don't allow use_real_bcs to be true if init_type is not InitType::WRFInput, InitType::Metgrid or InitType::CustomBinary
     AMREX_ALWAYS_ASSERT( !solverChoice.use_real_bcs ||
-                        ((solverChoice.init_type == InitType::WRFInput) || (solverChoice.init_type == InitType::Metgrid)) );
+                        ((solverChoice.init_type == InitType::WRFInput) || (solverChoice.init_type == InitType::Metgrid) ||
+                         (solverChoice.init_type == InitType::CustomBinary)) );
 
     if (solverChoice.use_wrf_bdy_density) {
         if (!solverChoice.use_real_bcs || solverChoice.init_type != InitType::WRFInput) {

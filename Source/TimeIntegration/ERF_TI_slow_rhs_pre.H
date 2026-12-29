@@ -230,7 +230,7 @@
         // Add nudging terms on moist variables if we have a non-zero relaxation region
         // *****************************************************************************
 #if defined(ERF_USE_NETCDF)
-        if ( solverChoice.use_real_bcs && (level==0) &&
+        if ( solverChoice.use_real_bcs && (level==0) && (real_width > 0) &&
              (solverChoice.moisture_type != MoistureType::None) )
         {
             Real bdy_factor = solverChoice.bdy_nudge_factor;
