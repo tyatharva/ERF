@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Shared plotfile guard for the scoring scripts.
 
-RECONSTRUCTED 2026-08-04. The original was committed in d17e6dfb ("Close the
+RECONSTRUCTED 2026-08-04. The original was committed in cf67f8e1 ("Close the
 plotfile guard gap: one shared module, all seven scoring scripts") but git never
 actually tracked it: .gitignore carried a bare `plt*`, meant for AMReX plotfile
 DIRECTORIES, which also matched `plt_guard.py`. The commit message describes a

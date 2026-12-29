@@ -310,18 +310,18 @@ The anelastic dycore now completes the full-physics 24-h hindcast (Morrison
 
 1. GMRES false convergence (dJ-deflation in TerrainPoisson::apply) --
    see UPSTREAM_ISSUES 6d/6e/6f and erf-model/ERF#3487.
-2. Prescribed-inflow projection, minimal mask (32e4d49f): zero correction
+2. Prescribed-inflow projection, minimal mask (1e7d19e0): zero correction
    fluxes ONLY on the domain-boundary normal faces (the only faces the
    set_width=1 real-BC fill overwrites) plus terrain/lid. Do NOT mask the
    second face layer -- that traps each boundary column's integrated
    convergence and pumps rho/theta/qv (dJ-weighted, worst in the deep top
    cells). Post-solve physical divergence: max ~1.5e-9.
-3. THE key bug (32e4d49f): the anelastic branch of SlowRhsPost copied raw
+3. THE key bug (1e7d19e0): the anelastic branch of SlowRhsPost copied raw
    momenta into avg_{x,y,z}mom, but scalar advection consumes those as
    area-weighted metric fluxes with OMEGA in the z slot. Scalars were
    advected with rho*w while rho used Omega -> exponential qv/theta pumping
    over terrain slopes (e-fold ~65 s; invisible on flat idealized cases).
-4. Radiation p0 (d82162d9): with rho frozen at rho0, EOS pressure inherits
+4. Radiation p0 (796b00aa): with rho frozen at rho0, EOS pressure inherits
    the flat ERA5 extrapolation below its lowest level (dp ~ 0 over the first
    5 levels; exactly 0 in SP -> non-finite RRTMGP taus). Anelastic radiation
    now uses the hydrostatic reference p0(z), T = theta*Exner(p0).

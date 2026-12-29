@@ -1,9 +1,83 @@
 # ChannelIslands ERF Hindcast — Handoff
 
-**Written 2026-07-30.** Assumes you have none of the prior session's context.
+**Section 0 updated 2026-12-29 and is current. Sections 1–8 were written
+2026-07-30/08-01** and are kept for background; where they disagree with section 0,
+section 0 wins. Assumes you have none of the prior session's context.
 Everything here is reconstructable from `Exec/CanonicalTests/ChannelIslands/UPSTREAM_ISSUES.md`,
-which is the campaign's numbered evidence log (items 1–51). Where this document
+which is the campaign's numbered evidence log (items 1–87). Where this document
 says "item N", read that entry for the full evidence.
+
+---
+
+## 0. Current state
+
+Last model run: 2026-08-05. Nothing is running.
+
+### Active configuration
+
+All-ocean diagnostic domain (item 82), deck `inputs_c404_ocean_25h`: 96×96×96 at
+3 km, no nest, single precision, `fixed_dt = 0.75`, start 2020-12-28 00Z, hourly
+CONUS404 frames with ice species (`pod_data_hourly_ice/`), Morrison + MYNN-EDMF,
+`buoyancy_type = 2`, `hindcast_ic_frame_theta = 1`. It was built to separate the
+over-water error from the terrain error.
+
+### Latest scores
+
+Hours 0–3 vs MRMS, interior only (outer 10 cells excluded). Runs `run_M_davies`
+and `run_M_nscbc`:
+
+| field | bias | corr | cells >10 mm | FSS 1 mm/15 km | FSS 5 mm/27 km | FSS 10 mm/45 km |
+|---|---|---|---|---|---|---|
+| ERF Davies | 1.35× | +0.380 | 9.4% | 94.6 | 66.2 | 4.8 |
+| **ERF NSCBC** | **1.24×** | **+0.527** | **10.3%** | **93.9** | **76.9** | **9.9** |
+| WRF d02 | 1.09× | +0.596 | 4.6% | 95.4 | 87.3 | 24.8 |
+| HRRR F03 | 1.18× | +0.684 | 4.6% | 96.9 | 80.1 | 34.0 |
+| MRMS | 1.00× | — | 0.8% | — | — | — |
+
+Reproduce with `scoring/score_window.py` (0 3 ocean) and `scoring/fss_heatmap.py`;
+figures come from `scoring/final_fig.py`; the HRRR reference from `pod/hrrr_ref.py`.
+In `final_fig.py`, "No-Nest ERF" is Davies in the WRF figure and NSCBC in the HRRR
+figure.
+
+### Defects fixed since sections 1–8 were written
+
+- Surface never ingested; land skin temperature and roughness (items 60 and on)
+- MOST `*_star` denominator, surface TKE source, TKE floor (69, 70)
+- `buoyancy_type = 2`: a mitigation, not a fix (77–81)
+- Frame indexing ignored `start_datetime` (83)
+- Rain loaded into the cloud-ice field in every Morrison run (87)
+- IC theta from the frame rather than a hydrostatic reconstruction, and a duplicate
+  bulk momentum drag removed (no item; see the commit "Four surface/IC defects")
+
+**Every absolute precipitation score measured before 2026-08-05 predates some of
+these**, including all of section 2.
+
+### Closed since then
+
+- **Section 3's "next test" (NSCBC σ = 1) has been run and it falsified item 51**
+  (item 52): the south-face flux sign was fixed and the orographic excess got worse.
+  σ is also inert on the ocean domain from 0 to 2 (item 86).
+- PBL scheme choice (75), moist advection scheme (86) and vertical resolution (77)
+  do not move the error.
+
+### Open
+
+1. **Heavy-rain tail.** ERF puts about 10% of cells above 10 mm, WRF and HRRR 4.6%,
+   MRMS 0.8%. Unchanged by a WSM6/Morrison swap, so probably dynamical.
+2. **No land run has all the fixes.** Domain A has not been rerun since 2026-08-05.
+   NSCBC died there with `buoyancy_type = 2` (item 79); recheck that first.
+3. **Evidence is one storm, 3 hours, ocean only.**
+4. **NaN on the truncated final step** (`stop_datetime`, dt < `fixed_dt`). Both final
+   runs exit this way, timed at about 11400 s. Decks stop 10 min past the scored window
+   to stay clear of it; the scored output is unaffected.
+5. **Upstream integration.** This branch forked from upstream at `bbd516fa`
+   (2026-06-09).
+
+### Commit hashes changed on 2026-12-29
+
+History after `bbd516fa` was rewritten to remove co-author trailers; no file content
+changed. Hashes cited in tracked files were updated. Older clones must be re-cloned
+or reset to `origin/ERF`.
 
 ---
 
@@ -88,7 +162,7 @@ choice.
 
 ---
 
-## 3. THE OPEN QUESTION — item 51
+## 3. THE OPEN QUESTION — item 51 (FALSIFIED by item 52, see section 0)
 
 **The orographic excess is a boundary spin-down failure, and it is NSCBC-specific.**
 
@@ -132,7 +206,7 @@ right orographic response. They fail at different points in the same chain.**
 Do not read "Davies tracks the driver" as "use Davies" — its low-level wind over
 the ranges is 3.3–7.4 m/s against d02's 11–13, and too westerly (279–291° vs 242°).
 
-### The next test — NOT YET RUN
+### The next test — SUPERSEDED, see section 0
 
 **NSCBC σ = 1, 23 h, Morrison, du_max = 8.** σ is the coupling to the far field
 (σ=1 fully driver-driven, σ=0 fully interior-extrapolated); 0.03 is nearly
@@ -306,7 +380,7 @@ surface. The k=0 plane is the raw terrain file.
 
 ```
 Exec/CanonicalTests/ChannelIslands/
-├── UPSTREAM_ISSUES.md      # THE evidence log, items 1–51. Read this first.
+├── UPSTREAM_ISSUES.md      # THE evidence log, items 1–87. Read this first.
 ├── RUNBOOK.md              # build + run procedures, failure modes
 ├── validated_config.txt    # canonical config; MUST/EXCEPT/DOMAIN lines
 ├── inputs_hindcast         # ERA5 (Jan 9) deck
@@ -329,7 +403,7 @@ a mismatch**. `EXCEPT` marks a deliberate, documented divergence. Adding a knob
 makes it mandatory; there is no third option. Every knob carries a `prov:`
 provenance line — what it was set for, when, and against which configuration.
 `[BROKEN-IC]` marks knobs set before the `frame_from_T` thermodynamic correction
-(commit `617017b0`) and never re-validated — treat those as open questions, not
+(commit `8a397b21`) and never re-validated — treat those as open questions, not
 settled configuration.
 
 ### Key scoring scripts

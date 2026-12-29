@@ -1,6 +1,6 @@
 # Predictions for the 71 h NSCBC-vs-Davies comparison
 
-Written **before** either arm was launched, at commit `dc4a29fe` (the item-60
+Written **before** either arm was launched, at commit `11e55ca1` (the item-60
 surface fix). Recorded so the result can falsify something rather than be
 explained after the fact. Every number below is from the campaign record; where
 the record is a single measurement rather than a fit, that is said.
