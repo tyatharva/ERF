@@ -36,7 +36,8 @@ ERF::timeStep (int lev, double time, int /*iteration*/)
     //     wrflowinp, we need to check whether it's time to read in more.
     //
     bool use_moist = (solverChoice.moisture_type != MoistureType::None);
-    if (solverChoice.use_real_bcs && (lev==0))
+    // The planes of a CustomBinary run are all read at the start.
+    if (solverChoice.use_real_bcs && (lev==0) && solverChoice.init_type != InitType::CustomBinary)
     {
         MultiFab r_hse(base_state[lev], make_alias, BaseState::r0_comp, 1);
         Array<MultiFab*, AMREX_SPACEDIM> area_vec = {ax[lev].get(), ay[lev].get(), az[lev].get()};

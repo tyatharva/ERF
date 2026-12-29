@@ -1592,6 +1592,14 @@ public:
     //    (see ERF_InitFromCustomBinary.cpp)
     void init_from_custom_binary (int lev, double elapsed_time);
 
+#ifdef ERF_USE_NETCDF
+    /**
+     * Fill the lateral boundary planes of the real-data boundary conditions from the
+     * lateral-forcing files of a CustomBinary run.
+     */
+    void fill_bdy_data_from_custom_binary ();
+#endif
+
 #ifdef ERF_USE_WINDFARM
     void init_windfarm (int lev);
     void fill_windfarm_markers (int lev);

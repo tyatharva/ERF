@@ -192,3 +192,114 @@ ERF::init_from_custom_binary (int lev, double elapsed_time)
     base_state[lev].FillBoundary(geom[lev].periodicity());
     (*physbcs_base[lev])(base_state[lev],0,base_state[lev].nComp(),base_state[lev].nGrowVect());
 }
+
+#ifdef ERF_USE_NETCDF
+namespace {
+/**
+ * Copy one component of src, over the box of dest, into dest on every rank.  dest has the
+ * index type of src.
+ */
+void
+copy_to_plane (const MultiFab& src, int scomp, FArrayBox& dest)
+{
+    MultiFab plane(BoxArray(dest.box()), DistributionMapping(Vector<int>({0})), 1, 0);
+    plane.ParallelCopy(src, scomp, 0, 1);
+
+    const Long npts = dest.box().numPts();
+    Gpu::PinnedVector<Real> buf(npts, zero);
+    for (MFIter mfi(plane); mfi.isValid(); ++mfi) {   // rank 0 only
+        Gpu::copy(Gpu::deviceToHost, plane[mfi].dataPtr(), plane[mfi].dataPtr() + npts, buf.begin());
+    }
+    ParallelDescriptor::Bcast(buf.data(), npts, 0);
+    Gpu::copy(Gpu::hostToDevice, buf.begin(), buf.end(), dest.dataPtr());
+}
+}
+
+/**
+ * Fill the lateral boundary planes of the real-data boundary conditions from the custom binary
+ * files in erf.custom_binary.boundary_data_dir (erf.init_type = CustomBinary with
+ * erf.use_real_bcs = true).  The planes hold u, v, theta and qv, as those of a met_em file do
+ * (see init_from_metgrid); fill_from_realbdy imposes them at the boundary, and the relaxation
+ * zone, where erf.real_width > 0, relaxes toward them.
+ *
+ * The first file holds the data at the start of the run.
+ */
+void
+ERF::fill_bdy_data_from_custom_binary ()
+{
+    const int lev = 0;
+
+    if (geom[lev].isPeriodic(0) || geom[lev].isPeriodic(1)) {
+        Error("Cannot set periodic lateral boundary conditions when reading in real boundary values");
+    }
+
+    const std::vector<std::string> files =
+        custom_binary_files::list_files(solverChoice.custom_binary_boundary_data_dir,
+                                        solverChoice.custom_binary_data_interval_in_hrs,
+                                        "erf.custom_binary.boundary_data_dir");
+    const int ntimes = static_cast<int>(files.size());
+    if (ntimes < 2) {
+        Abort("erf.use_real_bcs with erf.init_type = CustomBinary needs at least two files in "
+              "erf.custom_binary.boundary_data_dir");
+    }
+
+    bdy_time_interval = solverChoice.custom_binary_data_interval_in_hrs * 3600.0;
+    start_bdy_time    = start_time;
+    final_bdy_time    = start_time + (ntimes-1) * bdy_time_interval;
+
+    // The planes span the specified cell even where there is no relaxation zone
+    const int width = std::max(real_width, 1);
+    const Box domain = geom[lev].Domain();
+    Box xlo = domain; xlo.setBig  (0, domain.smallEnd(0) + width - 1);
+    Box xhi = domain; xhi.setSmall(0, domain.bigEnd(0)   - width + 1);
+    Box ylo = domain; ylo.setBig  (1, domain.smallEnd(1) + width - 1);
+    Box yhi = domain; yhi.setSmall(1, domain.bigEnd(1)   - width + 1);
+
+    const BoxArray&            ba = vars_new[lev][Vars::cons].boxArray();
+    const DistributionMapping& dm = vars_new[lev][Vars::cons].DistributionMap();
+    const IntVect              ng = vars_new[lev][Vars::cons].nGrowVect();
+
+    MultiFab cons(ba, dm, vars_new[lev][Vars::cons].nComp(), ng);
+    MultiFab xvel(convert(ba, IntVect(1,0,0)), dm, 1, ng);
+    MultiFab yvel(convert(ba, IntVect(0,1,0)), dm, 1, ng);
+    MultiFab zvel(convert(ba, IntVect(0,0,1)), dm, 1, ng);
+    MultiFab latlon(ba, dm, 2, ng);
+    MultiFab prim(ba, dm, 2, 0);   // theta and qv
+
+    const int qv_comp = solverChoice.moisture_indices.qv;
+
+    Vector<Vector<FArrayBox>>* planes[4] = {&bdy_data_xlo, &bdy_data_xhi, &bdy_data_ylo, &bdy_data_yhi};
+    const Box                  boxes [4] = {xlo, xhi, ylo, yhi};
+    for (auto* p : planes) { p->clear(); p->resize(ntimes); }
+
+    for (int itime = 0; itime < ntimes; ++itime)
+    {
+        FillFromCustomBinaryFile(lev, files[itime], z_phys_nd[lev], cons, xvel, yvel, zvel, latlon);
+
+        prim.setVal(zero);
+        MultiFab::Copy(prim, cons, RhoTheta_comp, 0, 1, 0);
+        MultiFab::Divide(prim, cons, Rho_comp, 0, 1, 0);
+        if (qv_comp >= 0) {
+            MultiFab::Copy(prim, cons, qv_comp, 1, 1, 0);
+            MultiFab::Divide(prim, cons, Rho_comp, 1, 1, 0);
+        }
+
+        for (int n = 0; n < 4; ++n) {
+            Vector<FArrayBox>& p = (*planes[n])[itime];
+            p.resize(MetGridBdyVars::NumTypes);
+            // A staggered plane holds the faces of its cells, the domain boundary's included
+            p[MetGridBdyVars::U ].resize(convert(boxes[n], IntVect(1,0,0)), 1, The_Pinned_Arena());
+            p[MetGridBdyVars::V ].resize(convert(boxes[n], IntVect(0,1,0)), 1, The_Pinned_Arena());
+            p[MetGridBdyVars::T ].resize(boxes[n], 1, The_Pinned_Arena());
+            p[MetGridBdyVars::QV].resize(boxes[n], 1, The_Pinned_Arena());
+            copy_to_plane(xvel, 0, p[MetGridBdyVars::U ]);
+            copy_to_plane(yvel, 0, p[MetGridBdyVars::V ]);
+            copy_to_plane(prim, 0, p[MetGridBdyVars::T ]);
+            copy_to_plane(prim, 1, p[MetGridBdyVars::QV]);
+        }
+    }
+
+    Print() << "Real boundary conditions from " << ntimes << " custom binary files, one every "
+            << bdy_time_interval << " s; relaxation zone " << real_width << " cells" << std::endl;
+}
+#endif
