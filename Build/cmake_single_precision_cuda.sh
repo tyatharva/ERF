@@ -3,6 +3,10 @@
 # inside the erf-hindcast image. RRTMGP uses ERF's AMReX backend, which is the
 # only one that works in single precision, so no submodule patch is needed.
 #
+# CUDA fast math (AMReX's default) is off: its less accurate pow left the base state
+# 0.0087 Pa/m out of hydrostatic balance on the Channel Islands case, above ERF's limit
+# of 0.0078; without it the largest imbalance is 0.0035.
+#
 # Set ERF_SOURCE_DIR / ERF_BUILD_DIR / ERF_BUILD_JOBS to override the defaults.
 set -e
 : "${ERF_SOURCE_DIR:=$(cd "$(dirname "$0")/.." && pwd)}"
@@ -15,6 +19,7 @@ cmake -DCMAKE_BUILD_TYPE:STRING=Release \
       -DCMAKE_CUDA_ARCHITECTURES=89 \
       -DAMReX_CUDA_ARCH=8.9 \
       -DKokkos_ARCH_ADA89:BOOL=ON \
+      -DAMReX_CUDA_FASTMATH:BOOL=OFF \
       -DERF_ENABLE_MPI:BOOL=ON \
       -DERF_ENABLE_CUDA:BOOL=ON \
       -DERF_ENABLE_RRTMGP:BOOL=ON \
