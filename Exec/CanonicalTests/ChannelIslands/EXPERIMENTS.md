@@ -1,0 +1,133 @@
+# Experiments not carried into the port
+
+Written 2026-12-29, when the Channel Islands work moved from the `ERF` branch
+(forked from upstream at `bbd516fa`, 2026-06-09) to `port-2026-12` (upstream
+`74e0415bb`, 2026-12-29). This lists what was tried and left behind, what was
+measured, and how far each result can be trusted.
+
+The code for every entry is on the `ERF` branch. "Item N" is the numbered entry in
+that branch's `Exec/CanonicalTests/ChannelIslands/UPSTREAM_ISSUES.md`, which has the
+full method and data.
+
+## Read this before citing a number
+
+Several defects affected all runs made before they were fixed:
+
+| Defect | Item | Effect on earlier runs |
+|---|---|---|
+| CONUS404 winds not rotated to the run projection | 58, 62 | vectors off by 8.5–22° |
+| Surface never ingested; uniform 271 K sea everywhere | 60 | almost no surface moisture flux |
+| Wind initialised at rest | 64 | the first 12–16 h of each run is the domain filling |
+| Surface-layer `*_star` sign flip, no surface TKE source, TKE floor | 69, 70 | surface cooling, dead boundary layer |
+| Frame index ignored `start_datetime` | 83 | some windows ran on the wrong hours |
+| Rain loaded into cloud ice (all Morrison runs) | 87 | initial and boundary rain in the wrong species |
+| "MYNN-EDMF" had no mass flux: its EDMF routines were compiled out, and upstream describes the driver as a copy of MYNN 2.5 | – | every "MYNNEDMF" run is effectively MYNN 2.5 |
+
+The **evidence** labels below mean:
+
+- **Structural**: rests on algebra or an operator-level measurement, so the defects
+  above do not undermine it.
+- **Relative**: compares runs that shared the same defects. The direction is probably
+  right; the magnitudes are not citable.
+- **Retest**: do not cite without repeating it on the port.
+
+## 1. Lateral boundary formulations
+
+The problem: a Davies relaxation band produces spurious vertical motion. Its ramp
+`F` adds a term `grad(F).(A-B)` to the momentum divergence that has no physical
+counterpart. Peak position scales with band width and peak amplitude with 1/width
+(49.9 / 36.1 / 21.6% of cells above 1 m/s at widths 10 / 15 / 20) (item 18).
+
+| Experiment | Setting | Result | Item | Evidence |
+|---|---|---|---|---|
+| Relax density with the momentum | `hindcast_mass_consistent_bdy` | near-wall w rms 0.71 → 4.33 m/s, growing with height | 18 | Relative |
+| Relax density in the band only | `hindcast_relax_rho` | interior bias 17.1x against 4.05x for Davies | 18 | Relative |
+| Cancel the ramp term with a momentum increment | `hindcast_ramp_div_correction` | the residual is as large as the artifact; tapering it leaves the peak, sending it out through the wall raises the interior background from 11% to 32–56% | 18 | Structural |
+| Helmholtz projection of the relaxation forcing | not built | 86–94% of the forcing is a pure gradient, so projecting it out removes the forcing itself | 18 | Structural |
+| Relax tangential wind only | `realbdy_tangential_only` | inflow-wall rain about 20x Davies; land bias 66x | 18 | Relative; agrees with the projection result |
+| Apply relaxation once per step, outside the slow RHS | `realbdy_relax_split` | no change: peak 49.85% → 50.17% | 18 | Relative |
+| Zero w in the specified zone | `hindcast_bdy_w_zero` | no effect | commit "Step 1: MPAS-A w=0" | Relative |
+| Blend band density toward the driver, with or without rescaling momentum | `hindcast_blend_band_density`, `hindcast_blend_momentum` | cuts calm-day mass growth, but injects density in the band; rescaling the momentum changes nothing | 12, 14 | Relative |
+| Smooth the band corners | `F = xi^2 + eta^2 - xi^2 eta^2` | same failure at the same corner, 18.001 h against 18.002 h | 27d | Relative |
+| Sweep the band width | `real_width` 1–7 | the artifact is monotone in width; placement is a step, then flat | 36b, 36e | Relative |
+| Spectral nudging | not built | Davies' placement advantage reverses above 200 km, so the premise fails | 36c | Retest |
+| Mesinger/Eta scheme | not built | primary sources unavailable; over-specified at outflow for this moisture set | handoff §4 | Scoping only |
+
+**NSCBC variants.** NSCBC itself is being ported, in the form the final runs used
+(`nscbc_outflow = 0` with the regime latch). These variants are not:
+
+| Experiment | Setting | Result | Item | Evidence |
+|---|---|---|---|---|
+| Tune the incoming-wave weight | `nscbc_sigma` | on ERA5, 0.1 and 0.3 crash and no value reaches Davies' placement; on the ocean case 0, 0.25 and 2.0 give the same correlation (+0.464 to +0.465) | 34, 53, 86 | Relative |
+| Keep a 3-cell band behind the NSCBC wall | `nscbc_keep_ramp` | recovers Davies' placement and 76% of its wall artifact | 36 | Relative |
+| Outflow without the regime latch | removed during the campaign | dies at 4.7 h when a face reverses; the latch fixes survival | 19d, 33 | Relative |
+| Riemann outflow | `nscbc_outflow = 1` | outflow-wall excess 6.35x against 1.85x for extrapolation; interior 2.63x wet against 0.19x dry | 33 | Relative |
+
+**The Davies/NSCBC ranking changed during the campaign.** Items 33–36 found Davies
+better at placement. Item 68, a 72 h pair run after the surface and rotation fixes,
+found the opposite: over all land, r = 0.048 for Davies and 0.532 for NSCBC, and about
+equal once the boundary bands are excluded (0.541 and 0.572). The final ocean pair,
+which has every fix above except EDMF, gives +0.380 and +0.527 over hours 0–3. Cite
+the later results, and only after repeating them on the port.
+
+## 2. Initial state and vertical motion
+
+| Experiment | Setting | Result | Item | Evidence |
+|---|---|---|---|---|
+| Diagnose initial w from continuity | `hindcast_ic_diagnose_w` | gentler start (dt 0.038 → 0.204 s), but the wind profile is unchanged to about three figures; the dynamics regenerate w within 300 s | 76c | Relative |
+| Moist hydrostatic base state | `hindcast_moist_base_state` | 26 m wind ratio 3.12 → 3.10; the imbalance is removed acoustically in seconds | 81 | Relative |
+| More vertical levels, 48 → 96 | grid | 5% better at 26 m; median w 39% worse | 77 | Relative |
+| Numerical diffusion | `num_diff_coeff = 0.2` | slightly worse at 26 m (3.55 → 3.77) | 77 | Relative |
+| 48 h spin-up lead | deck | near/far wall ratio 4.49 → 4.53, so the wall excess is not spin-up | 65 | Relative |
+
+`buoyancy_type = 2` helped (26 m ratio 3.12 → 1.76, target 1.24) but nobody
+established why. It is a deck setting, so nothing needs porting. Upstream has since
+changed the CustomBinary base state, so test it again.
+
+## 3. Physics
+
+| Experiment | Setting | Result | Item | Evidence |
+|---|---|---|---|---|
+| Remove all turbulence closures | `pbl_type`, `les_type` = None | wind error unchanged | 75 | Relative; never covered real EDMF |
+| MYNN 2.5 in place of "MYNN-EDMF" | `pbl_type` | no useful change | 52, 54 | Retest: both were effectively MYNN 2.5 |
+| WSM6 in place of Morrison | `moisture_model` | on land, doubles the domain maximum (17.5 → 34.7 in); on the ocean, correlation +0.482 against +0.527 | 49, last commit | Retest: item 87 affected both |
+| Horizontal Smagorinsky | `les_type = Smagorinsky2D` | unstable above a viscosity threshold about 600x below the usual Cs = 0.25 | 45, 48 | Retest: upstream rewrote the diffusion |
+| Vertical-velocity damping | `w_damping_cfl` | 21 million damping events, little effect; `w_damping_const` alone does nothing | 54 | Relative |
+| Moist advection scheme | WENOZ5, Upwind_3rd, Upwind_5th, Blended | correlation +0.458 to +0.465; WENOZ5 crashed on number concentrations in the ERA5 case | 24, 86 | Relative |
+| MM5 land model | `soil_theta`, `diag_interval` | exports one flux where the surface layer needs four, so it never couples | runbook | Structural; upstream has removed MM5 |
+| Bulk surface flux and drag | `hindcast_bulk_surface_flux`, `hindcast_surface_drag_mom` | counted the surface flux twice on top of the surface layer | 71, last commit | Structural; upstream has removed this code |
+
+## 4. Nesting (3 km parent, 1 km nest)
+
+The fork connected ERF's unused nest relaxation code and tried five interface
+configurations (`cf_relax_rho`, `cf_nudge_factor`, `cf_blend_alpha`, `cf_set_width`).
+
+- With a 10-cell relaxation zone, one run of a convective case completed 3,500 steps cleanly.
+- Repeats of that exact configuration died at 151, 181 and 211 steps, so the clean run
+  was luck.
+- A strong winter jet killed every configuration, between about 330 and 1,140 steps.
+
+Conclusion: not usable in single precision on a GPU at the time (item 17). A
+double-precision control was never run, so precision and algorithm are not separated.
+**Retest** if nesting matters again: upstream has since rewritten much of its
+coarse/fine coupling.
+
+## 5. Anelastic solver
+
+The fork fixed two problems of its own: false GMRES convergence and scalars advected
+with the wrong vertical flux (items 6d–6g). Upstream has since reworked both areas, so
+the fixes and their diagnostics (`poisson_consistency_test`, `debug_cell`) are not
+ported. The false-convergence report was closed as completed upstream; that has **not**
+been checked here. The active configuration is compressible.
+
+## For the paper
+
+Strongest material so far:
+
+1. **Why a relaxation band cannot be repaired locally.** The derivation, the 1/width
+   scaling, and the projection and tangential-only results agree from independent
+   directions.
+2. **NSCBC against Davies**, once repeated on the port with every fix in place.
+
+Still missing: more than one storm, a scored window longer than 3 h with all fixes, a
+land run with all fixes, and any run with real EDMF.
