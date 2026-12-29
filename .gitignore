@@ -133,6 +133,9 @@ precip_check/cds_sfc.log
 /_archive/
 /.codegraph/
 
+# HRRR 2020-12-28 00Z F03 (387 MB), read by pod/hrrr_ref.py.
+/hrrr/
+
 # Derived data from the ChannelIslands campaign: regenerable from the frames and
 # wrfout by pod/make_window_refs.py etc. Large binaries, not source.
 refs/
