@@ -109,12 +109,12 @@ ERF::FillFromCustomBinaryFile (const int lev,
 {
 
     Vector<Real> latvec_h, lonvec_h, xvec_h, yvec_h, zvec_h;
-    Vector<Real> rho_h, uvel_h, vvel_h, wvel_h, theta_h, qv_h, qc_h, qr_h;
+    Vector<Real> rho_h, uvel_h, vvel_h, wvel_h, theta_h, qv_h, qc_h, qr_h, qi_h, qs_h, qg_h;
 
     ReadCustomBinaryIC(filename, latvec_h, lonvec_h,
                        xvec_h, yvec_h, zvec_h, rho_h,
                        uvel_h, vvel_h, wvel_h,
-                       theta_h, qv_h, qc_h, qr_h);
+                       theta_h, qv_h, qc_h, qr_h, qi_h, qs_h, qg_h);
 
     Real zmax = *std::max_element(zvec_h.begin(), zvec_h.end());
 
@@ -170,6 +170,13 @@ ERF::FillFromCustomBinaryFile (const int lev,
     amrex::Gpu::copyAsync(amrex::Gpu::hostToDevice, qc_h.begin(), qc_h.end(), qc_d.begin());
     amrex::Gpu::copyAsync(amrex::Gpu::hostToDevice, qr_h.begin(), qr_h.end(), qr_d.begin());
 
+    // Cloud ice, snow and graupel, where the file has them
+    const bool has_ice = !qi_h.empty();
+    amrex::Gpu::DeviceVector<Real> qi_d(qi_h.size()), qs_d(qs_h.size()), qg_d(qg_h.size());
+    amrex::Gpu::copyAsync(amrex::Gpu::hostToDevice, qi_h.begin(), qi_h.end(), qi_d.begin());
+    amrex::Gpu::copyAsync(amrex::Gpu::hostToDevice, qs_h.begin(), qs_h.end(), qs_d.begin());
+    amrex::Gpu::copyAsync(amrex::Gpu::hostToDevice, qg_h.begin(), qg_h.end(), qg_d.begin());
+
     amrex::Gpu::streamSynchronize();
 
     Real* latvec_d_ptr = latvec_d.data();
@@ -185,6 +192,9 @@ ERF::FillFromCustomBinaryFile (const int lev,
     Real* qv_d_ptr = qv_d.data();
     Real* qc_d_ptr = qc_d.data();
     Real* qr_d_ptr = qr_d.data();
+    Real* qi_d_ptr = qi_d.data();
+    Real* qs_d_ptr = qs_d.data();
+    Real* qg_d_ptr = qg_d.data();
 
     erf_mf_cons.setVal(0.0);
     erf_mf_xvel.setVal(0.0);
@@ -208,6 +218,9 @@ ERF::FillFromCustomBinaryFile (const int lev,
     const int qv_comp = solverChoice.moisture_indices.qv;
     const int qc_comp = solverChoice.moisture_indices.qc;
     const int qr_comp = solverChoice.moisture_indices.qr;
+    const int qi_comp = has_ice ? solverChoice.moisture_indices.qi : -1;
+    const int qs_comp = has_ice ? solverChoice.moisture_indices.qs : -1;
+    const int qg_comp = has_ice ? solverChoice.moisture_indices.qg : -1;
 
     // Interpolate the data on to the ERF mesh
 
@@ -293,6 +306,20 @@ ERF::FillFromCustomBinaryFile (const int lev,
             if (qv_comp >= 0) { fine_cons_arr(i,j,k,qv_comp) = tmp_rho * tmp_qv; }
             if (qc_comp >= 0) { fine_cons_arr(i,j,k,qc_comp) = tmp_rho * tmp_qc; }
             if (qr_comp >= 0) { fine_cons_arr(i,j,k,qr_comp) = tmp_rho * tmp_qr; }
+
+            const int   ice_comp[3] = {qi_comp , qs_comp , qg_comp };
+            const Real* ice_data[3] = {qi_d_ptr, qs_d_ptr, qg_d_ptr};
+            for (int n = 0; n < 3; ++n) {
+                if (ice_comp[n] >= 0) {
+                    Real tmp_q;
+                    bilinear_interpolation(xvec_d_ptr, yvec_d_ptr, zvec_d_ptr,
+                                           dxvec, dyvec,
+                                           nx, ny, nz,
+                                           x, y, z,
+                                           ice_data[n], tmp_q);
+                    fine_cons_arr(i,j,k,ice_comp[n]) = tmp_rho * tmp_q;
+                }
+            }
             fine_latlon_arr(i,j,k,0) = tmp_lat;
             fine_latlon_arr(i,j,k,1) = tmp_lon;
         });

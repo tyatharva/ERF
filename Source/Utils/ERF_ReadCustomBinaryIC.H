@@ -9,7 +9,9 @@
 
 /*
  * Routine to read in the custom written binary file into vectors
- * of variables
+ * of variables.  A file holds up to 8 fields (rho, u, v, w, theta, qv, qc, qr) or
+ * 11, with cloud ice, snow and graupel after them; without those, qi_h, qs_h and
+ * qg_h are left empty.
  */
 
 inline void
@@ -26,7 +28,10 @@ ReadCustomBinaryIC (const std::string filename,
                     amrex::Vector<amrex::Real>& theta_h,
                     amrex::Vector<amrex::Real>& qv_h,
                     amrex::Vector<amrex::Real>& qc_h,
-                    amrex::Vector<amrex::Real>& qr_h)
+                    amrex::Vector<amrex::Real>& qr_h,
+                    amrex::Vector<amrex::Real>& qi_h,
+                    amrex::Vector<amrex::Real>& qs_h,
+                    amrex::Vector<amrex::Real>& qg_h)
 {
     int nx = 0, ny = 0, nz = 0, ndata = 0;
     float value;
@@ -69,7 +74,7 @@ ReadCustomBinaryIC (const std::string filename,
         amrex::Abort("Error: invalid custom binary dimensions in " + filename);
     }
 
-    if (ndata < 0 || ndata > 8) {
+    if (ndata < 0 || (ndata > 8 && ndata != 11)) {
         amrex::Abort("Error: unsupported number of data fields in " + filename);
     }
 
@@ -105,8 +110,9 @@ ReadCustomBinaryIC (const std::string filename,
     read_float_vector(yvec_h, ny, "y coordinates");
     read_float_vector(zvec_h, nz, "z coordinates");
 
-    std::array<amrex::Vector<amrex::Real>*, 8> data_fields = {
-        &rho_h, &uvel_h, &vvel_h, &wvel_h, &theta_h, &qv_h, &qc_h, &qr_h
+    std::array<amrex::Vector<amrex::Real>*, 11> data_fields = {
+        &rho_h, &uvel_h, &vvel_h, &wvel_h, &theta_h, &qv_h, &qc_h, &qr_h,
+        &qi_h, &qs_h, &qg_h
     };
 
     // Read the file
