@@ -689,6 +689,10 @@ with 5 cells at 90 s: the zone acts only where air blows in. Both off: same fore
 Taking the slow part out helps the wind-aware wall by 0.02 on both, twice the noise, so the fault was real but small. The zone at inflow gives all of Davies' gain, and with it NSCBC adds nothing: 1.074 with and without. With hourly data the
 walls without a zone stay ahead of every zone (1.48 to 1.49 against 1.54 to 1.56). By the rule set before the trial (lowest mean) the wind-aware wall with the zone at inflow is the fourth method of the CONUS404 test; with both fixes it ties.
 
+**Fade check** (January, 48 cells, blended, 11 h; wind error at 1, 3, 6, 8, 9, 10, 11 h): wind-aware with the zone at inflow 0.23, 1.35, 1.68, 1.02, 0.96, 0.86, 0.91; wind-aware alone 0.25, 1.26, 1.83, 1.14, 1.08, 1.02, 1.10; Davies tuned, zone on all sides, 0.22, 1.35, 1.68,
+0.95, 0.86, 0.80, 0.90. It passes (below the wind-aware wall at 9 and 11 h), but Davies on all sides is ahead of it by 0.06 to 0.10 from 8 to 10 h: the zone at outflow is of some use too. The idea is not new: ocean models relax strongly at inflow and weakly at outflow
+(`theory/NOTES.md`, 34).
+
 ## For the paper
 
 What can be claimed, as of 2026-12-30:
