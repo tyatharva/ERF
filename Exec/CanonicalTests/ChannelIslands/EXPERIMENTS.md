@@ -162,6 +162,11 @@ August ones have both.
    second cell, and its inflow density used the first cell's theta where it meant the boundary
    data's.
 
+**NSCBC in ghost cells** (`erf.nscbc_ghost_cell`), adapted from Motheau, Almgren and Bell (2017,
+doi:10.2514/1.J055885). Not the published method: it acts on the departure from the driving data,
+extends the ghost cells linearly with a bound, and does not solve the coupled corners. The
+header of `ERF_GhostCellNSCBC.cpp` lists every difference. It passed 600 steps; not yet scored.
+
 ## For the paper
 
 Strongest material so far:

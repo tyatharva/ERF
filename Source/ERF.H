@@ -1557,7 +1557,10 @@ public:
     // Characteristic lateral boundary conditions, in place of the specified ones
     void apply_nscbc (const amrex::Vector<amrex::MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
                       const amrex::IntVect& ngvect_cons, const amrex::IntVect& ngvect_vels);
+    void apply_ghost_cell_nscbc (const amrex::Vector<amrex::MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
+                                 const amrex::IntVect& ngvect_cons, const amrex::IntVect& ngvect_vels);
     amrex::MultiFab nscbc_regime;
+    amrex::MultiFab nscbc_target_scale;
 #endif
 
 #ifdef ERF_USE_NETCDF
