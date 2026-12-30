@@ -470,6 +470,12 @@ rest is open. Runs with that controller on, and with neither zone nor NSCBC, are
 August's NSCBC with type 1 matches radar better (+0.579) than the port with every fix (Davies +0.520, wall only +0.519; range of the gap +0.01 to +0.21).
 Not explained yet.
 
+**The rain at the east wall in August's Davies, type 1.** It falls in one column of cells, the outermost (113 mm; 1.4 in the next). That column loses air: at 1 h it
+holds 4.4% less than five cells in, its pressure is 50 hPa lower, and air sinks through it at 6 to 8 m/s and leaves at the bottom. The boundary
+data hold its theta and qv, so the lower pressure means air 3 to 4 K colder at the same vapour: saturated (99%, 77% on the port). It rains, the
+boundary data put the vapour back, and it rains again, 31 to 46 mm an hour. NSCBC's column there is within 0.6 hPa, the port's Davies with the same settings within 2.2. What drains the
+column is not shown; the mass controller, which adds wind to outflow faces only, is the first suspect.
+
 ## For the paper
 
 Strongest material so far:
