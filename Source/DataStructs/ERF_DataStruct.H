@@ -1586,6 +1586,8 @@ struct SolverChoice {
     bool        nscbc_characteristic_outflow = false;
     bool        nscbc_inflow_density = true;
     amrex::Real nscbc_sigma      = amrex::Real(0.25);
+    bool        nscbc_ghost_cell = false;              // see ERF_GhostCellNSCBC.cpp
+    amrex::Real nscbc_eta        = amrex::Real(2.0);
     amrex::Real nscbc_eps        = amrex::Real(0.5);
     amrex::Real nscbc_inflow_tke = amrex::Real(0.01);
 

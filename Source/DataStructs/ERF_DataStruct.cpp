@@ -1578,6 +1578,8 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     pp.queryAdd("nscbc_inflow_density", nscbc_inflow_density);
     pp.queryAdd("nscbc_sigma"     , nscbc_sigma);
     pp.queryAdd("nscbc_eps"       , nscbc_eps);
+    pp.queryAdd("nscbc_ghost_cell", nscbc_ghost_cell);
+    pp.queryAdd("nscbc_eta"       , nscbc_eta);
     pp.queryAdd("nscbc_inflow_tke", nscbc_inflow_tke);
     if ((nscbc || real_bdy_corner_w_clamp) && !use_real_bcs) {
         amrex::Error("erf.nscbc and erf.real_bdy_corner_w_clamp need erf.use_real_bcs = true");
@@ -1586,6 +1588,9 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
         !(use_real_bcs && init_type == InitType::CustomBinary)) {
         amrex::Error("erf.real_bdy_wall_flux_tau and erf.real_bdy_mass_tau need erf.use_real_bcs = true "
                      "with erf.init_type = CustomBinary");
+    }
+    if (nscbc_ghost_cell && !(nscbc && init_type == InitType::CustomBinary)) {
+        amrex::Error("erf.nscbc_ghost_cell needs erf.nscbc = true with erf.init_type = CustomBinary");
     }
 
     // Which approach to nudging the moist variables in the boundary region?
