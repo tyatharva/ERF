@@ -1583,6 +1583,8 @@ struct SolverChoice {
     bool        real_bdy_hydrometeors   = false;
     // Numbers for the hydrometeors of custom binary files, which hold their mass alone
     bool        custom_binary_hydrometeor_numbers = true;
+    // One base state for all columns of a custom binary start, a function of height alone
+    bool        custom_binary_height_base = false;
 
     // Characteristic lateral boundary conditions (see ERF_NSCBC.cpp)
     bool        nscbc = false;

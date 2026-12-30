@@ -4280,6 +4280,11 @@ List of Parameters
 |                                   | former names ``erf.custom_binary_file`` and              |                              |                    |
 |                                   | ``erf.hindcast_IC_filename`` are accepted                |                              |                    |
 +-----------------------------------+----------------------------------------------------------+------------------------------+--------------------+
+| **erf.custom_binary.height_base** | for ``init_type`` = ``CustomBinary``, one base state for | Boolean                      | false              |
+|                                   | all columns, a function of height only, in place of each |                              |                    |
+|                                   | column's own; keeps the large-scale pressure gradient of |                              |                    |
+|                                   | the data in p - p0, for ``erf.use_pert_pres_gradient``   |                              |                    |
++-----------------------------------+----------------------------------------------------------+------------------------------+--------------------+
 | **erf.input_sounding_file**       | Path to the WRF-style input sounding file.  When nudging | String(s)                    | "input_sounding"   |
 |                                   | from input soundings, more than one file may be named,   |                              |                    |
 |                                   | paired with ``erf.input_sounding_time``; the first one   |                              |                    |
