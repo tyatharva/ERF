@@ -66,14 +66,7 @@ ERF::apply_ghost_cell_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int n
     const auto dx  = geom[lev].CellSizeArray();
     const int  qv_comp = solverChoice.moisture_indices.qv;
 
-    // Taken once, from the state at the start of the run, which a restart does not have
-    if (nscbc_target_scale.boxArray() != cons.boxArray() || nscbc_target_scale.DistributionMap() != cons.DistributionMap()) {
-        if (!restart_chkfile.empty()) { Abort("erf.nscbc_ghost_cell does not support restarts"); }
-        nscbc_target_scale.define(cons.boxArray(), cons.DistributionMap(), 2, IntVect(cons.nGrow(0),cons.nGrow(1),0));
-        MultiFab::Copy  (nscbc_target_scale, cons, Rho_comp, 0, 2, 0);
-        MultiFab::Divide(nscbc_target_scale, tgt , Rho_comp, 0, 2, 0);
-        nscbc_target_scale.FillBoundary(geom[lev].periodicity());
-    }
+    nscbc_define_target_scale(cons, tgt);
     if (nscbc_regime.boxArray() != cons.boxArray() || nscbc_regime.DistributionMap() != cons.DistributionMap()) {
         nscbc_regime.define(cons.boxArray(), cons.DistributionMap(), 4, 0);
         nscbc_regime.setVal(-one);

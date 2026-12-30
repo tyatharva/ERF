@@ -32,6 +32,9 @@ using namespace amrex;
  * Which of the two a face is follows from the model's own normal velocity one face inward.
  * The choice changes only once that velocity passes erf.nscbc_eps on the other side of zero.
  *
+ * With erf.nscbc_modal = true, u_n at both kinds of face comes instead from the vertical modes of
+ * its departure from the boundary data (see ERF_ModalNSCBC.cpp).
+ *
  * J+ and J- are the invariants of one-dimensional isentropic flow.
  *
  * The time integrator fills the density first, by itself and without coming here, and then the
@@ -84,6 +87,7 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
     const Real tke_in = solverChoice.nscbc_inflow_tke;
     const bool char_outflow = solverChoice.nscbc_characteristic_outflow;
     const bool char_density = solverChoice.nscbc_inflow_density;
+    const bool modal = solverChoice.nscbc_modal && real_bdy_target_ready;
 
     MultiFab r_hse(base_state[lev], make_alias, BaseState::r0_comp, 1);
     MultiFab p_hse(base_state[lev], make_alias, BaseState::p0_comp, 1);
@@ -164,6 +168,8 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
                 wl(i,j,k,rho_ratio_in) = ratio;
             });
         }
+        // Then un_out is the departure of u_n from the boundary data
+        if (modal) { nscbc_modal_velocity(mfs, iwall, wall, inflow, un_out); }
         wall.FillBoundary(geom[lev].periodicity());
 
         // Conserved variables, density first
@@ -230,7 +236,9 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
                     const int iw = (dir == 0) ? wcell : amrex::Clamp(i,dlo.x,dhi.x);
                     const int jw = (dir == 1) ? wcell : amrex::Clamp(j,dlo.y,dhi.y);
                     const int kw = amrex::min(k, dhi.z);
-                    if (wl(iw,jw,kw,inflow) > zero) {
+                    if (modal && ivel == dir) {
+                        v(i,j,k) += rout * wl(iw,jw,kw,un_out);
+                    } else if (wl(iw,jw,kw,inflow) > zero) {
                         if (ivel == 2) { v(i,j,k) = zero; }
                     } else if (ivel == dir) {
                         v(i,j,k) = rout * wl(iw,jw,kw,un_out);

@@ -1562,7 +1562,13 @@ public:
     void apply_ghost_cell_nscbc (const amrex::Vector<amrex::MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
                                  const amrex::IntVect& ngvect_cons, const amrex::IntVect& ngvect_vels);
     amrex::MultiFab nscbc_regime;
+    void nscbc_define_target_scale (const amrex::MultiFab& cons, const amrex::MultiFab& tgt);
+    void nscbc_define_modes (const amrex::MultiFab& cons);
+    void nscbc_modal_velocity (const amrex::Vector<amrex::MultiFab*>& mfs, int iwall, amrex::MultiFab& wall,
+                               int comp_in, int comp_un);
     amrex::MultiFab nscbc_target_scale;
+    amrex::Gpu::DeviceVector<amrex::Real> nscbc_modal_from_p;
+    amrex::Gpu::DeviceVector<amrex::Real> nscbc_modal_from_u;
 #endif
 
 #ifdef ERF_USE_NETCDF

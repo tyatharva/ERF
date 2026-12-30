@@ -1581,6 +1581,8 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     pp.queryAdd("nscbc_eps"       , nscbc_eps);
     pp.queryAdd("nscbc_ghost_cell", nscbc_ghost_cell);
     pp.queryAdd("nscbc_eta"       , nscbc_eta);
+    pp.queryAdd("nscbc_modal"     , nscbc_modal);
+    pp.queryAdd("nscbc_modal_cut" , nscbc_modal_cut);
     pp.queryAdd("nscbc_inflow_tke", nscbc_inflow_tke);
     if ((nscbc || real_bdy_corner_w_clamp) && !use_real_bcs) {
         amrex::Error("erf.nscbc and erf.real_bdy_corner_w_clamp need erf.use_real_bcs = true");
@@ -1592,6 +1594,10 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     }
     if (nscbc_ghost_cell && !(nscbc && init_type == InitType::CustomBinary)) {
         amrex::Error("erf.nscbc_ghost_cell needs erf.nscbc = true with erf.init_type = CustomBinary");
+    }
+    if (nscbc_modal && (nscbc_ghost_cell || nscbc_characteristic_outflow || !(nscbc && init_type == InitType::CustomBinary))) {
+        amrex::Error("erf.nscbc_modal needs erf.nscbc = true with erf.init_type = CustomBinary, and takes the place of "
+                     "erf.nscbc_ghost_cell and erf.nscbc_characteristic_outflow");
     }
 
     // Which approach to nudging the moist variables in the boundary region?

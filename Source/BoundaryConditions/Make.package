@@ -10,6 +10,7 @@ CEXE_sources += ERF_BoundaryConditionsRealbdy.cpp
 CEXE_sources += ERF_RealbdyControls.cpp
 CEXE_sources += ERF_NSCBC.cpp
 CEXE_sources += ERF_GhostCellNSCBC.cpp
+CEXE_sources += ERF_ModalNSCBC.cpp
 
 CEXE_headers += ERF_SurfaceLayer.H
 CEXE_sources += ERF_SurfaceLayer.cpp

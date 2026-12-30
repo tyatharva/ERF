@@ -6493,8 +6493,8 @@ ERF::ParameterSanityChecks ()
     }
 
     AMREX_ALWAYS_ASSERT(real_width >= 0);
-    if (solverChoice.nscbc && real_width > 0) {
-        Abort("erf.nscbc replaces the relaxation zone; set erf.real_width = 0");
+    if (solverChoice.nscbc && !solverChoice.nscbc_modal && real_width > 0) {
+        Abort("erf.nscbc replaces the relaxation zone, except with erf.nscbc_modal; set erf.real_width = 0");
     }
 
     if (cf_set_width != 0) {
