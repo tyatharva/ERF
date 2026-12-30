@@ -12,10 +12,112 @@
 #include <ERF_Utils.H>
 #include <ERF_CustomBinaryFiles.H>
 #include <ERF_HydrometeorNumbers.H>
+#include <ERF_ColumnBands.H>
+#include <ERF_EOS.H>
+#include <AMReX_MultiFabUtil.H>
 
 #include <tuple>
 
 using namespace amrex;
+
+/**
+ * Give every column the same base state, a function of height alone: theta and qv averaged over
+ * the level at fixed heights (a column holds its lowest values below its own ground), and the
+ * pressure of that air, integrated down from the mean pressure at the top.  The base state of
+ * each column's own data would leave the horizontal gradient of p - p0 without the large-scale
+ * pressure gradient the data have.
+ *
+ * @param[in]     rho,theta,qv the balanced state
+ * @param[in]     z_cc         heights of the cell centers
+ * @param[in]     geom         geometry of the level
+ * @param[in,out] r0,th0,qv0   base state; still to be balanced on the mesh from its lowest cell
+ */
+static void
+base_state_of_height (const MultiFab& rho, const MultiFab& theta, const MultiFab& qv,
+                      const MultiFab& z_cc, const Geometry& geom,
+                      MultiFab& r0, MultiFab& th0, MultiFab& qv0)
+{
+    const BoxArray& ba = rho.boxArray();
+    AMREX_ALWAYS_ASSERT_WITH_MESSAGE(column_bands(ba).size() == 1,
+        "erf.custom_binary.height_base needs grids that span the height of the domain");
+
+    constexpr int nr = 1000;
+    const Real z_bot = geom.ProbLo(2);
+    const Real dzr   = (z_cc.max(0) - z_bot) / Real(nr-1);
+
+    // Each column at the heights z_bot + m dzr: theta, qv and ln(p)
+    BoxList bl_r;
+    for (int n = 0; n < ba.size(); ++n) {
+        Box b = ba[n];
+        b.setRange(2, 0, nr);
+        bl_r.push_back(b);
+    }
+    MultiFab prof(BoxArray(std::move(bl_r)), rho.DistributionMap(), 3, 0);
+    for (MFIter mfi(prof); mfi.isValid(); ++mfi) {
+        const int klo = ba[mfi.index()].smallEnd(2);
+        const int khi = ba[mfi.index()].bigEnd(2);
+        const Array4<Real      >& pr = prof.array(mfi);
+        const Array4<Real const>& r  = rho.const_array(mfi);
+        const Array4<Real const>& th = theta.const_array(mfi);
+        const Array4<Real const>& q  = qv.const_array(mfi);
+        const Array4<Real const>& z  = z_cc.const_array(mfi);
+        ParallelFor(mfi.validbox(), [=] AMREX_GPU_DEVICE (int i, int j, int m) noexcept
+        {
+            const Real zr = z_bot + Real(m)*dzr;
+            int k = klo;
+            while (k < khi-1 && z(i,j,k+1) < zr) { ++k; }
+            const Real w = amrex::Clamp((zr - z(i,j,k)) / (z(i,j,k+1) - z(i,j,k)), Real(0), Real(1));
+            pr(i,j,m,0) = (one-w)*th(i,j,k) + w*th(i,j,k+1);
+            pr(i,j,m,1) = (one-w)*q (i,j,k) + w*q (i,j,k+1);
+            pr(i,j,m,2) = (one-w)*std::log(getPgivenRTh(r(i,j,k  )*th(i,j,k  ), q(i,j,k  )))
+                        +      w *std::log(getPgivenRTh(r(i,j,k+1)*th(i,j,k+1), q(i,j,k+1)));
+        });
+    }
+    Box dom_r = geom.Domain();
+    dom_r.setRange(2, 0, nr);
+    const auto sum = sumToLine(prof, 0, 3, dom_r, 2);
+    const double ncol = static_cast<double>(dom_r.length(0)) * dom_r.length(1);
+
+    // d(Exner)/dz = -g / (Cp theta (1 + Rv/Rd qv) / (1 + qv)), downward from the top
+    Vector<Real> tab_h(3*nr);
+    auto thr = [&] (int m) {
+        const double t = tab_h[m], q = tab_h[nr+m];
+        return t * (1. + double(RvoRd)*q) / (1. + q);
+    };
+    for (int m = 0; m < nr; ++m) {
+        tab_h[m]    = static_cast<Real>(sum[3*m  ] / ncol);
+        tab_h[nr+m] = static_cast<Real>(sum[3*m+1] / ncol);
+    }
+    double pi = std::pow(std::exp(sum[3*(nr-1)+2]/ncol) / double(p_0), double(RdoCp));
+    tab_h[3*nr-1] = static_cast<Real>(pi);
+    for (int m = nr-2; m >= 0; --m) {
+        pi += double(CONST_GRAV) * dzr / (double(Cp_d) * 0.5 * (thr(m) + thr(m+1)));
+        tab_h[2*nr+m] = static_cast<Real>(pi);
+    }
+    Print() << "Base state of height alone: pressure at z = " << z_bot << " m "
+            << double(p_0)*std::pow(pi, double(Cp_d/R_d)) << " Pa" << std::endl;
+
+    Gpu::DeviceVector<Real> tab_d(3*nr);
+    Gpu::copy(Gpu::hostToDevice, tab_h.begin(), tab_h.end(), tab_d.begin());
+    const Real* tab = tab_d.data();
+    for (MFIter mfi(r0, TilingIfNotGPU()); mfi.isValid(); ++mfi) {
+        const Array4<Real      >& r = r0.array(mfi);
+        const Array4<Real      >& t = th0.array(mfi);
+        const Array4<Real      >& q = qv0.array(mfi);
+        const Array4<Real const>& z = z_cc.const_array(mfi);
+        ParallelFor(mfi.tilebox(), [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
+        {
+            const Real s = (z(i,j,k) - z_bot) / dzr;
+            const int  m = amrex::Clamp(static_cast<int>(s), 0, nr-2);
+            const Real w = s - Real(m);
+            t(i,j,k) = (one-w)*tab[m]      + w*tab[m+1];
+            q(i,j,k) = (one-w)*tab[nr+m]   + w*tab[nr+m+1];
+            const Real p = p_0 * std::pow((one-w)*tab[2*nr+m] + w*tab[2*nr+m+1], Cp_d/R_d);
+            r(i,j,k) = getRhogivenThetaPress(t(i,j,k), p, RdoCp, q(i,j,k));
+        });
+    }
+    Gpu::streamSynchronize();
+}
 
 /**
  * Initialize the state and the base state of level lev from the file named by
@@ -26,7 +128,8 @@ using namespace amrex;
  * interpolates the lateral-forcing data.  Each column is then put in discrete hydrostatic
  * balance from its lowest cell, holding theta and the moisture, as for a wrfinput file.  The
  * base state is that column with qv as its only water, balanced the same way, so that it
- * varies in the horizontal as the data do.
+ * varies in the horizontal as the data do; or, with erf.custom_binary.height_base, one profile
+ * for all columns, which keeps the data's pressure gradient in that of p - p0.
  *
  * The latitude and longitude of each column are kept in lat_m and lon_m, with the Coriolis
  * factors in sinPhi_m and cosPhi_m, as the wrfinput and met_em readers keep them, so that
@@ -187,7 +290,8 @@ ERF::init_from_custom_binary (int lev, double elapsed_time)
     }
 
     // **************************************************************************
-    // The base state: the same columns with qv as the only water, balanced the same way
+    // The base state: the same columns with qv as the only water, or one profile for all of them
+    // (erf.custom_binary.height_base), balanced the same way
     // **************************************************************************
     MultiFab r_hse (base_state[lev], make_alias, BaseState::r0_comp , 1);
     MultiFab th_hse(base_state[lev], make_alias, BaseState::th0_comp, 1);
@@ -196,6 +300,9 @@ ERF::init_from_custom_binary (int lev, double elapsed_time)
     MultiFab::Copy(r_hse , rho  , 0, 0, 1, 0);
     MultiFab::Copy(th_hse, theta, 0, 0, 1, 0);
     MultiFab::Copy(qv_hse, qv   , 0, 0, 1, 0);
+    if (solverChoice.custom_binary_height_base) {
+        base_state_of_height(rho, theta, qv, *z_phys_cc[lev], geom[lev], r_hse, th_hse, qv_hse);
+    }
 
     rebalance_columns(r_hse, th_hse, qv_hse, qv_hse, z_phys_nd[lev].get(), geom[lev], maintain_Th);
 

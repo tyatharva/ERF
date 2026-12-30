@@ -1575,6 +1575,7 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     pp.queryAdd("real_bdy_corner_w_clamp", real_bdy_corner_w_clamp);
     pp.queryAdd("real_bdy_hydrometeors"  , real_bdy_hydrometeors);
     pp.queryAdd("custom_binary.hydrometeor_numbers", custom_binary_hydrometeor_numbers);
+    pp.queryAdd("custom_binary.height_base", custom_binary_height_base);
     pp.queryAdd("nscbc", nscbc);
     pp.queryAdd("nscbc_characteristic_outflow", nscbc_characteristic_outflow);
     pp.queryAdd("nscbc_inflow_density", nscbc_inflow_density);
