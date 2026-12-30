@@ -1,4 +1,77 @@
-# Experiments not carried into the port
+# Channel Islands boundary experiments: state and log
+
+## Where things stand (2026-12-30, 14:00)
+
+**Question.** Does NSCBC really help a small box driven only at its walls, or was Davies badly set up in August?
+
+**Answer so far.** Both, in August's code. On the port, with the faults removed, no NSCBC form beats both a well-set Davies zone and a plain wall by more than the noise at 3 h or later in any test.
+The nearest is hourly moved data: NSCBC by gravity waves 1.08 m/s, plain wall 1.08, Davies 1.13. Against radar the schemes tie. Two ocean storms and one land case without rain; mostly one run each.
+
+### The walls, and what each is called
+
+| Name | Options (`erf.`) | Step | State |
+|---|---|---|---|
+| Plain wall | `real_width` 0, `nscbc` false | 3 s | Baseline. Old setting rings and fails after 6 h |
+| Plain wall, 9.4 s outlet ("fl", "flather") | the same, `real_bdy_wall_flux_tau` = dx/c = 9.4 | 3 s | Cures that; the plain wall to use |
+| Davies, August | 10 cells, 7.5 s | 3 s | Best wind with perfect data (0.32 m/s) and in January at 11 h (0.84), but loses 37% of the rain with hourly blended data |
+| Davies, tuned | 5 cells, 90 s ("dfl" with the 9.4 s outlet) | 3 s | Best or near it in every test |
+| NSCBC, August form | `nscbc` true; copies the interior at outflow | 3 s | Dropped (needs a moisture zone and a mass controller, which August's had or lacked unseen) |
+| NSCBC, sound-wave ("char") | + `nscbc_characteristic_outflow` | 3 s | Behind the others |
+| NSCBC, ghost cells ("paper") | + `nscbc_ghost_cell` | 0.75 s | Dropped |
+| NSCBC, gravity-wave ("C", "modal"; "hybrid" with 3 cells at 600 s) | + `nscbc_modal` | 0.75 s | Best NSCBC at 3 h; 4 times the cost |
+| NSCBC, wind-aware ("WM") | + `nscbc_modal` and `nscbc_modal_wind` | 3 s | Newest; best in the first hour of hourly data, behind at 3 h |
+
+### One table of every test they share
+
+Wind error in m/s against a known answer (lower is better), and correlation with radar (higher is better). Middle of the box.
+
+| Test | Davies tuned | Plain wall | NSCBC gravity-wave, 3 cells | NSCBC wind-aware |
+|---|---|---|---|---|
+| December, perfect data, 3 h | 0.38 | 0.47 | 0.45 | 0.53 |
+| December, hourly blended, 3 h | 1.58 | 1.64 | 1.63 | 1.69 |
+| December, hourly moved, 3 h | 1.13 | 1.08 | 1.08 | 1.14 |
+| The same at 1 h | 1.56 | 1.27 | 1.31 | 1.21 |
+| Channel Islands, hourly blended, 3 h | 0.54 | 0.62 (outlet) | 0.59 | not run |
+| January, hourly blended, 11 h | 0.90 | 1.02 (outlet) | 1.03 | not run |
+| Radar, December, 96 cells, 3 h | 0.52 | 0.52 (outlet) | 0.53 | not run |
+
+Repeats differ by 0.01 m/s or less, so the gaps are real for these storms; whether they hold for others is not known.
+
+### Established
+
+1. August's comparison was not fair: a buoyancy fault (type 2), a Davies zone 12 times too stiff, a mass controller on Davies only, a moisture zone left on inside NSCBC.
+2. In August's code NSCBC still helps with all of that evened out: +0.04 in correlation with the moisture zone, +0.10 without (one storm).
+3. The driving data is the largest error: 1.1 to 1.7 m/s, against 0.1 between the good schemes. Moving the weather between files instead of blending cuts the files' own error at the walls by 39% (December), 7% (January).
+4. Too stiff a zone digs a pressure hole at outflow, dp = rho du W / (3 tau). Checked on four runs; it explains the false rain on August Davies' east wall.
+5. A storm made inside the box leaves cleanly past every scheme, plain wall included, in 25 to 45 m/s of wind aloft.
+6. The port trails the nested WRF run by the place of the 24 to 60 km rain bands, which comes with CONUS404.
+
+### Not established
+
+1. Why NSCBC helps in August's code and not on the port. Guess: August's box drifted from its driving data (4 m/s at the east wall) and gave it something to correct.
+2. Why August's NSCBC (0.57 to 0.58) matches this storm's radar better than anything on the port (0.51 to 0.53).
+3. Why the wind-aware wall falls behind between 1 h and 3 h. It has had no 3-cell zone, the gravity-wave form has.
+4. Weak wind, weather made mostly inside, driving data every 3 or 6 h, other regions, more storms: not tested.
+5. The two ocean known answers used August's Davies on their own outer walls, 120 km from the small box, and moved driving files. That could favour Davies, and does favour moving. The land one used a plain wall, and Davies led there too.
+
+### Said during the work and withdrawn
+
+NSCBC's August lead was only the buoyancy fault (three quarters of it was); the mass controller made the east-wall hole (it did not); moving makes January's east wall worse (3 hours; not over 12);
+the hidden storm bounces off plain walls (a percentage of almost nothing).
+
+### Settings to use, pending a decision
+
+Davies 5 cells at 90 s, `real_bdy_wall_flux_tau` = dx/c, driving files moved between the hours, step 3 s, `buoyancy_type` 1, WENO3 for moisture, `real_bdy_hydrometeors` true, `use_pert_pres_gradient` false over sea.
+
+### Proposed, not started
+
+(a) Wind-aware wall at 96 cells against radar; (b) the same with 3 cells at 600 s; (c) driving data every 3 h, the better of the two against Davies and the plain wall; (d) a month of storms (45 GB), on hold.
+
+Runs, programs and scripts are outside git in `~/ERF-port-runs`: see its `README.md`, `RUNS.md`, `SCRIPTS.md`, and `theory/NOTES.md` for the theory and the literature.
+
+## About this log
+
+Sections 1 to 5: what was tried in August and left behind. Section 6 on: runs on the port, in the order made; an early entry may be corrected by a later one.
 
 Written 2026-12-29, when the Channel Islands work moved from the `ERF` branch
 (forked from upstream at `bbd516fa`, 2026-06-09) to `port-2026-12` (upstream
@@ -165,7 +238,7 @@ August ones have both.
 **NSCBC in ghost cells** (`erf.nscbc_ghost_cell`), adapted from Motheau, Almgren and Bell (2017,
 doi:10.2514/1.J055885). Not the published method: it acts on the departure from the driving data,
 extends the ghost cells linearly with a bound, and does not solve the coupled corners. The
-header of `ERF_GhostCellNSCBC.cpp` lists every difference. It passed 600 steps; not yet scored.
+header of `ERF_GhostCellNSCBC.cpp` lists every difference. Scored in the known-answer test below: wind error 14%, against 4% for Davies.
 
 **First 3 h scores on the port** (h0-h3 against MRMS, one run each; outer 10 cells excluded from
 the first four columns). Noise not measured, so no ranking is claimed.
@@ -197,7 +270,7 @@ corrected in the files. With both, the start is within 0.4 hPa of the source fro
 ghost cells come from the driving files; without it every scheme feeds in air with none. Off, nothing
 changes. On, over 20 steps the first cell gains 0.98-1.02 of the rain, snow and graupel the advection
 scheme should bring at the west wall, and 0.99 (west) and 0.94 (south) of the total water; part of the
-cloud evaporates on entry. Not yet scored.
+cloud evaporates on entry. On in every run from the rain-physics runs and the known-answer tests on; its own effect on the scores was not separated.
 
 **The large-scale pressure gradient was missing** (found 2026-12-29). `erf.use_pert_pres_gradient`
 defaults to true: the lateral pressure force is the gradient of p - p0. ERF means p0 to depend on
@@ -229,7 +302,7 @@ departure from the driving data: modes faster than `erf.nscbc_modal_cut` leave a
 rest follow the wind. The header of `ERF_ModalNSCBC.cpp` has the formula and its limits (dry modes of the
 starting column, levels taken as flat, no restarts). It may be combined with a relaxation zone. Its wave
 speeds (288, 85, 41, 31, 22 m/s) match an independent calculation, and after 439 s the wall wind in the
-output follows the formula worked out separately (correlation 0.93-0.95, slope 0.83-1.07). Not yet scored.
+output follows the formula worked out separately (correlation 0.93-0.95, slope 0.83-1.07). Scored in the known-answer tests below.
 
 **Observed rain cannot rank schemes on 48 x 48 cells.** Over the middle 28 x 28 cells WRF d02 correlates
 +0.36 with MRMS and HRRR +0.10. The comparison there rests on a known-answer test.
@@ -302,7 +375,7 @@ the rerun with it is below. The turned winds and the missing
 pressure gradient are not the reason: the port's repeat had both, and so is not the mass controller (+0.482 without).
 
 **Known-answer test.** Truth: 128 x 128 cells, 4 h 50 min; each scheme on 48 x 48 of its cells from 01:00, driven by its
-output every 5 min. All faults above removed. Middle 28 x 28 cells, 3 h, wind and theta error in % of the
+output every 5 min. All faults above removed. The truth's own outer walls: Davies, 10 cells, 7.5 s, moved files (also in the January truth; the Channel Islands truth has plain walls). Middle 28 x 28 cells, 3 h, wind and theta error in % of the
 truth's change since the start, and correlation of the 3 h rain. One run each, noise not measured.
 
 | Scheme | Wind | Theta | Rain |
@@ -451,7 +524,7 @@ depends on the code, and this storm alone does not settle it.
 What Davies lacks is rain 2 to 19 cells from the walls (10 to 19: 1.8 mm, NSCBC 2.9, radar 2.8), next to its 10-cell zone. In the middle 36 cells
 Davies is ahead (+0.456 against +0.395). NSCBC let out 1.8% of the air in the first hour (surface pressure 1018 to 994 hPa) and took most of it
 back by 3 h; Davies kept its mass. Davies' outermost 2 cells still rain 12 mm, up to 713, in the southeast corner and along the east wall:
-another cause, not found; the port does not do it.
+another cause: see "The rain at the east wall" below; the port does not do it.
 Both runs ended with an abort in a step of zero length at 11392 s, after the hours scored; their output is finite.
 
 **What NSCBC did better in August, taken apart.** The August pair with type 1, and the port with every fix; 96 cells, 0 to 3 h, mm.
@@ -468,7 +541,7 @@ Both runs ended with an abort in a step of zero length at 11392 s, after the hou
 The two August runs were not under the same controls: `erf.hindcast_global_mass_tau` = 60 acts on Davies only, NSCBC reads `erf.nscbc_mass_tau`, which was
 not set. Its box lost 16 hPa in the first hour and cooled 1.8 K at 0.5 to 5 km (Davies 0.6). It rained more on slightly less water
 brought in, by giving up 0.8 mm more of its vapour. Cooling by the pressure alone accounts for about 0.2 mm by a static estimate; the
-rest is open. Runs with that controller on, and with neither zone nor NSCBC, are to follow.
+rest is open. The run with that controller on, and the runs without zone or NSCBC, are below.
 August's NSCBC with type 1 matches radar better (+0.579) than the port with every fix (Davies +0.520, wall only +0.519; range of the gap +0.01 to +0.21).
 Not explained yet.
 
@@ -487,7 +560,7 @@ the column; the rule is then an upper bound. Why August's box blows 4 m/s faster
 **August's NSCBC was not NSCBC alone.** By reading of the August code: `nscbc_lateral` switches off the 10-cell zone for wind and theta
 (`ERF_TI_slow_rhs_pre.H`), but the zone for moisture (`moist_set_rhs`) runs whenever `use_real_bcs` is on. The August NSCBC therefore held
 qv to the driving data over 10 cells at 7.5 s, with free wind and theta inside, and no mass controller. The port's "NSCBC, August form" has
-no zone at all, so it did not repeat that scheme. Runs to separate the wall from the moisture zone are to follow.
+no zone at all, so it did not repeat that scheme. The 2 x 2 of 2026-12-30, midday, separates the wall from the moisture zone.
 
 **August's NSCBC with the leak plugged.** `erf.nscbc_mass_tau` = 60, as Davies had, type 1, nothing else changed. Pressure at 0.5 to 5 km now falls 1.4 hPa
 in the first hour (16 without). Rain 10+ cells in: 3.01 mm against 3.77 without the controller and 2.89 for Davies; bias 0.83 (1.04, 0.80); south quarter
@@ -577,12 +650,14 @@ wall +0.009 (+0.00 to +0.02). The three maps are alike by eye. The wind-aware wa
 
 ## For the paper
 
-Strongest material so far:
+What can be claimed, as of 2026-12-30:
 
-1. **Why a relaxation band cannot be repaired locally.** The derivation, the 1/width
-   scaling, and the projection and tangential-only results agree from independent
-   directions.
-2. **NSCBC against Davies**, once repeated on the port with every fix in place.
+1. **A fair test of wall schemes for very small boxes driven only at their walls**, with known answers, two storms, land, 3 to 11 h, noise measured. Result: a well-set zone, a plain wall with an outlet for the external
+   wave, and NSCBC by modes lie within 0.1 to 0.15 m/s; how the driving data is filled in time matters more.
+2. **Why a relaxation band cannot be repaired locally** (section 1), and the stiffness rule dp = rho du W / (3 tau).
+3. **Moving the weather between driving files in three dimensions.** The idea is Tudor and Termonia's (2010); credit it.
+4. **A characteristic side wall in a 3-D nonhydrostatic moist model with real data**, to our knowledge not published; it runs, but does not win. McDonald (2009) has the principle.
 
-Still missing: more than one storm, a scored window longer than 3 h with all fixes, a
-land run with all fixes, and any run with real EDMF.
+Not to be claimed: that NSCBC beats Davies, or is what makes a small box without nesting work. Davies does that as well.
+
+Still missing: more storms and regions, weak wind, sparse driving data, rain over land in the small box, any run with real EDMF.
