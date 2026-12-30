@@ -53,8 +53,11 @@ counterpart. Peak position scales with band width and peak amplitude with 1/widt
 | Spectral nudging | not built | Davies' placement advantage reverses above 200 km, so the premise fails | 36c | Retest |
 | Mesinger/Eta scheme | not built | primary sources unavailable; over-specified at outflow for this moisture set | handoff §4 | Scoping only |
 
-**NSCBC variants.** NSCBC itself is being ported, in the form the final runs used
-(`nscbc_outflow = 0` with the regime latch). These variants are not:
+**NSCBC variants.** NSCBC itself is ported, with the regime latch. The form the final
+August runs used (`nscbc_outflow = 0`) is the default. Two of the variants below are kept
+as options, because the attribution runs need them: the Riemann outflow
+(`erf.nscbc_characteristic_outflow`) and its weight (`erf.nscbc_sigma`). The other two are
+not ported.
 
 | Experiment | Setting | Result | Item | Evidence |
 |---|---|---|---|---|
@@ -69,6 +72,12 @@ found the opposite: over all land, r = 0.048 for Davies and 0.532 for NSCBC, and
 equal once the boundary bands are excluded (0.541 and 0.572). The final ocean pair,
 which has every fix above except EDMF, gives +0.380 and +0.527 over hours 0–3. Cite
 the later results, and only after repeating them on the port.
+
+**The August pair did not share a mass controller.** Davies ran with one
+(`hindcast_global_mass_tau = 60`). NSCBC ran without, because on that path the setting was
+read from `nscbc_mass_tau`, which the deck did not set. So +0.380 against +0.527 compares
+more than the boundary scheme. On the port one setting, `erf.real_bdy_mass_tau`, serves
+every scheme.
 
 ## 2. Initial state and vertical motion
 
@@ -119,6 +128,31 @@ with the wrong vertical flux (items 6d–6g). Upstream has since reworked both a
 the fixes and their diagnostics (`poisson_consistency_test`, `debug_cell`) are not
 ported. The false-convergence report was closed as completed upstream; that has **not**
 been checked here. The active configuration is compressible.
+
+## 6. Runs on the port
+
+**Plain upstream, ocean case, did not complete** (2026-12-29, `74e0415bb`, single
+precision). It aborted at step 8674, 1 h 48 min into 3 h 10 min, on a low temperature in
+the top layer at the west wall, two cells from the southwest corner. There is no score.
+
+Upstream's lateral forcing for these files is a momentum sponge (here 30 km wide,
+strength 0.3) behind zero-gradient outflow walls; no density, temperature or moisture is
+imposed. By 1 h the mean density of the top layer was 13% low along the west wall and 16%
+high along the south wall, both inflow walls at that height, while the centre of the
+domain and the total mass (-0.16%) had barely changed. The missing thermodynamic boundary
+data is the likely cause. It was not isolated, and other sponge settings were not tried.
+
+**Mass controller.** Upstream puts each starting column in hydrostatic balance, which
+leaves the model 0.41% heavier than the frames. A controller aimed at the frames' own mass
+sat at its 2 m/s limit from the first step and emptied the top of the walls within 139 s
+(lowest pressure at 18.7 km 34% low under Davies, 53% under NSCBC). It now counts the excess
+from the first step, and stays below 0.4 m/s in every scheme over the same 139 s.
+
+**NSCBC takes its interior one cell too deep.** ERF's fill specifies the ghost cells and leaves
+the first cell inside to the model. The August code took that first cell for a specified one:
+its outflow copies the second cell, not the first, and its inflow density uses the first
+cell's theta where it means the boundary data's. The port keeps this so that it can be
+compared with August. The effect of correcting it has not been measured.
 
 ## For the paper
 

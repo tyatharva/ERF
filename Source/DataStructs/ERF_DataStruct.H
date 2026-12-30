@@ -1581,6 +1581,14 @@ struct SolverChoice {
     amrex::Real real_bdy_mass_du_max   = amrex::Real(2.0);
     bool        real_bdy_corner_w_clamp = false;
 
+    // Characteristic lateral boundary conditions (see ERF_NSCBC.cpp)
+    bool        nscbc = false;
+    bool        nscbc_characteristic_outflow = false;
+    bool        nscbc_inflow_density = true;
+    amrex::Real nscbc_sigma      = amrex::Real(0.25);
+    amrex::Real nscbc_eps        = amrex::Real(0.5);
+    amrex::Real nscbc_inflow_tke = amrex::Real(0.01);
+
     // Which approach to nudging the moist variables in the boundary region?
     int bdy_moist_nudge_type = 1;
 
