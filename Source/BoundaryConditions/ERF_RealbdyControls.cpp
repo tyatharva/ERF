@@ -236,4 +236,38 @@ ERF::realbdy_control_mass (const MultiFab& cons, MultiFab& xvel, MultiFab& yvel,
         }
     }
 }
+
+/**
+ * Hydrometeors at the lateral boundaries (erf.real_bdy_hydrometeors): the ghost cells take the
+ * mixing ratios of cloud water, rain, ice, snow and graupel of the lateral-forcing files, which
+ * fill_from_realbdy leaves at zero.  Like the water vapor, they enter only where the wind blows in.
+ *
+ * @param[in,out] cons        conserved variables, with the density in the ghost cells already set
+ * @param[in]     icomp_cons  first conserved component to fill
+ * @param[in]     ncomp_cons  number of conserved components to fill
+ * @param[in]     ngvect_cons ghost cells to fill
+ */
+void
+ERF::realbdy_fill_hydrometeors (MultiFab& cons, int icomp_cons, int ncomp_cons, const IntVect& ngvect_cons)
+{
+    const Box domain = geom[0].Domain();
+    const auto& mi = solverChoice.moisture_indices;
+    for (int n : {mi.qc, mi.qr, mi.qi, mi.qs, mi.qg})
+    {
+        if (n < icomp_cons || n >= icomp_cons + ncomp_cons) { continue; }
+        for (MFIter mfi(cons,TilingIfNotGPU()); mfi.isValid(); ++mfi)
+        {
+            Box xlo, xhi, ylo, yhi;
+            realbdy_bc_bxs_xy(mfi.growntilebox(ngvect_cons), domain, 1, xlo, xhi, ylo, yhi, ngvect_cons);
+            const Array4<Real>&       cs = cons.array(mfi);
+            const Array4<const Real>& ct = forecast_state_interp[0][Vars::cons].const_array(mfi);
+            for (const Box& bx : {xlo, xhi, ylo, yhi}) {
+                ParallelFor(bx, [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
+                {
+                    cs(i,j,k,n) = cs(i,j,k,Rho_comp) * ct(i,j,k,n) / ct(i,j,k,Rho_comp);
+                });
+            }
+        }
+    }
+}
 #endif

@@ -1573,6 +1573,7 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     pp.queryAdd("real_bdy_mass_tau"      , real_bdy_mass_tau);
     pp.queryAdd("real_bdy_mass_du_max"   , real_bdy_mass_du_max);
     pp.queryAdd("real_bdy_corner_w_clamp", real_bdy_corner_w_clamp);
+    pp.queryAdd("real_bdy_hydrometeors"  , real_bdy_hydrometeors);
     pp.queryAdd("nscbc", nscbc);
     pp.queryAdd("nscbc_characteristic_outflow", nscbc_characteristic_outflow);
     pp.queryAdd("nscbc_inflow_density", nscbc_inflow_density);
@@ -1584,9 +1585,9 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     if ((nscbc || real_bdy_corner_w_clamp) && !use_real_bcs) {
         amrex::Error("erf.nscbc and erf.real_bdy_corner_w_clamp need erf.use_real_bcs = true");
     }
-    if ((real_bdy_wall_flux_tau > zero || real_bdy_mass_tau > zero) &&
+    if ((real_bdy_wall_flux_tau > zero || real_bdy_mass_tau > zero || real_bdy_hydrometeors) &&
         !(use_real_bcs && init_type == InitType::CustomBinary)) {
-        amrex::Error("erf.real_bdy_wall_flux_tau and erf.real_bdy_mass_tau need erf.use_real_bcs = true "
+        amrex::Error("erf.real_bdy_wall_flux_tau, real_bdy_mass_tau and real_bdy_hydrometeors need erf.use_real_bcs = true "
                      "with erf.init_type = CustomBinary");
     }
     if (nscbc_ghost_cell && !(nscbc && init_type == InitType::CustomBinary)) {
