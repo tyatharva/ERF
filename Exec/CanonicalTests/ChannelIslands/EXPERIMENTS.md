@@ -761,6 +761,13 @@ Noise: repeats with a slightly changed start give the same score to .001 (Davies
 By the rule set beforehand: **with hourly data a Davies zone wins**, by .06 to .09 m/s in both storms, rain no worse. Which Davies does not matter: the three are within .008. Leaving density out did not hold ours back. The inflow half of the zone gives all of its gain in the middle, in both storms; near the walls inflow-only is worse (1.052 against .909, 1.345 against 1.136).
 The larger box is worse in both storms, by .18 and .36: more than the choice of wall. See the caveat above on the driving data being the answer.
 
+**Gulf case, 2021-07-01, hourly data: the prediction above failed** (2026-12-30, 18:15). Wind error in the middle, m/s, hours 2 to 5: wind-aware NSCBC .51 .54 .59 .69, tuned Davies .51 .54 .57 .65. No lead at any of them; from hour 4 it trails. So McDonald's (2003) early lead of characteristic walls, and the idea that it scales with the time air takes from wall to middle, does not hold in a box this small.
+Mean of hours 1 to 12, with the 12-h rain amount against CONUS404's 1.41 mm: tuned Davies .742 (.36), full Davies .746 (.41), Davies at inflow only .773 (.52), wind-aware NSCBC .784 (.25), plain wall .828 (.91).
+- The order of the walls is that of the winter storms. The gap from Davies to the plain wall is about the same in all three cases (.066, .081, .087), though a larger share of the error here (12% against 5%).
+- The wind-aware wall is .044 better than the plain wall, its largest gain in this test, and under the .05 set beforehand. The noise here has not been measured, and may be larger than in the storms: the errors grow for 12 h and are not swept out.
+- Rain: scattered showers, match under .12 for every wall. Davies and the wind-aware wall make a quarter to half of the amount, the plain wall nearly all. One night; no claim.
+3-hourly data, full Davies: December 1.482, January 2.280 (tuned 1.487, 2.283); at inflow only 1.490, 2.295.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; use only if a library copy does not arrive): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. We located printed copies of this technical report but could not obtain one. Its author later noted that those tests used the full primitive equations with a
