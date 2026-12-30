@@ -298,7 +298,7 @@ the two; the state keeps the files' theta (`hindcast_ic_frame_theta`). Base thet
 1.5 km, 5 K at 5 km, 25 K at 14 km, and p0 13 to 20 hPa above p. Buoyancy type 2 leaves p' out, which is right only
 near the base state. At the start it pushes the columns up with 42 hPa too much; after 1 h p - p0 and this
 buoyancy balance to 0.3 hPa in both runs, with the pressure as far short as found. Type 1 would be right about any base state;
-the rerun with it is still to come. The turned winds and the missing
+the rerun with it is below. The turned winds and the missing
 pressure gradient are not the reason: the port's repeat had both, and so is not the mass controller (+0.482 without).
 
 **Known-answer test.** Truth: 128 x 128 cells, 4 h 50 min; each scheme on 48 x 48 of its cells from 01:00, driven by its
@@ -429,6 +429,20 @@ already close. One velocity for the whole field is too simple there.
 **Repeats with hourly data.** December, blended, 3 h, three each with theta changed at random at the start: wall only 1.64 m/s and +0.783 each time,
 Davies 90 s 1.58 and +0.806 to +0.807, NSCBC by modes with 3 cells 1.63 and +0.799 to +0.800. Chaos adds nothing at this length;
 the uncertainty is in the choice of storm and hours, of which there are two storms.
+
+**August Davies with the buoyancy put right.** August's own program and settings, `erf.buoyancy_type` = 1 in place of 2, nothing
+else. 96 cells, 0 to 3 h, against radar, cells 10 or more from a wall.
+
+| Run | Correlation | Bias | Rain 0-1 / 2-4 / 5-9 cells from a wall | Pressure short of the weight |
+|---|---|---|---|---|
+| August Davies, type 2 | +0.380 | 1.35 | 15.3 / 15.5 / 6.5 mm | 35 hPa |
+| August Davies, type 1 | +0.539 | 0.80 | 12.1 / 1.0 / 0.9 | 0.3 |
+| August NSCBC, type 2 | +0.527 | 1.24 | 1.5 / 1.6 / 1.8 | |
+| Radar | | | 1.9 / 2.1 / 2.4 | |
+
+The false upward push cost Davies its August score: without it the ring of rain is gone from 2 cells in, and Davies is level with
+August's NSCBC. The outermost 2 cells still rain 12 mm, mostly on the east and north walls, so that part has another cause, not found. NSCBC was not rerun with type 1.
+The run ended with an abort in a step of zero length at 11392 s, after the hours scored; its output is finite.
 
 ## For the paper
 
