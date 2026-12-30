@@ -199,6 +199,28 @@ changes. On, over 20 steps the first cell gains 0.98-1.02 of the rain, snow and 
 scheme should bring at the west wall, and 0.99 (west) and 0.94 (south) of the total water; part of the
 cloud evaporates on entry. Not yet scored.
 
+**The large-scale pressure gradient was missing** (found 2026-12-29). `erf.use_pert_pres_gradient`
+defaults to true: the lateral pressure force is the gradient of p - p0. ERF means p0 to depend on
+height alone. `init_from_custom_binary` balances a base state in each column from that column's own
+theta and qv, so at the start p - p0 holds only the weight of the condensate, and the real gradient
+goes with p0. Over the first 64 s of the ocean case the mean force the model did not apply matched
+the one its own pressure asks for at every height from 1.5 to 18 km (at 8 km: 18.3 against
+18.0 m/s per hour northward, 10.6 against 11.1 eastward). With `erf.use_pert_pres_gradient = false`
+the unexplained mean is at most 1.3 m/s per hour at any height checked. Scores above this entry, on
+the port, were all made without the force.
+
+After 1 h, wall only, rms departure from the driving data 10 or more cells from the walls, without and
+with the force: wind 2.2 and 1.1 m/s at 1.5 km, 4.6 and 1.3 at 8 km, 7.7 and 1.7 at 14 km; theta 0.53
+and 0.25, 1.2 and 0.4, 6.5 and 1.3 K. Without it the first cell of the west wall sank at a wall-mean
+6 m/s at 12 km and that of the south wall rose at 5.6; with it, 0.3 and 0.1.
+
+The August code has it too, by reading: it sets the base state equal to the start state and always
+takes the gradient of p - p0. It was not measured there. The August comparison of Davies and NSCBC was
+therefore between two ways of supplying a missing force through the walls.
+
+The switch is enough over a flat sea. Over terrain the full pressure carries a large truncation error
+on sloping levels; a land run needs a base state that depends on height alone.
+
 ## For the paper
 
 Strongest material so far:
