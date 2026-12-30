@@ -716,6 +716,19 @@ ran all 12 h in January: 1.659, .920, the same as Davies. So it does not fail ev
 **Our Davies zone does not relax density** (2026-12-30, by reading). erf.use_wrf_bdy_density is on by default for WRF boundary files and forced off for init_type CustomBinary, which all our runs use. Wind, theta and moisture are relaxed. H. C. Davies (1983) relaxes every variable. In one dimension (`theory/davies83_u.py`) leaving pressure out turns the zone from an absorber
 of the external wave into a reflector: 0.00 to 0.92 for August's setting, 0.56 to 1.00 for the tuned one. It may be part of why August's setting failed and why the tuned one needs an outlet. No run has tested this. Every "Davies" in this log means the zone without density. A reviewer can fairly ask for the full one.
 
+**CONUS404 test, all twelve main runs** (2026-12-30, 16:12). Wind error in the middle, mean of hours 1 to 12, m/s; rain match over 12 h in brackets.
+| | December, hourly | January, hourly | December, 3-hourly | January, 3-hourly |
+|---|---|---|---|---|
+| tuned Davies | 1.204 (.802) | 1.660 (.919) | 1.487 (.801) | 2.283 (.763) |
+| plain wall | 1.270 (.793) | 1.741 (.908) | 1.548 (.752) | 2.333 (.819) |
+| wind-aware NSCBC | 1.267 (.779) | 1.746 (.908) | 1.520 (.780) | 2.335 (.816) |
+
+By the rule set beforehand, if the repeats confirm the noise is smaller: hourly, Davies (ahead by .06 to .09 in both storms, rain no worse). 3-hourly, a tie: Davies leads the wind-aware wall by .033 and .052, and its rain is worse in January. The wind-aware wall does not win with sparse data, and is level with the plain wall throughout (largest gap .028).
+Going from hourly to 3-hourly data costs .25 to .62 m/s; the choice of wall .03 to .09. In January with 3-hourly data the two walls without a zone lead Davies at hours 1 to 3 (.79 and .82 against .85; 1.92 and 1.95 against 2.00; 2.14 and 2.16 against 2.23) and trail from hour 5.
+
+**The outlet holds the box about 0.5 hPa too high** (`theory/fdmass.py`, `fdrim.py`). At 1 h of December the files have 1008.89 hPa at 12 m; tuned Davies with its outlet 1009.40, without it 1008.71, the wind-aware wall 1008.76. The start is put in hydrostatic balance, which takes 6.5 kg/m2 out of each column; the outlet steers toward the files' own mass, which still has it
+(+6.7 to 7.7 kg/m2 against the balanced target; without the outlet +0.7 to 1.6). A uniform offset, so little effect on the wind is expected; the 1-h wind errors are 1.077 with it and 1.072 without. Not fixed yet.
+
 ## For the paper
 
 **Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.
