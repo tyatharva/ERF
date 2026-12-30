@@ -248,7 +248,7 @@ ERF::apply_ghost_cell_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int n
                 } else if (!in) {
                     cs(i,j,k,n) = rho * cs(iw,jw,k,n) / cs(iw,jw,k,Rho_comp);
                 } else if (n == RhoKE_comp) {
-                    cs(i,j,k,n) = rho * tke_in;
+                    cs(i,j,k,n) = rho * ((tke_in >= zero) ? tke_in : cs(iw,jw,k,n)/cs(iw,jw,k,Rho_comp));
                 } else if (n >= RhoScalar_comp && n < RhoScalar_comp + NSCALARS) {
                     cs(i,j,k,n) = zero;
                 } else {

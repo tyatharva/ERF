@@ -85,9 +85,11 @@ amrex::Real wsm6_theta_from_temperature_and_pressure (
     const amrex::Real configured_rdOcp,
     const bool use_anelastic_reference_pressure) noexcept
 {
-    return use_anelastic_reference_pressure
-        ? getThgivenTandP(temperature, pressure, configured_rdOcp)
-        : getThgivenRandT(rho, temperature, RdoCp, qv);
+    // At the pressure the scheme was entered with, as Morrison, WDM6 and SAM do.  The pressure of
+    // the new temperature at fixed density would keep only cv/cp of the latent heating in theta.
+    amrex::ignore_unused(rho, qv);
+    return getThgivenTandP(temperature, pressure,
+                           use_anelastic_reference_pressure ? configured_rdOcp : RdoCp);
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE

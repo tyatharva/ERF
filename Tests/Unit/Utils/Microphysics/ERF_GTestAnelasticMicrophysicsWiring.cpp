@@ -491,10 +491,8 @@ TEST(AnelasticMicrophysicsWiring, WSM6CustomCpKeepsModeSpecificExponent)
 
         const Real temperature = Real(279.0);
         const Real pressure = Real(87000.0);
-        const Real expected = getThgivenRandT(
-            Real(1.0), temperature, RdoCp, Real(0.004));
-        const Real configured = getThgivenRandT(
-            Real(1.0), temperature, sc.rdOcp, Real(0.004));
+        const Real expected = getThgivenTandP(temperature, pressure, RdoCp);
+        const Real configured = getThgivenTandP(temperature, pressure, sc.rdOcp);
         const Real actual = wsm6_theta_from_temperature_and_pressure(
             Real(1.0), temperature, pressure, Real(0.004), sc.rdOcp, false);
         EXPECT_NEAR(actual, expected, scaled_tol(actual, expected, Real(1.0e-12)));
