@@ -286,6 +286,37 @@ departure from the driving data is 1.34 m/s and 0.28 K in each. Runs from here o
 `erf.bdy_nudge_factor`, which counts in steps, scaled to keep each relaxation time. Buoyancy type 2 differs by
 0.37 m/s and 0.16 K after that hour.
 
+**Why NSCBC led in August.** The two August runs differ in `erf.nscbc_lateral` alone (their `job_info`). Mean
+rain in 3 h within 2 cells of a wall: Davies 15.3 mm, NSCBC 1.5, radar 1.9. With the August settings on the port and
+the same files, Davies gives 0.5 mm there, and the order turns over: correlation +0.534 against +0.473. Both August
+runs lose their vertical balance in the first hour: surface pressure falls 21 hPa (Davies) and 25 (NSCBC) with
+the column's mass within 0.1% and 1.3% of the start, leaving the pressure 37 and 18 hPa short of the air's weight. The port,
+which balances each column at the start, stays within 4. Reading: Davies held the driving data against an interior that did
+not fit them and air converged and rained at the walls; NSCBC let the misfit out. The line of the August code
+at fault is not identified, and it has not been rerun with the balance corrected. The turned winds and the missing
+pressure gradient are not the reason: the port's repeat had both, and so is not the mass controller (+0.482 without).
+
+**Known-answer test.** Truth: 128 x 128 cells, 4 h 50 min; each scheme on 48 x 48 of its cells from 01:00, driven by its
+output every 5 min. All faults above removed. Middle 28 x 28 cells, 3 h, wind and theta error in % of the
+truth's change since the start, and correlation of the 3 h rain. One run each, noise not measured.
+
+| Scheme | Wind | Theta | Rain |
+|---|---|---|---|
+| Davies, 10 cells, 7.5 s | 3 | 4 | +0.991 |
+| Davies, 5 cells, 90 s | 4 | 5 | +0.987 |
+| Davies, 5 cells, 180 s | 4 | 5 | +0.986 |
+| NSCBC by modes, 3 cells at 600 s | 4 | 6 | +0.977 |
+| Wall only | 5 | 6 | +0.983 |
+| NSCBC by modes | 5 | 7 | +0.976 |
+| NSCBC, characteristic outflow | 6 | 7 | +0.971 |
+| NSCBC, ghost cells | 14 | 14 | +0.944 |
+| Open outflow | 23 | 20 | +0.867 |
+| NSCBC, August form | 24 | 23 | +0.869 |
+
+Nearest the wall too: in the outer 5 cells the wind error at 3 h is 0.10 to 0.30 m/s with Davies, 0.45 to 0.52 with the
+modes and 3 cells, 0.51 to 0.59 with the wall alone. The 10-cell Davies has 7 to 10% too little rain there, the 5-cell
+forms 2 to 5%. The August form is not run further.
+
 ## For the paper
 
 Strongest material so far:
