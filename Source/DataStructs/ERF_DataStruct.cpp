@@ -1998,6 +1998,7 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
         // What a disagreement between the run's own land mask (WRFInput, Metgrid) and the
         //    surface files' does
         pp_cb.queryAdd("mask_check", custom_binary_mask_check);
+        pp_cb.queryAdd("land_wetness", custom_binary_land_wetness);
         if (custom_binary_mask_check != "abort" && custom_binary_mask_check != "warn" &&
             custom_binary_mask_check != "off") {
             amrex::Error("ERROR: erf.custom_binary.mask_check must be abort, warn or off");

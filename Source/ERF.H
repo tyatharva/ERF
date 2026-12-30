@@ -399,6 +399,10 @@ public:
                                    surface_state_2,
                                    surface_state_interp;
 
+    // Moisture availability of the land, in the components of erf_surface_moisture::Component
+    // (erf.custom_binary.land_wetness)
+    amrex::Vector<std::unique_ptr<amrex::MultiFab>> custom_binary_land_moisture;
+
     amrex::Vector<amrex::Vector<amrex::MultiFab>> bckgnd_state;
 
     amrex::Vector<amrex::MultiFab> mfvec_surface_fluxes;

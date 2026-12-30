@@ -4056,6 +4056,11 @@ tools that write these files, are listed in :ref:`sec:WaysToStartARun`.
 |                                               | required if ``surface_forcing`` is true, which also      |                    | set)             |
 |                                               | needs ``data_interval_in_hrs``                           |                    |                  |
 +-----------------------------------------------+----------------------------------------------------------+--------------------+------------------+
+| **erf.custom_binary.land_wetness**            | with ``surface_forcing`` and no land surface model: where| Real               | -1.0             |
+|                                               | not negative, land takes the skin temperature of the     |                    |                  |
+|                                               | surface files and evaporates at this share (0 to 1) of   |                    |                  |
+|                                               | the potential rate; negative: land is left as it is      |                    |                  |
++-----------------------------------------------+----------------------------------------------------------+--------------------+------------------+
 | **erf.hurricane_tracker.output**              | write out files tracking the eye of a hurricane; needs   | Boolean            | false            |
 |                                               | the latitude and longitude of each column, so            |                    |                  |
 |                                               | ``init_type`` = WRFInput, Metgrid or CustomBinary;       |                    |                  |
