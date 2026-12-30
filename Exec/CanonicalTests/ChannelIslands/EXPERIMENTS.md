@@ -523,6 +523,23 @@ cells: qv within 0.008 g/kg of the full zone's and 0.041 of the wall alone; wind
 | NSCBC, August form, no zone | +0.43 | 0.81 | 0.22 | 0.06 | 0.58 |
 | WRF d02 | +0.60 | 1.09 | 0.43 | 0.25 | 0.87 |
 
+**Why the port trails the nested WRF run against radar.** December, 96 cells, 10+ cells in (`theory/wrfgap.py`, `theory/source.py`).
+
+| | Correlation, hour 1 / 2 / 3 | Amount, hour 1 / 2 / 3 | Bands of 24 to 60 km, 0 to 3 h: share of variance, correlation |
+|---|---|---|---|
+| WRF d02 | +0.60 / +0.71 / +0.71 | 1.31 / 0.98 / 1.04 | 7%, +0.38 |
+| Port, Davies 5 cells 90 s | +0.66 / +0.62 / +0.56 | 0.97 / 0.72 / 1.02 | 14%, +0.13 |
+| Port, wall only | +0.66 / +0.58 / +0.56 | 0.98 / 0.74 / 1.05 | 14%, +0.13 |
+| Radar | | | 8% |
+
+Above 60 km the port matches as well as WRF (+0.88, +0.90). What is lost is the place of the rain bands, and it comes with the driving data: the CONUS404 files' own rain water near 500 m
+(to the power 1.14, a stand-in for rain rate) correlates with the radar's hourly rain at +0.31, +0.38, +0.42, +0.44 at 0, 1, 2, 3 h, the port's at +0.31, +0.38, +0.40, +0.41, and the port's with the
+files' at 3 h at +0.75, their bands at +0.89. Over 6 h and Domain A, CONUS404's rain itself correlates +0.67 with radar, WRF d02's +0.77. So radar scores here
+measure the driving data more than the model or its walls, and no wall can lift them much: the known-answer test has to do the ranking. The dip in amount in the second hour is not explained.
+
+**Prepared, not run.** January known-answer test with driving data every 3 hours (`b3/fill3.py`, `tools/three.sh`): faded, averaged over 33 km, moved. Error at the walls at the hours left out,
+faded against moved: u 1.6 to 2.7 against 0.9 to 2.0 m/s, v 2.1 to 3.0 against 1.0 to 2.0, theta 0.37 to 0.46 against 0.24 to 0.36 K.
+
 ## For the paper
 
 Strongest material so far:
