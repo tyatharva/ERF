@@ -34,7 +34,8 @@ using namespace amrex;
  * The choice changes only once that velocity passes erf.nscbc_eps on the other side of zero.
  *
  * With erf.nscbc_modal = true, u_n at both kinds of face comes instead from the vertical modes of
- * its departure from the boundary data (see ERF_ModalNSCBC.cpp).
+ * its departure from the boundary data (see ERF_ModalNSCBC.cpp).  With erf.nscbc_modal_wind = true
+ * so do the density and theta.
  *
  * J+ and J- are the invariants of one-dimensional isentropic flow.
  *
@@ -89,6 +90,7 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
     const bool char_outflow = solverChoice.nscbc_characteristic_outflow;
     const bool char_density = solverChoice.nscbc_inflow_density;
     const bool modal = solverChoice.nscbc_modal && real_bdy_target_ready;
+    const bool modal_wind = modal && solverChoice.nscbc_modal_wind;
 
     const int  qv_comp = solverChoice.moisture_indices.qv;
     const bool c_far_of_files = solverChoice.custom_binary_lateral_forcing && real_bdy_target_ready;
@@ -177,7 +179,11 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
             });
         }
         // Then un_out is the departure of u_n from the boundary data
-        if (modal) { nscbc_modal_velocity(mfs, iwall, wall, inflow, un_out); }
+        if (modal_wind) {
+            nscbc_wind_modal_state(mfs, iwall, wall, inflow, rho_out, rhotheta_out, un_out, rho_ratio_in);
+        } else if (modal) {
+            nscbc_modal_velocity(mfs, iwall, wall, inflow, un_out);
+        }
         wall.FillBoundary(geom[lev].periodicity());
 
         // Conserved variables, density first
@@ -197,7 +203,7 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
             {
                 const int iw = (dir == 0) ? wcell : amrex::Clamp(i,dlo.x,dhi.x);
                 const int jw = (dir == 1) ? wcell : amrex::Clamp(j,dlo.y,dhi.y);
-                cs(i,j,k,Rho_comp) = (wl(iw,jw,k,inflow) > zero)
+                cs(i,j,k,Rho_comp) = (wl(iw,jw,k,inflow) > zero && !modal_wind)
                                    ? cs(i,j,k,Rho_comp) * wl(iw,jw,k,rho_ratio_in)
                                    : wl(iw,jw,k,rho_out);
             });
@@ -208,7 +214,9 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
                 if (n == Rho_comp) { return; }
                 const int iw = (dir == 0) ? wcell : amrex::Clamp(i,dlo.x,dhi.x);
                 const int jw = (dir == 1) ? wcell : amrex::Clamp(j,dlo.y,dhi.y);
-                if (wl(iw,jw,k,inflow) > zero) {
+                if (modal_wind && n == RhoTheta_comp) {
+                    cs(i,j,k,n) = wl(iw,jw,k,rhotheta_out);
+                } else if (wl(iw,jw,k,inflow) > zero) {
                     if (n == RhoKE_comp) {
                         cs(i,j,k,n) = cs(i,j,k,Rho_comp) * ((tke_in >= zero) ? tke_in : cs(iw,jw,k,n)/cs(iw,jw,k,Rho_comp));
                     } else if (n >= RhoScalar_comp && n < RhoScalar_comp + NSCALARS) {

@@ -1597,6 +1597,7 @@ struct SolverChoice {
     amrex::Real nscbc_eta        = amrex::Real(2.0);
     bool        nscbc_modal      = false;              // see ERF_ModalNSCBC.cpp
     amrex::Real nscbc_modal_cut  = amrex::Real(20.0);
+    bool        nscbc_modal_wind = false;
     amrex::Real nscbc_eps        = amrex::Real(0.5);
     amrex::Real nscbc_inflow_tke = amrex::Real(-1.0);  // negative: that of the first cell inside
 

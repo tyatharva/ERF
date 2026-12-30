@@ -1586,6 +1586,7 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     pp.queryAdd("nscbc_eta"       , nscbc_eta);
     pp.queryAdd("nscbc_modal"     , nscbc_modal);
     pp.queryAdd("nscbc_modal_cut" , nscbc_modal_cut);
+    pp.queryAdd("nscbc_modal_wind", nscbc_modal_wind);
     pp.queryAdd("nscbc_inflow_tke", nscbc_inflow_tke);
     if ((nscbc || real_bdy_corner_w_clamp) && !use_real_bcs) {
         amrex::Error("erf.nscbc and erf.real_bdy_corner_w_clamp need erf.use_real_bcs = true");
@@ -1602,6 +1603,7 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
         amrex::Error("erf.nscbc_modal needs erf.nscbc = true with erf.init_type = CustomBinary, and takes the place of "
                      "erf.nscbc_ghost_cell and erf.nscbc_characteristic_outflow");
     }
+    if (nscbc_modal_wind && !nscbc_modal) { amrex::Error("erf.nscbc_modal_wind needs erf.nscbc_modal = true"); }
 
     // Which approach to nudging the moist variables in the boundary region?
     pp.queryAdd("bdy_moist_nudge_type",bdy_moist_nudge_type);
