@@ -747,6 +747,20 @@ Off: the same as before to 0.0001 m/s after 100 steps (Davies and the wind-aware
 Wind error at 1 h, middle: 1.072, as without density or outlet; at 240 s 1.065; tuned Davies with its outlet 1.077.
 Setting for the test, fixed before any run of it: 5 cells, 90 s, density relaxed, no outlet (none in WRF's wall code). Not WRF's in full: its ramp is linear, usually weaker, with a smoothing term.
 
+**CONUS404 test, hourly data: complete** (2026-12-30, 17:30). Wind error in the middle, mean of hours 1 to 12, m/s; rain match in brackets.
+| | December | January |
+|---|---|---|
+| tuned Davies | 1.204 (.802) | 1.660 (.919) |
+| full Davies (density too, no outlet) | 1.202 (.800) | 1.662 (.918) |
+| Davies at inflow only | 1.210 (.800) | 1.658 (.921) |
+| plain wall | 1.270 (.793) | 1.741 (.908) |
+| wind-aware NSCBC | 1.267 (.779) | 1.746 (.908) |
+| tuned Davies, 96 x 96 | 1.387 (.702) | 2.024 (.869) |
+
+Noise: repeats with a slightly changed start give the same score to .001 (Davies and wind-aware, December). The repeats do differ (`theory/repeat.py`): .107 and .271 m/s apart at 3 h, .004 and .017 at 6 h. The box forgets a small change at the start within about 6 h. This is noise within one storm; two storms say little about others.
+By the rule set beforehand: **with hourly data a Davies zone wins**, by .06 to .09 m/s in both storms, rain no worse. Which Davies does not matter: the three are within .008. Leaving density out did not hold ours back. The inflow half of the zone gives all of its gain in the middle, in both storms; near the walls inflow-only is worse (1.052 against .909, 1.345 against 1.136).
+The larger box is worse in both storms, by .18 and .36: more than the choice of wall. See the caveat above on the driving data being the answer.
+
 ## For the paper
 
 **Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.
