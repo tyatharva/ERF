@@ -22,7 +22,7 @@ using namespace amrex;
  * follows from the outgoing invariant J+ = u_n + 2c/(gamma-1) of the interior and the specified
  * u_n and theta, or is that of the first cell if erf.nscbc_inflow_density = false.
  *
- * Outflow: every cell-centered or tangential variable is that of the second cell inside, u_n
+ * Outflow: every cell-centered or tangential variable is that of the first cell inside, u_n
  * that of the first face inside.  With
  * erf.nscbc_characteristic_outflow = true, u_n, the density and rho theta instead solve for the
  * outgoing J+, the interior entropy, and an incoming J- = u_n - 2c/(gamma-1) that is
@@ -34,10 +34,14 @@ using namespace amrex;
  *
  * J+ and J- are the invariants of one-dimensional isentropic flow.
  *
- * "The interior" is the second cell from the wall throughout, and the theta of the inflow density
- * is that of the first cell, not of the boundary data in the ghost cell.  Both are as in the runs
- * of August 2026, which took the first cell for a specified one; the first cell and the ghost
- * cell would be the consistent choices.
+ * The time integrator fills the density first, by itself and without coming here, and then the
+ * other variables.  The density is therefore set here in every call, over the ghost cells of that
+ * first fill, whether or not it is among the components to fill.
+ *
+ * The runs of August 2026 differ in two ways.  They set the density only where it was among the
+ * components to fill, which left the inflow theta and moisture off by the density correction in
+ * most calls; and they took the second cell from the wall for the interior, and the theta of the
+ * first for that of the boundary data.
  *
  * @param[in,out] mfs         state to fill, already filled from the boundary data
  * @param[in]     icomp_cons  first conserved component to fill
@@ -60,8 +64,8 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
 
     // Solution at the wall, held in the cell next to it
     enum { inflow = 0, rho_out, rhotheta_out, un_out, rho_ratio_in, nwall };
-    IntVect ng_wall = max(ngvect_cons, ngvect_vels);
-    MultiFab wall(cons.boxArray(), cons.DistributionMap(), nwall, ng_wall);
+    // (one more ghost cell than the velocities: a face along the wall reaches the cell beyond it)
+    MultiFab wall(cons.boxArray(), cons.DistributionMap(), nwall, max(ngvect_cons, ngvect_vels + IntVect(1,1,0)));
     wall.setVal(zero);
 
     // Whether each face was last an inflow face, by wall; -1 before the first call
@@ -69,6 +73,10 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
         nscbc_regime.define(cons.boxArray(), cons.DistributionMap(), 4, 0);
         nscbc_regime.setVal(-one);
     }
+
+    // Velocities are turned into momenta with the density one cell further out
+    const IntVect ngvect_rho = min(max(ngvect_cons, ngvect_vels + IntVect(1,1,0)),
+                                   IntVect(cons.nGrow(0),cons.nGrow(1),0));
 
     const Real gm1    = Gamma - one;
     const Real eps    = solverChoice.nscbc_eps;
@@ -87,7 +95,7 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
         const int  out   = (iwall % 2 == 0) ? -1 : 1;                 // outward direction
         const int  wcell = (dir == 0) ? ((out < 0) ? dlo.x : dhi.x)   // cell next to the wall
                                       : ((out < 0) ? dlo.y : dhi.y);
-        const int  icell = wcell - out;                               // the interior: second cell
+        const int  gcell = wcell + out;                               // first ghost cell
         const int  wface = (out < 0) ? wcell : wcell + 1;             // the wall
         const int  iface = wface - out;                               // first interior face
         const Real rout  = static_cast<Real>(out);
@@ -112,10 +120,10 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
                 const Real un_bdy = rout * ((dir == 0) ? vn(wface,j,k) : vn(i,wface,k));
                 const Real un_i   = rout * ((dir == 0) ? vn(iface,j,k) : vn(i,iface,k));
 
-                const int  ii    = (dir == 0) ? icell : i;
-                const int  jj    = (dir == 1) ? icell : j;
-                const Real rho_i = cs(ii,jj,k,Rho_comp);
-                const Real rt_i  = cs(ii,jj,k,RhoTheta_comp);
+                const int  ig    = (dir == 0) ? gcell : i;
+                const int  jg    = (dir == 1) ? gcell : j;
+                const Real rho_i = cs(i,j,k,Rho_comp);
+                const Real rt_i  = cs(i,j,k,RhoTheta_comp);
                 const Real p_i   = getPgivenRTh(rt_i);
                 const Real c_i   = std::sqrt(Gamma * p_i / rho_i);
                 const Real J_out = un_i + two*c_i/gm1;
@@ -147,7 +155,7 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
                 Real ratio = one;
                 if (char_density) {
                     const Real c_b  = myhalf * gm1 * (J_out - un_bdy);
-                    const Real th_r = (rt_i/rho_i) * cs(i,j,k,Rho_comp) / cs(i,j,k,RhoTheta_comp);
+                    const Real th_r = (rt_i/rho_i) * cs(ig,jg,k,Rho_comp) / cs(ig,jg,k,RhoTheta_comp);
                     if (c_b > zero) {
                         ratio = th_r * std::pow((c_b/c_i)*(c_b/c_i)*th_r, one/gm1);
                         ratio = amrex::Clamp(ratio, Real(0.5), Real(2.0));
@@ -164,21 +172,21 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
             Box xlo, xhi, ylo, yhi;
             realbdy_bc_bxs_xy(mfi.growntilebox(ngvect_cons), domain, 1, xlo, xhi, ylo, yhi, ngvect_cons);
             const Box bx = (iwall == 0) ? xlo : (iwall == 1) ? xhi : (iwall == 2) ? ylo : yhi;
-            if (bx.isEmpty()) { continue; }
+            realbdy_bc_bxs_xy(mfi.growntilebox(ngvect_rho), domain, 1, xlo, xhi, ylo, yhi, ngvect_rho);
+            const Box bx_rho = (iwall == 0) ? xlo : (iwall == 1) ? xhi : (iwall == 2) ? ylo : yhi;
+            if (bx_rho.isEmpty()) { continue; }
 
             const Array4<Real>&       cs = cons.array(mfi);
             const Array4<const Real>& wl = wall.const_array(mfi);
 
-            if (icomp_cons == Rho_comp) {
-                ParallelFor(bx, [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
-                {
-                    const int iw = (dir == 0) ? wcell : amrex::Clamp(i,dlo.x,dhi.x);
-                    const int jw = (dir == 1) ? wcell : amrex::Clamp(j,dlo.y,dhi.y);
-                    cs(i,j,k,Rho_comp) = (wl(iw,jw,k,inflow) > zero)
-                                       ? cs(i,j,k,Rho_comp) * wl(iw,jw,k,rho_ratio_in)
-                                       : wl(iw,jw,k,rho_out);
-                });
-            }
+            ParallelFor(bx_rho, [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
+            {
+                const int iw = (dir == 0) ? wcell : amrex::Clamp(i,dlo.x,dhi.x);
+                const int jw = (dir == 1) ? wcell : amrex::Clamp(j,dlo.y,dhi.y);
+                cs(i,j,k,Rho_comp) = (wl(iw,jw,k,inflow) > zero)
+                                   ? cs(i,j,k,Rho_comp) * wl(iw,jw,k,rho_ratio_in)
+                                   : wl(iw,jw,k,rho_out);
+            });
 
             ParallelFor(bx, ncomp_cons, [=] AMREX_GPU_DEVICE (int i, int j, int k, int m) noexcept
             {
@@ -197,7 +205,7 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
                 } else if (n == RhoTheta_comp) {
                     cs(i,j,k,n) = wl(iw,jw,k,rhotheta_out);
                 } else {
-                    cs(i,j,k,n) = cs((dir == 0) ? icell : iw, (dir == 1) ? icell : jw, k, n);
+                    cs(i,j,k,n) = cs(iw,jw,k,n) * (cs(i,j,k,Rho_comp) / cs(iw,jw,k,Rho_comp));
                 }
             });
         }
@@ -227,7 +235,7 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
                     } else if (ivel == dir) {
                         v(i,j,k) = rout * wl(iw,jw,kw,un_out);
                     } else {
-                        v(i,j,k) = v((dir == 0) ? icell : i, (dir == 1) ? icell : j, k);
+                        v(i,j,k) = v((dir == 0) ? wcell : i, (dir == 1) ? wcell : j, k);
                     }
                 });
             }

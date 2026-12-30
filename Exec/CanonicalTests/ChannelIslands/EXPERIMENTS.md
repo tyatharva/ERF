@@ -148,11 +148,19 @@ sat at its 2 m/s limit from the first step and emptied the top of the walls with
 (lowest pressure at 18.7 km 34% low under Davies, 53% under NSCBC). It now counts the excess
 from the first step, and stays below 0.4 m/s in every scheme over the same 139 s.
 
-**NSCBC takes its interior one cell too deep.** ERF's fill specifies the ghost cells and leaves
-the first cell inside to the model. The August code took that first cell for a specified one:
-its outflow copies the second cell, not the first, and its inflow density uses the first
-cell's theta where it means the boundary data's. The port keeps this so that it can be
-compared with August. The effect of correcting it has not been measured.
+**Two defects in the August NSCBC, corrected here.** The port's first two NSCBC runs and the
+August ones have both.
+
+1. *Density.* The time integrator fills the density first, by itself, and then the other
+   variables. NSCBC acted only on the second fill: it multiplied rho theta and the moisture at
+   inflow by its density correction, and left the density alone. Incoming theta was off by
+   0.47 K rms (95% within 0.93 K, largest 2.95 K) over the first 4 s of the ocean case, when
+   the model still matches the driving data; 0.02 K once corrected. Later in a run it was not
+   measured.
+2. *Interior.* ERF's fill specifies the ghost cells and leaves the first cell inside to the
+   model. The August code took that first cell for a specified one: its outflow copied the
+   second cell, and its inflow density used the first cell's theta where it meant the boundary
+   data's.
 
 ## For the paper
 
