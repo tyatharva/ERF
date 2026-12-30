@@ -18,7 +18,7 @@ using namespace amrex;
  *   outflow face takes one condition from outside, on the incoming wave u_n - c.
  *
  * Inflow: u, v, theta and qv are the boundary data, w = 0, the turbulent kinetic energy is
- * erf.nscbc_inflow_tke, passive scalars and the remaining water species are zero.  The density
+ * that of the first cell inside, or erf.nscbc_inflow_tke if that is not negative, passive scalars and the remaining water species are zero.  The density
  * follows from the outgoing invariant J+ = u_n + 2c/(gamma-1) of the interior and the specified
  * u_n and theta, or is that of the first cell if erf.nscbc_inflow_density = false.
  *
@@ -26,7 +26,8 @@ using namespace amrex;
  * that of the first face inside.  With
  * erf.nscbc_characteristic_outflow = true, u_n, the density and rho theta instead solve for the
  * outgoing J+, the interior entropy, and an incoming J- = u_n - 2c/(gamma-1) that is
- * erf.nscbc_sigma times that of the far field (the boundary data's u_n and the base state's c)
+ * erf.nscbc_sigma times that of the far field (the boundary data's u_n, and c of the custom binary
+ * files at that time or else of the base state)
  * plus 1 - erf.nscbc_sigma times that of the interior.  erf.nscbc_sigma = 0 is extrapolation.
  *
  * Which of the two a face is follows from the model's own normal velocity one face inward.
@@ -89,6 +90,9 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
     const bool char_density = solverChoice.nscbc_inflow_density;
     const bool modal = solverChoice.nscbc_modal && real_bdy_target_ready;
 
+    const int  qv_comp = solverChoice.moisture_indices.qv;
+    const bool c_far_of_files = solverChoice.custom_binary_lateral_forcing && real_bdy_target_ready;
+
     MultiFab r_hse(base_state[lev], make_alias, BaseState::r0_comp, 1);
     MultiFab p_hse(base_state[lev], make_alias, BaseState::p0_comp, 1);
 
@@ -117,6 +121,7 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
             const Array4<const Real>& vn = mfs[(dir == 0) ? Vars::xvel : Vars::yvel]->const_array(mfi);
             const Array4<const Real>& r0 = r_hse.const_array(mfi);
             const Array4<const Real>& p0 = p_hse.const_array(mfi);
+            const Array4<const Real> ct = c_far_of_files ? forecast_state_interp[lev][Vars::cons].const_array(mfi) : Array4<const Real>{};
 
             ParallelFor(bx, [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
             {
@@ -128,7 +133,8 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
                 const int  jg    = (dir == 1) ? gcell : j;
                 const Real rho_i = cs(i,j,k,Rho_comp);
                 const Real rt_i  = cs(i,j,k,RhoTheta_comp);
-                const Real p_i   = getPgivenRTh(rt_i);
+                const Real qv_i  = (qv_comp >= 0) ? cs(i,j,k,qv_comp)/rho_i : zero;
+                const Real p_i   = getPgivenRTh(rt_i, qv_i);
                 const Real c_i   = std::sqrt(Gamma * p_i / rho_i);
                 const Real J_out = un_i + two*c_i/gm1;
 
@@ -139,14 +145,16 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
 
                 Real rho_b = rho_i, rt_b = rt_i, un_b = un_i;
                 if (char_outflow && std::abs(un_i) < c_i) {
-                    const Real c_far = std::sqrt(Gamma * p0(i,j,k) / r0(i,j,k));
+                    const Real p_far = c_far_of_files ? getPgivenRTh(ct(i,j,k,RhoTheta_comp), (qv_comp >= 0) ? ct(i,j,k,qv_comp)/ct(i,j,k,Rho_comp) : zero)
+                                                      : p0(i,j,k);
+                    const Real c_far = std::sqrt(Gamma * p_far / (c_far_of_files ? ct(i,j,k,Rho_comp) : r0(i,j,k)));
                     const Real J_in  = sigma       * (un_bdy - two*c_far/gm1)
                                      + (one-sigma) * (un_i   - two*c_i  /gm1);
                     const Real c_b   = Real(0.25) * gm1 * (J_out - J_in);
                     if (c_b > zero) {
                         // The entropy is that of the interior
                         rho_b = rho_i * std::pow(c_b/c_i, two/gm1);
-                        rt_b  = getRhoThetagivenP(p_i * std::pow(rho_b/rho_i, Gamma));
+                        rt_b  = getRhoThetagivenP(p_i * std::pow(rho_b/rho_i, Gamma), qv_i);
                         un_b  = myhalf * (J_out + J_in);
                     }
                 }
@@ -202,7 +210,7 @@ ERF::apply_nscbc (const Vector<MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
                 const int jw = (dir == 1) ? wcell : amrex::Clamp(j,dlo.y,dhi.y);
                 if (wl(iw,jw,k,inflow) > zero) {
                     if (n == RhoKE_comp) {
-                        cs(i,j,k,n) = cs(i,j,k,Rho_comp) * tke_in;
+                        cs(i,j,k,n) = cs(i,j,k,Rho_comp) * ((tke_in >= zero) ? tke_in : cs(iw,jw,k,n)/cs(iw,jw,k,Rho_comp));
                     } else if (n >= RhoScalar_comp && n < RhoScalar_comp + NSCALARS) {
                         cs(i,j,k,n) = zero;
                     } else {

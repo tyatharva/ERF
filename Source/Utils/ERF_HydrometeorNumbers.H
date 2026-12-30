@@ -31,7 +31,7 @@ hydrometeor_numbers_from_mass (int i, int j, int k, const amrex::Array4<amrex::R
     number(mi.qg, mi.ng, Real(4.e6), Real(400));
     if (mi.qi >= 0 && mi.ni >= 0) {
         cons(i,j,k,mi.ni) = (cons(i,j,k,mi.qi) > Real(1.e-12))
-                          ? amrex::min(Real(5.e3)*std::exp(Real(0.304)*cold), Real(5.e5)) : Real(0);
+                          ? amrex::min(Real(5)*std::exp(Real(0.304)*cold), Real(5.e5)) : Real(0);
     }
 }
 #endif
