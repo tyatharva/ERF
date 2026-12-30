@@ -426,6 +426,10 @@ The check without that: an hourly CONUS404 file left out and made from the hours
 walls, moved against blended: west -23 to -34%, south -19 to -50%, north -8 to -18% (u, v, theta, qv), but east +24 to +90%, where blending was
 already close. One velocity for the whole field is too simple there.
 
+**Repeats with hourly data.** December, blended, 3 h, three each with theta changed at random at the start: wall only 1.64 m/s and +0.783 each time,
+Davies 90 s 1.58 and +0.806 to +0.807, NSCBC by modes with 3 cells 1.63 and +0.799 to +0.800. Chaos adds nothing at this length;
+the uncertainty is in the choice of storm and hours, of which there are two storms.
+
 ## For the paper
 
 Strongest material so far:
