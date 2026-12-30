@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <memory>
 #include "ERF_Constants.H"
+#include <ERF_SurfaceMoisture.H>
 
 #include "ERF_EOS.H"
 #include "ERF_SaturationUtils.H"
@@ -636,6 +637,23 @@ ERF::set_surface_layer_skin (int lev)
 {
     SurfaceLayer* surface_layer = m_SurfaceLayer[Orientation::zlo()].get();
     if (!surface_layer) { return; }
+    // With no ground model, land takes the skin temperature of the custom binary surface files,
+    // which hold it where they hold the SST at sea, and the prescribed wetness
+    if (solverChoice.custom_binary_surface_forcing && solverChoice.custom_binary_land_wetness >= zero &&
+        !sst_lev[lev].empty() && sst_lev[lev][0]) {
+        const MultiFab& t_skin = *sst_lev[lev][0];
+        if (lev >= static_cast<int>(custom_binary_land_moisture.size())) { custom_binary_land_moisture.resize(lev+1); }
+        auto& wet = custom_binary_land_moisture[lev];
+        if (!wet || wet->boxArray() != t_skin.boxArray() || wet->DistributionMap() != t_skin.DistributionMap()) {
+            wet = std::make_unique<MultiFab>(t_skin.boxArray(), t_skin.DistributionMap(),
+                                             erf_surface_moisture::NumComponents, t_skin.nGrowVect());
+            wet->setVal(zero);
+            wet->setVal(solverChoice.custom_binary_land_wetness, erf_surface_moisture::SoilFactor, 1, wet->nGrowVect());
+        }
+        surface_layer->set_skin_temperature(lev, &t_skin);
+        surface_layer->set_skin_moisture(lev, wet.get());
+        return;
+    }
     if (!solverChoice.radChoice.seb_radiation_selected() ||
         !solverChoice.radChoice.seb_surface_layer_uses_skin) {
         surface_layer->set_skin_temperature(lev, nullptr);

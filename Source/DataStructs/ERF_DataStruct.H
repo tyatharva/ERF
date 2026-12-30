@@ -1641,6 +1641,8 @@ struct SolverChoice {
     amrex::Real custom_binary_zhi_sponge_strength = -one, custom_binary_zhi_sponge_length = -one;
     bool custom_binary_zhi_sponge_damping = false;
     std::string custom_binary_mask_check = "abort";
+    // Where >= 0, land takes the surface files' temperature, and evaporates at this share of the potential rate
+    amrex::Real custom_binary_land_wetness = amrex::Real(-1.0);
 
     bool io_hurricane_eye_tracker = false;
     amrex::Real hurricane_eye_latitude = -1e10, hurricane_eye_longitude = -1e10;
