@@ -1,5 +1,6 @@
 #include "ERF.H"
 #include "ERF_Utils.H"
+#include "ERF_HydrometeorNumbers.H"
 #include <AMReX_ParReduce.H>
 
 using namespace amrex;
@@ -267,6 +268,21 @@ ERF::realbdy_fill_hydrometeors (MultiFab& cons, int icomp_cons, int ncomp_cons, 
                     cs(i,j,k,n) = cs(i,j,k,Rho_comp) * ct(i,j,k,n) / ct(i,j,k,Rho_comp);
                 });
             }
+        }
+    }
+
+    if (!solverChoice.custom_binary_hydrometeor_numbers || icomp_cons > RhoTheta_comp || icomp_cons + ncomp_cons < cons.nComp()) { return; }
+    const auto mic = solverChoice.moisture_indices;
+    for (MFIter mfi(cons,TilingIfNotGPU()); mfi.isValid(); ++mfi)
+    {
+        Box xlo, xhi, ylo, yhi;
+        realbdy_bc_bxs_xy(mfi.growntilebox(ngvect_cons), domain, 1, xlo, xhi, ylo, yhi, ngvect_cons);
+        const Array4<Real>& cs = cons.array(mfi);
+        for (const Box& bx : {xlo, xhi, ylo, yhi}) {
+            ParallelFor(bx, [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
+            {
+                hydrometeor_numbers_from_mass(i, j, k, cs, mic);
+            });
         }
     }
 }

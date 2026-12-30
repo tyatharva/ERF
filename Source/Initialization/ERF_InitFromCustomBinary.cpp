@@ -11,6 +11,7 @@
 #include <ERF_Constants.H>
 #include <ERF_Utils.H>
 #include <ERF_CustomBinaryFiles.H>
+#include <ERF_HydrometeorNumbers.H>
 
 #include <tuple>
 
@@ -101,6 +102,17 @@ ERF::init_from_custom_binary (int lev, double elapsed_time)
     FillFromCustomBinaryFile(lev, fname, z_phys_nd[lev],
                              lev_new[Vars::cons], lev_new[Vars::xvel], lev_new[Vars::yvel],
                              lev_new[Vars::zvel], latlon);
+
+    if (solverChoice.custom_binary_hydrometeor_numbers) {
+        const auto mi = solverChoice.moisture_indices;
+        for (MFIter mfi(lev_new[Vars::cons], TilingIfNotGPU()); mfi.isValid(); ++mfi) {
+            const Array4<Real>& cons_arr = lev_new[Vars::cons].array(mfi);
+            ParallelFor(mfi.tilebox(), [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
+            {
+                hydrometeor_numbers_from_mass(i, j, k, cons_arr, mi);
+            });
+        }
+    }
 
     // **************************************************************************
     // The latitude and longitude of each column, and the Coriolis factors.  ba2d holds the
