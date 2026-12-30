@@ -221,6 +221,19 @@ therefore between two ways of supplying a missing force through the walls.
 The switch is enough over a flat sea. Over terrain the full pressure carries a large truncation error
 on sloping levels; a land run needs a base state that depends on height alone.
 
+With the force, wall only, 96 cells, 3 h: theta error at 14 km 7.1 to 1.7 K and wind 9.6 to 3.4 m/s, but
+rain against MRMS did not improve: correlation +0.564 to +0.530, bias 1.17 to 1.21. One run each, noise not measured.
+
+**Gravity-wave NSCBC** (`erf.nscbc_modal`). The normal wind at the wall comes from the vertical modes of the
+departure from the driving data: modes faster than `erf.nscbc_modal_cut` leave at their own speed, the
+rest follow the wind. The header of `ERF_ModalNSCBC.cpp` has the formula and its limits (dry modes of the
+starting column, levels taken as flat, no restarts). It may be combined with a relaxation zone. Its wave
+speeds (288, 85, 41, 31, 22 m/s) match an independent calculation, and after 439 s the wall wind in the
+output follows the formula worked out separately (correlation 0.93-0.95, slope 0.83-1.07). Not yet scored.
+
+**Observed rain cannot rank schemes on 48 x 48 cells.** Over the middle 28 x 28 cells WRF d02 correlates
++0.36 with MRMS and HRRR +0.10. The comparison there rests on a known-answer test.
+
 ## For the paper
 
 Strongest material so far:
