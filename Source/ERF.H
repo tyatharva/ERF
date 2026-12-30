@@ -1550,6 +1550,8 @@ public:
     void realbdy_fill_hydrometeors (amrex::MultiFab& cons, int icomp_cons, int ncomp_cons,
                                     const amrex::IntVect& ngvect_cons);
     void realbdy_clamp_corner_w (amrex::MultiFab& zvel);
+    const amrex::MultiFab* realbdy_inflow_weight (const amrex::Vector<amrex::MultiFab>& S_data);
+    amrex::MultiFab real_bdy_inflow_weight;
     void realbdy_correct_wall_flux (const amrex::MultiFab& cons, amrex::MultiFab& xvel, amrex::MultiFab& yvel,
                                     const amrex::IntVect& ng);
     void realbdy_control_mass (const amrex::MultiFab& cons, amrex::MultiFab& xvel, amrex::MultiFab& yvel,
@@ -1578,6 +1580,9 @@ public:
     amrex::Gpu::DeviceVector<amrex::Real> nscbc_modal_from_u;
     amrex::Gpu::DeviceVector<amrex::Real> nscbc_wind_modes;
     double nscbc_wind_modes_time{0.0};
+    void nscbc_update_slow_theta (const amrex::MultiFab& cons, const amrex::MultiFab& tgt);
+    amrex::MultiFab nscbc_slow_theta;
+    double nscbc_slow_theta_time{0.0};
 #endif
 
 #ifdef ERF_USE_NETCDF

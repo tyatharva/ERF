@@ -138,6 +138,7 @@ void make_sources (int level, int nrk,
  * @param[in] rdOcp Ratio of gas constants to specific heat.
  * @param[in] use_wrf_bdy_density Use WRF boundary density.
  * @param[in] bdy_moist_nudge_type Type of moisture nudging.
+ * @param[in] weight Share of the relaxation to apply, if not all of it.
  */
 void
 add_moist_nudging_terms (const amrex::MultiFab& S_data,
@@ -161,7 +162,8 @@ add_moist_nudging_terms (const amrex::MultiFab& S_data,
                          const amrex::Real& rdOcp,
                          const MoistureComponentIndices& moisture_indices,
                          const bool use_wrf_bdy_density,
-                         const int bdy_moist_nudge_type);
+                         const int bdy_moist_nudge_type,
+                         const amrex::MultiFab* weight = nullptr);
 #endif
 
 void make_mom_sources (int level,

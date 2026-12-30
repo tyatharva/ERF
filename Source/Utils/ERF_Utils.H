@@ -467,7 +467,8 @@ void realbdy_compute_interior_ghost_rhs (const double& elapsed_time,
                                          const amrex::Real& rdOcp,
                                          const bool use_wrf_bdy_density,
                                          const amrex::Real& bdy_rho_nudge_factor,
-                                         const amrex::MultiFab* wall_dvel = nullptr);
+                                         const amrex::MultiFab* wall_dvel = nullptr,
+                                         const amrex::MultiFab* weight = nullptr);
 
 /*
  * Wall-normal velocity increment that brings the mass of the columns next to the lateral walls
@@ -528,6 +529,20 @@ Accumulate_Interval_Means (double dt,
                            amrex::MultiFab& cons);
 
 /**
+ * Share of the relaxation toward the boundary data to apply in a cell: that of weight, or all of
+ * it if weight is empty.  Faces take that of the cell above them in index, the last ones that of
+ * the last cell.
+ */
+AMREX_GPU_DEVICE
+AMREX_FORCE_INLINE
+amrex::Real
+realbdy_relaxation_share (const amrex::Array4<const amrex::Real>& weight, const amrex::Dim3& dhi,
+                          int i, int j, int k)
+{
+    return (weight) ? weight(amrex::min(i,dhi.x), amrex::min(j,dhi.y), k) : one;
+}
+
+/**
  * Compute the nudging relaxation
  *
  * @param[in] delta_t time step
@@ -547,6 +562,7 @@ Accumulate_Interval_Means (double dt,
  * @param[in] arr_yhi array for high y relaxation
  * @param[in] data_arr data array
  * @param[out] rhs_arr RHS array
+ * @param[in] weight share of the relaxation to apply, in the cells of domain; all of it if empty
  */
 AMREX_GPU_HOST
 AMREX_FORCE_INLINE
@@ -570,7 +586,9 @@ realbdy_compute_relaxation (const int& icomp,
                             const amrex::Array4<amrex::Real>& rhs_arr,
                             const amrex::Real& c_p,
                             const amrex::Real& rdOcp,
-                            const int bdy_moist_nudge_type=0)
+                            const int bdy_moist_nudge_type=0,
+                            const amrex::Array4<const amrex::Real>& weight={},
+                            const amrex::Box& domain={})
 {
     amrex::IntVect iv = bx_xlo.type();
     amrex::Real ioff  = (iv[0]==1) ? zero : myhalf;
@@ -582,6 +600,9 @@ realbdy_compute_relaxation (const int& icomp,
     amrex::Real  sub_fac = lsub  / c_p;  // sublimation
 
     int nq = num_var;
+
+    const amrex::Array4<const amrex::Real> wt = weight;
+    const amrex::Dim3 dhi = amrex::ubound(domain);
 
     amrex::ParallelFor( bx_xlo, bx_xhi,
     [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
@@ -596,7 +617,7 @@ realbdy_compute_relaxation (const int& icomp,
         amrex::Real eta_lo = (y < y_end ) ? (y_end  - y) / (y_end  - ProbLo[1]) : zero;
         amrex::Real eta_hi = (y > y_strt) ? (y - y_strt) / (ProbHi[1] - y_strt) : zero;
         amrex::Real eta    = std::max(eta_lo,eta_hi);
-        amrex::Real Factor = std::max(xi*xi,eta*eta) * F1;
+        amrex::Real Factor = std::max(xi*xi,eta*eta) * F1 * realbdy_relaxation_share(wt,dhi,i,j,k);
 
         if (icomp == RhoQ1_comp)
         {
@@ -642,7 +663,7 @@ realbdy_compute_relaxation (const int& icomp,
         amrex::Real eta_lo = (y < y_end ) ? (y_end  - y) / (y_end  - ProbLo[1]) : zero;
         amrex::Real eta_hi = (y > y_strt) ? (y - y_strt) / (ProbHi[1] - y_strt) : zero;
         amrex::Real eta    = std::max(eta_lo,eta_hi);
-        amrex::Real Factor = std::max(xi*xi,eta*eta) * F1;
+        amrex::Real Factor = std::max(xi*xi,eta*eta) * F1 * realbdy_relaxation_share(wt,dhi,i,j,k);
 
         if (icomp == RhoQ1_comp)
         {
@@ -684,7 +705,7 @@ realbdy_compute_relaxation (const int& icomp,
         amrex::Real y      = ProbLo[1] + (j + joff) * dx[1];
         amrex::Real y_end  = ProbLo[1] + width * dx[1];
         amrex::Real eta    = (y_end - y) / (y_end - ProbLo[1]);
-        amrex::Real Factor = eta*eta * F1;
+        amrex::Real Factor = eta*eta * F1 * realbdy_relaxation_share(wt,dhi,i,j,k);
 
         if (icomp == RhoQ1_comp)
         {
@@ -723,7 +744,7 @@ realbdy_compute_relaxation (const int& icomp,
         amrex::Real y      = ProbLo[1] + (j + joff) * dx[1];
         amrex::Real y_strt = ProbHi[1] - width * dx[1];
         amrex::Real eta    = (y - y_strt) / (ProbHi[1] - y_strt);
-        amrex::Real Factor = eta*eta * F1;
+        amrex::Real Factor = eta*eta * F1 * realbdy_relaxation_share(wt,dhi,i,j,k);
 
         if (icomp == RhoQ1_comp)
         {

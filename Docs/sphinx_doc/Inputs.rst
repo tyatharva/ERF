@@ -4066,6 +4066,9 @@ tools that write these files, are listed in :ref:`sec:WaysToStartARun`.
 |                                               | density to the boundary data too; if false it holds      |                    |                  |
 |                                               | moisture alone                                           |                    |                  |
 +-----------------------------------------------+----------------------------------------------------------+--------------------+------------------+
+| **erf.real_bdy_relax_inflow_only**            | whether the relaxation zone acts only where the wind     | Boolean            | false            |
+|                                               | blows in through the nearest wall, in full from 1 m/s on |                    |                  |
++-----------------------------------------------+----------------------------------------------------------+--------------------+------------------+
 | **erf.real_bdy_wall_flux_tau**                | time (s) in which the wind through a lateral wall brings | Real               | -1.0             |
 |                                               | the mass of the column next to it to that of the driving |                    |                  |
 |                                               | files; not positive: off. The cell size over 320 m/s lets|                    |                  |

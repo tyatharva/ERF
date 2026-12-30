@@ -1583,6 +1583,8 @@ struct SolverChoice {
     bool        real_bdy_hydrometeors   = false;
     // Relax wind, theta and density in the zone of real_width cells too, or moisture alone
     bool        real_bdy_relax_dynamics = true;
+    // Relax only where the wind blows in through the nearest wall
+    bool        real_bdy_relax_inflow_only = false;
     // Numbers for the hydrometeors of custom binary files, which hold their mass alone
     bool        custom_binary_hydrometeor_numbers = true;
     // One base state for all columns of a custom binary start, a function of height alone
@@ -1598,6 +1600,7 @@ struct SolverChoice {
     bool        nscbc_modal      = false;              // see ERF_ModalNSCBC.cpp
     amrex::Real nscbc_modal_cut  = amrex::Real(20.0);
     bool        nscbc_modal_wind = false;
+    amrex::Real nscbc_slow_tau   = amrex::Real(-1.0);  // [s] negative: every departure leaves as a wave
     amrex::Real nscbc_eps        = amrex::Real(0.5);
     amrex::Real nscbc_inflow_tke = amrex::Real(-1.0);  // negative: that of the first cell inside
 
