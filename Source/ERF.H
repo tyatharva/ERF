@@ -1543,6 +1543,8 @@ public:
                             amrex::IntVect ngvect_vels);
 
     // Optional controls on what fill_from_realbdy leaves at the walls
+    void realbdy_fill_hydrometeors (amrex::MultiFab& cons, int icomp_cons, int ncomp_cons,
+                                    const amrex::IntVect& ngvect_cons);
     void realbdy_clamp_corner_w (amrex::MultiFab& zvel);
     void realbdy_correct_wall_flux (const amrex::MultiFab& cons, amrex::MultiFab& xvel, amrex::MultiFab& yvel,
                                     const amrex::IntVect& ng);

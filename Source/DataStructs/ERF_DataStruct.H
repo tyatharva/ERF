@@ -1580,6 +1580,7 @@ struct SolverChoice {
     amrex::Real real_bdy_mass_tau      = amrex::Real(-1.0);
     amrex::Real real_bdy_mass_du_max   = amrex::Real(2.0);
     bool        real_bdy_corner_w_clamp = false;
+    bool        real_bdy_hydrometeors   = false;
 
     // Characteristic lateral boundary conditions (see ERF_NSCBC.cpp)
     bool        nscbc = false;

@@ -275,6 +275,10 @@ ERF::fill_from_realbdy (const Vector<MultiFab*>& mfs,
 
     if (cons_only) { return; }
 
+    if (solverChoice.real_bdy_hydrometeors && real_bdy_target_ready) {
+        realbdy_fill_hydrometeors(*mfs[Vars::cons], icomp_cons, ncomp_cons, ngvect_cons);
+    }
+
     if (solverChoice.real_bdy_corner_w_clamp) { realbdy_clamp_corner_w(*mfs[Vars::zvel]); }
 
     if (solverChoice.nscbc && solverChoice.nscbc_ghost_cell) {
