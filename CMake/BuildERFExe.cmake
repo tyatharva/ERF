@@ -507,6 +507,7 @@ function(build_erf_lib erf_lib_name)
        ${SRC_DIR}/BoundaryConditions/ERF_RealbdyControls.cpp
        ${SRC_DIR}/BoundaryConditions/ERF_NSCBC.cpp
        ${SRC_DIR}/BoundaryConditions/ERF_GhostCellNSCBC.cpp
+       ${SRC_DIR}/BoundaryConditions/ERF_ModalNSCBC.cpp
        ${SRC_DIR}/BoundaryConditions/ERF_FillPatch.cpp
        ${SRC_DIR}/BoundaryConditions/ERF_FillCoarsePatch.cpp
        ${SRC_DIR}/BoundaryConditions/ERF_FillIntermediatePatch.cpp
