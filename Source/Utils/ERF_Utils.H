@@ -466,7 +466,19 @@ void realbdy_compute_interior_ghost_rhs (const double& elapsed_time,
                                          const amrex::Real& c_p,
                                          const amrex::Real& rdOcp,
                                          const bool use_wrf_bdy_density,
-                                         const amrex::Real& bdy_rho_nudge_factor);
+                                         const amrex::Real& bdy_rho_nudge_factor,
+                                         const amrex::MultiFab* wall_dvel = nullptr);
+
+/*
+ * Wall-normal velocity increment that brings the mass of the columns next to the lateral walls
+ * to that of a target
+ */
+void compute_wall_flux_correction (const amrex::Geometry& geom,
+                                   const amrex::MultiFab& cons,
+                                   const amrex::MultiFab& cons_tgt,
+                                   const amrex::MultiFab& detJ,
+                                   const amrex::Real tau,
+                                   amrex::MultiFab& dvel);
 
 /*
  * Compute relaxation region RHS at fine-crse interface

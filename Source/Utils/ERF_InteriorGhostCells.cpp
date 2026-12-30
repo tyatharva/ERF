@@ -178,7 +178,8 @@ realbdy_compute_interior_ghost_rhs (const double& elapsed_time,
                                     const Real& c_p,
                                     const Real& rdOcp,
                                     const bool use_wrf_bdy_density,
-                                    const Real& bdy_rho_nudge_factor)
+                                    const Real& bdy_rho_nudge_factor,
+                                    const MultiFab* wall_dvel)
 {
     BL_PROFILE_REGION("realbdy_compute_interior_ghost_RHS()");
 
@@ -644,6 +645,7 @@ realbdy_compute_interior_ghost_rhs (const double& elapsed_time,
 
         Array4<const Real> rhs_cons = S_rhs[IntVars::cons].const_array(mfi);
         Array4<const Real> cons_arr = S_cur_data[IntVars::cons].const_array(mfi);
+        Array4<const Real> dvel_arr = (wall_dvel) ? wall_dvel->const_array(mfi) : Array4<const Real>{};
 
         const auto& bdatxlo_n   = bdy_data_xlo[n_time   ][ivarU].const_array();
         const auto& bdatxlo_np1 = bdy_data_xlo[n_time_p1][ivarU].const_array();
@@ -670,6 +672,7 @@ realbdy_compute_interior_ghost_rhs (const double& elapsed_time,
                 u_tend   = (bdatxlo_np1(i,j,k) - bdatxlo_n(i,j,k)) / dT;
                 u_val    = oma * bdatxlo_n(i,j,k) + alpha * bdatxlo_np1(i,j,k);
             }
+            if (dvel_arr) { u_val += dvel_arr(i,j,k); }
                 rhs_xmom(i,j,k) = rho_val * u_tend + u_val * rho_tend;
             },
         [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
@@ -687,6 +690,7 @@ realbdy_compute_interior_ghost_rhs (const double& elapsed_time,
                 u_tend   = (bdatxhi_np1(i,j,k) - bdatxhi_n(i,j,k)) / dT;
                 u_val    = oma * bdatxhi_n(i,j,k) + alpha * bdatxhi_np1(i,j,k);
             }
+            if (dvel_arr) { u_val -= dvel_arr(i-1,j,k); }
             rhs_xmom(i,j,k) = rho_val * u_tend + u_val * rho_tend;
         });
 
@@ -703,6 +707,7 @@ realbdy_compute_interior_ghost_rhs (const double& elapsed_time,
                 v_tend   = (bdatylo_np1(i,j,k) - bdatylo_n(i,j,k)) / dT;
                 v_val    = oma * bdatylo_n(i,j,k) + alpha * bdatylo_np1(i,j,k);
             }
+            if (dvel_arr) { v_val += dvel_arr(i,j,k); }
             rhs_ymom(i,j,k) = rho_val * v_tend + v_val * rho_tend;
         },
         [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
@@ -720,6 +725,7 @@ realbdy_compute_interior_ghost_rhs (const double& elapsed_time,
                 v_tend   = (bdatyhi_np1(i,j,k) - bdatyhi_n(i,j,k)) / dT;
                 v_val    = oma * bdatyhi_n(i,j,k) + alpha * bdatyhi_np1(i,j,k);
             }
+            if (dvel_arr) { v_val -= dvel_arr(i,j-1,k); }
             rhs_ymom(i,j,k) = rho_val * v_tend + v_val * rho_tend;
         });
     } // mfi

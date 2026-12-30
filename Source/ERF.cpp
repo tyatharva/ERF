@@ -233,6 +233,7 @@ ERF::Evolve ()
         if (solverChoice.custom_binary_lateral_forcing) {
             for(int lev=0;lev<finest_level+1;lev++){
                 WeatherDataInterpolation(lev,cur_time,z_phys_nd,false);
+                if (lev == 0) { real_bdy_target_ready = true; }
             }
         }
 
