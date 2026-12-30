@@ -255,6 +255,37 @@ the model sets negatives to zero. 48 cells, first 30 min: 0.028 mm made, two thi
 in the second half. With WENO3, ERF's default, 0.00013 mm. Rain in those 30 min was about the same (0.072 and
 0.079 mm). WENOZ5 gives a NaN in the first steps. Decks use WENO3 from here on.
 
+**A sweep for faults (2026-12-29).** Four read-only audits: driving data, start and walls, physics,
+numerics and scoring. Every score above this entry carries the first two.
+
+1. *Winds turned the wrong way.* `conus404_to_bin.py` takes our grid's convergence with the wrong sign: the
+   winds in the files are 1.6 to 5.0 degrees anticlockwise of true, with the speed right. Tested here two
+   ways. Net inflow through the walls of the 96-cell box at 0, 1, 2, 3 h: -1.9, +3.9, +10.3, +14.3 hPa/h as
+   filed; -2.1, -0.6, +0.3, -0.7 turned. Against the UCSB WRF run at 8.4 km, 0 h: 3.9 degrees and 3.7 m/s rms as
+   filed, 0.6 and 1.8 turned. The rotation was added on 2026-07-31, so frames made after that carry it. A
+   boundary that lets air out freely relieves a false inflow; whether that made NSCBC look better in August is
+   untested. Corrected in `move_frames.py`, not in the converter.
+2. *`erf.buoyancy_type = 2`* leaves -g p'/p0 out of the buoyancy. The base state is the starting state, so p'
+   grows with the weather: at 3 h, 0.08 m/s2 out of balance at 9 km. It was kept from August, where type 1
+   counted vapor twice; the port's type 1 does not. Decks use 1.
+3. *Unequal between schemes.* NSCBC let air in with a turbulent kinetic energy of 0.01 m2/s2 where the others copy
+   the first cell; characteristic outflow took the speed of sound dry inside and moist outside (wall wind up to
+   1.7 m/s weak); Davies relaxed vapor plus cloud toward the files' vapor alone (`erf.bdy_moist_nudge_type`, now 0).
+4. *WSM6* turned temperature to theta at the pressure after heating, which keeps cv/cp of the latent heating.
+   A fault in ERF; Morrison, WDM6 and SAM are right.
+5. *Smaller.* Cloud-ice numbers 1000 times too high in `hydrometeor_numbers`; levels below ground, and land skin
+   temperature, spread over the coast in the driving files.
+
+Checked and right: the radar, WRF and HRRR references sit on our cells (rebuilt from latitude and longitude, best
+shift zero); hours; map factors; Coriolis; sun angle; Morrison against its Fortran; the mass controller's sign.
+Left as they are: rho interpolated linearly in height (0.15% of mass); MYNN 2.5 takes cloudy air for clear.
+
+**Time step.** 48 cells, wall only, 1 h, inner 28 x 28 cells below 12 km, rms difference from dt = 0.75 s: the same
+run again 0.002 m/s and 0.001 K; dt = 1.5 s 0.030 and 0.008; dt = 3 s 0.039 and 0.010, rain 0.002 mm of 0.115. The
+departure from the driving data is 1.34 m/s and 0.28 K in each. Runs from here on use 3 s, with
+`erf.bdy_nudge_factor`, which counts in steps, scaled to keep each relaxation time. Buoyancy type 2 differs by
+0.37 m/s and 0.16 K after that hour.
+
 ## For the paper
 
 Strongest material so far:
