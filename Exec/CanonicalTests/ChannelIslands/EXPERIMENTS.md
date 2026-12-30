@@ -483,6 +483,26 @@ column is not shown; the mass controller, which adds wind to outflow faces only,
 qv to the driving data over 10 cells at 7.5 s, with free wind and theta inside, and no mass controller. The port's "NSCBC, August form" has
 no zone at all, so it did not repeat that scheme. Runs to separate the wall from the moisture zone are to follow.
 
+**August's NSCBC with the leak plugged.** `erf.nscbc_mass_tau` = 60, as Davies had, type 1, nothing else changed. Pressure at 0.5 to 5 km now falls 1.4 hPa
+in the first hour (16 without). Rain 10+ cells in: 3.01 mm against 3.77 without the controller and 2.89 for Davies; bias 0.83 (1.04, 0.80); south quarter
+0.93 mm (1.75, 0.45; radar 2.68). Correlation +0.57 (+0.58, +0.54). So most of NSCBC's extra rain came from the air it lost, more than
+the static estimate above gave, and not from its wall. The small lead in correlation stays.
+
+**Rain scores from here on** (`~/ERF-port-runs/score/precip.py`): critical success index, equitable threat score and frequency bias at 1, 2.5, 5, 7.5 and 10 mm;
+fractions skill score at those thresholds in squares of 3 to 75 km, and with each field cut at its own quantile. Scored 10+ cells from the walls and over all
+cells: leaving the outer cells out hides what a scheme does there. 0 to 3 h, December, 96 cells, against radar, 10+ cells in:
+
+| Run | CSI 1 / 5 / 10 mm | ETS 1 / 5 / 10 mm | Area ratio 5 / 10 mm | FSS 27 km, 1 / 5 / 7.5 mm | FSS 27 km, own wettest 10% |
+|---|---|---|---|---|---|
+| August Davies, type 1 | 0.72 / 0.33 / 0.01 | 0.32 / 0.18 / 0.00 | 0.75 / 4.4 | 0.89 / 0.72 / 0.47 | 0.63 |
+| August NSCBC, type 1 | 0.76 / 0.40 / 0.04 | 0.37 / 0.23 / 0.03 | 1.09 / 8.6 | 0.92 / 0.80 / 0.42 | 0.54 |
+| The same, leak plugged | 0.73 / 0.33 / 0.07 | 0.34 / 0.18 / 0.07 | 0.81 / 4.3 | 0.90 / 0.74 / 0.46 | 0.60 |
+| Port, Davies 5 cells 90 s | 0.85 / 0.31 / 0.00 | 0.49 / 0.15 / 0.00 | 0.87 / 0.65 | 0.95 / 0.70 / 0.53 | 0.64 |
+| Port, NSCBC, characteristic outflow | 0.85 / 0.31 / 0.00 | 0.50 / 0.14 / 0.00 | 0.92 / 0.62 | 0.95 / 0.68 / 0.51 | 0.64 |
+| Port, wall only | 0.85 / 0.31 / 0.00 | 0.51 / 0.15 / 0.00 | 0.95 / 0.83 | 0.95 / 0.68 / 0.52 | 0.64 |
+| WRF d02 | 0.85 / 0.43 / 0.04 | 0.50 / 0.25 / 0.04 | 1.20 / 5.6 | 0.97 / 0.87 / 0.51 | 0.73 |
+| HRRR | 0.90 / 0.45 / 0.07 | 0.62 / 0.25 / 0.06 | 1.38 / 5.5 | 0.98 / 0.80 / 0.63 | 0.82 |
+
 ## For the paper
 
 Strongest material so far:
