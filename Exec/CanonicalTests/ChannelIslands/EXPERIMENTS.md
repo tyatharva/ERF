@@ -791,6 +791,12 @@ Mean of hours 1 to 12, with the 12-h rain amount against CONUS404's 1.41 mm: tun
 - Rain: scattered showers, match under .12 for every wall. Davies and the wind-aware wall make a quarter to half of the amount, the plain wall nearly all. One night; no claim.
 3-hourly data, full Davies: December 1.482, January 2.280 (tuned 1.487, 2.283); at inflow only 1.490, 2.295.
 
+**Next runs, prediction written before any of them (2026-12-30, 18:27).** (1) The Gulf's Davies and wind-aware NSCBC again with theta changed by up to 0.01 K at the start: the noise there. (2) December and January
+with the driving files *blended* in time in place of *moved* (`c404/blend.py`, same hours, same code with velocity 0), Davies and plain wall, hourly and 3-hourly. (3) The Gulf with 3-hourly data, three walls. Program as in the main test.
+Expected: moved beats blended clearly in December and by little in January (at the walls, earlier: 39% and 7% less error); with 3-hourly data in January it may not help, since one velocity fits that storm badly
+(mismatch left 0.37 to 0.69); the order of the walls does not change. Rules: moved better by 0.05 m/s or more in both storms for both walls = a finding; in one storm = depends on the storm; the gap from Davies to
+the plain wall changing by 0.05 or more with the filling = the two must be chosen together; Gulf repeats 0.04 or more apart = its order of walls is noise.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
