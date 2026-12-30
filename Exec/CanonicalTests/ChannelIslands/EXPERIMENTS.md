@@ -338,6 +338,35 @@ the hydrometeor numbers, WENO3 for moisture and the smaller fixes above, and ran
 The fixes bring the amount of heavy rain to the radar's and halve the excess cloud water. Neither the microphysics nor the mixing
 moves the rain's place by more than 0.03 in correlation, so the error left in place is not theirs. One pair gives the noise, below 0.001 here.
 
+**Known-answer test with hourly data.** As above, but the driving files are made from the truth's output once an hour and filled to
+every 5 min in between. "Blended" is linear in time at each point; "moved" shifts the whole pattern with one velocity
+between the hours (`move_frames.py`). Middle 28 x 28 cells, 3 h, one run each.
+
+| Scheme | Wind, blended | Rain, blended | Wind, moved | Rain, moved |
+|---|---|---|---|---|
+| Wall only | 1.64 m/s | +0.783 | 1.08 m/s | +0.898 |
+| Davies, 5 cells, 90 s | 1.58 | +0.806 | 1.13 | +0.871 |
+| Davies, 10 cells, 7.5 s | 1.68 | +0.764 | 1.20 | +0.477 |
+| NSCBC by modes, 3 cells at 600 s | 1.63 | +0.799 | 1.08 | +0.893 |
+| NSCBC by modes | 1.65 | +0.779 | | |
+| NSCBC, characteristic outflow | 1.70 | +0.778 | | |
+
+How the hours are filled matters far more than the scheme: moving takes a third off the wind error of every scheme, while the
+schemes lie within 0.12 m/s of each other either way. The 10-cell Davies also loses 37% of the rain with blended data.
+
+**Second storm, against radar.** 2021-01-28, 48 cells, chosen from radar alone as the wettest 6 h over the box. CONUS404 driving
+data, moved to every 5 min. Middle 28 x 28 cells, 01 to 07 UTC, radar mean 2.76 mm. One run each.
+
+| Scheme | Rain ratio | Correlation | Wind against the driving data, 6 h |
+|---|---|---|---|
+| Davies, 5 cells, 90 s | 4.61 | +0.755 | 2.51 m/s |
+| Wall only | 4.55 | +0.741 | 3.06 |
+| NSCBC by modes, 3 cells at 600 s | 4.79 | +0.740 | 2.63 |
+| Davies, 10 cells, 7.5 s | 4.86 | +0.735 | 1.90 |
+
+The excess is in the driving data: its rain water over the box is 0.24, 0.30, 0.34, 0.30 mm at 3, 4, 5, 6 h, and the model's 0.23,
+0.31, 0.35, 0.30. The radar may also read low this far offshore. No scheme can be ranked on the rain amount here.
+
 ## For the paper
 
 Strongest material so far:
