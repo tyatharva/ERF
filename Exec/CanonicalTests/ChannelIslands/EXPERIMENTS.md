@@ -452,6 +452,24 @@ back by 3 h; Davies kept its mass. Davies' outermost 2 cells still rain 12 mm, u
 another cause, not found; the port does not do it.
 Both runs ended with an abort in a step of zero length at 11392 s, after the hours scored; their output is finite.
 
+**What NSCBC did better in August, taken apart.** The August pair with type 1, and the port with every fix; 96 cells, 0 to 3 h, mm.
+
+| Run | South quarter | East wall, lower half | Northeast streak | Inside 10+ cells: rain / water brought in |
+|---|---|---|---|---|
+| August Davies, type 1 | 0.45 | 29.0 | 6.3 | 2.89 / 4.93 |
+| August NSCBC, type 1 | 1.75 | 0.0 | 9.7 | 3.77 / 4.75 |
+| Port, Davies 5 cells 90 s | 2.12 | 0.0 | 5.0 | 3.23 / 5.67 |
+| Port, wall only | 2.42 | 0.0 | 4.8 | 3.31 / 5.88 |
+| WRF d02 | 1.97 | 0.0 | 7.5 | |
+| Radar | 2.68 | 0.0 | 6.1 | |
+
+The two August runs were not under the same controls: `erf.hindcast_global_mass_tau` = 60 acts on Davies only, NSCBC reads `erf.nscbc_mass_tau`, which was
+not set. Its box lost 16 hPa in the first hour and cooled 1.8 K at 0.5 to 5 km (Davies 0.6). It rained more on slightly less water
+brought in, by giving up 0.8 mm more of its vapour. Cooling by the pressure alone accounts for about 0.2 mm by a static estimate; the
+rest is open. Runs with that controller on, and with neither zone nor NSCBC, are to follow.
+August's NSCBC with type 1 matches radar better (+0.579) than the port with every fix (Davies +0.520, wall only +0.519; range of the gap +0.01 to +0.21).
+Not explained yet.
+
 ## For the paper
 
 Strongest material so far:
