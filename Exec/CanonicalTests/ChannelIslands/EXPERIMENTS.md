@@ -234,6 +234,15 @@ output follows the formula worked out separately (correlation 0.93-0.95, slope 0
 **Observed rain cannot rank schemes on 48 x 48 cells.** Over the middle 28 x 28 cells WRF d02 correlates
 +0.36 with MRMS and HRRR +0.10. The comparison there rests on a known-answer test.
 
+**What the WRF reference is.** The d02 file is one day of the UCSB and Lawrence Livermore downscaling run
+(Jones, Lucas, Bagley and Thompson 2025, doi:10.1016/j.dib.2025.111562), matched on version, grid, time step
+and physics in the file's header. It runs WSM6, MYNN 2.5, the Eta surface layer, Noah-MP, RRTMG and 2-D
+Smagorinsky mixing at 1.5 km. Ours runs Morrison, MYNN 2.5, RRTMGP and no horizontal mixing at 3 km.
+
+**Where our rain differs from it** (wall only, full pressure gradient, 76 x 76 cells, 0-3 h): rain 4.39 mm
+against 3.95 (MRMS 3.6); column cloud water 0.15 kg/m2 against 0.06, ice and snow 1.09 against 0.55, both at 3 h; area
+above 10 mm 8% against 5% (MRMS 1%). Strong updraughts at 3 km are as common (above 1 m/s: 2.4% and 2.2% of the area).
+
 ## For the paper
 
 Strongest material so far:
