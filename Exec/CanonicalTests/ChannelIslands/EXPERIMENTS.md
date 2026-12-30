@@ -167,6 +167,35 @@ doi:10.2514/1.J055885). Not the published method: it acts on the departure from 
 extends the ghost cells linearly with a bound, and does not solve the coupled corners. The
 header of `ERF_GhostCellNSCBC.cpp` lists every difference. It passed 600 steps; not yet scored.
 
+**First 3 h scores on the port** (h0-h3 against MRMS, one run each; outer 10 cells excluded from
+the first four columns). Noise not measured, so no ranking is claimed.
+
+| Scheme | Bias | Corr. | Corr. d02 | FSS 10 mm | Rain (mm) 0-1 / 2-4 / 5-9 cells from wall |
+|---|---|---|---|---|---|
+| Davies, August settings | 0.80 | +0.534 | +0.493 | 20.2 | 0.51 / 0.60 / 0.74 |
+| Davies, WRF time scale | 0.91 | +0.480 | +0.444 | 11.2 | 0.91 / 0.92 / 1.03 |
+| Wall only, no relaxation | 0.96 | +0.475 | +0.445 | 12.2 | 1.57 / 1.46 / 1.44 |
+| Wall only, open outflow | 0.92 | +0.450 | +0.444 | 16.0 | 1.21 / 1.44 / 1.49 |
+| NSCBC, August form (both defects) | 0.97 | +0.473 | +0.449 | 14.9 | 1.28 / 1.68 / 1.57 |
+| MRMS | | | | | 1.92 / 2.14 / 2.44 |
+
+Both wall-only forms match NSCBC here, so the rain NSCBC recovers near the walls comes with removing the
+relaxation zone, not with the characteristic part.
+
+**The driving files hold moist density; ERF takes it as dry** (found 2026-12-29). `conus404_to_bin.py`
+writes P / (Rd T (1 + 0.608 qv)). Read as moist, the files' own layers balance to 5.7 Pa rms between
+58 m and 3 km; read as dry, to 46 Pa. Every port run above, and the A1 baseline, therefore starts with
+pressure too high: by 8.0 hPa at 92 m, 5.8 at 3 km and 3.0 at 9 km. In the frames the misreading is
+worth +0.8 K and -3.6 points of relative humidity at 58 m. It is common to all schemes, so it does not
+favour one, but the scores above carry it. The August runs used the same files; the error was not
+measured in them. Corrected in the files (dry = moist x (1 + 0.608 qv) / (1 + qv Rv/Rd)), not in ERF.
+
+**Condensate at inflow** (`erf.real_bdy_hydrometeors`). Cloud, rain, cloud ice, snow and graupel in the
+ghost cells come from the driving files; without it every scheme feeds in air with none. Off, nothing
+changes. On, over 20 steps the first cell gains 0.98-1.02 of the rain, snow and graupel the advection
+scheme should bring at the west wall, and 0.99 (west) and 0.94 (south) of the total water; part of the
+cloud evaporates on entry. Not yet scored.
+
 ## For the paper
 
 Strongest material so far:
