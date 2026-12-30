@@ -1581,6 +1581,8 @@ struct SolverChoice {
     amrex::Real real_bdy_mass_du_max   = amrex::Real(2.0);
     bool        real_bdy_corner_w_clamp = false;
     bool        real_bdy_hydrometeors   = false;
+    // Numbers for the hydrometeors of custom binary files, which hold their mass alone
+    bool        custom_binary_hydrometeor_numbers = true;
 
     // Characteristic lateral boundary conditions (see ERF_NSCBC.cpp)
     bool        nscbc = false;

@@ -1,3 +1,4 @@
+CEXE_headers += ERF_HydrometeorNumbers.H
 CEXE_headers += ERF_EOS.H
 CEXE_headers += ERF_GroundAverageDown.H
 CEXE_headers += ERF_HostFabView.H
