@@ -430,19 +430,27 @@ already close. One velocity for the whole field is too simple there.
 Davies 90 s 1.58 and +0.806 to +0.807, NSCBC by modes with 3 cells 1.63 and +0.799 to +0.800. Chaos adds nothing at this length;
 the uncertainty is in the choice of storm and hours, of which there are two storms.
 
-**August Davies with the buoyancy put right.** August's own program and settings, `erf.buoyancy_type` = 1 in place of 2, nothing
+**August's pair with the buoyancy put right.** August's own program and settings, `erf.buoyancy_type` = 1 in place of 2, nothing
 else. 96 cells, 0 to 3 h, against radar, cells 10 or more from a wall.
 
 | Run | Correlation | Bias | Rain 0-1 / 2-4 / 5-9 cells from a wall | Pressure short of the weight |
 |---|---|---|---|---|
 | August Davies, type 2 | +0.380 | 1.35 | 15.3 / 15.5 / 6.5 mm | 35 hPa |
-| August Davies, type 1 | +0.539 | 0.80 | 12.1 / 1.0 / 0.9 | 0.3 |
 | August NSCBC, type 2 | +0.527 | 1.24 | 1.5 / 1.6 / 1.8 | |
+| August Davies, type 1 | +0.539 | 0.80 | 12.1 / 1.0 / 0.9 | 0.3 |
+| August NSCBC, type 1 | +0.579 | 1.04 | 1.3 / 1.6 / 1.7 | 0.2 |
+| WRF d02 | +0.596 | 1.09 | 1.6 / 1.7 / 1.9 | |
 | Radar | | | 1.9 / 2.1 / 2.4 | |
 
-The false upward push cost Davies its August score: without it the ring of rain is gone from 2 cells in, and Davies is level with
-August's NSCBC. The outermost 2 cells still rain 12 mm, mostly on the east and north walls, so that part has another cause, not found. NSCBC was not rerun with type 1.
-The run ended with an abort in a step of zero length at 11392 s, after the hours scored; its output is finite.
+The false upward push made about three quarters of NSCBC's lead (0.147 to 0.040). NSCBC still leads with it gone, most clearly in amount.
+Drawing 36 km blocks of the map again at random gives the lead a 90% range of -0.04 to +0.11 with type 1 (+0.07 to +0.21 with
+type 2), so the rest may be chance. The same settings on the port give Davies the lead, 0.062, range 0.03 to 0.17. The order with radar thus
+depends on the code, and this storm alone does not settle it.
+What Davies lacks is rain 2 to 19 cells from the walls (10 to 19: 1.8 mm, NSCBC 2.9, radar 2.8), next to its 10-cell zone. In the middle 36 cells
+Davies is ahead (+0.456 against +0.395). NSCBC let out 1.8% of the air in the first hour (surface pressure 1018 to 994 hPa) and took most of it
+back by 3 h; Davies kept its mass. Davies' outermost 2 cells still rain 12 mm, up to 713, in the southeast corner and along the east wall:
+another cause, not found; the port does not do it.
+Both runs ended with an abort in a step of zero length at 11392 s, after the hours scored; their output is finite.
 
 ## For the paper
 
