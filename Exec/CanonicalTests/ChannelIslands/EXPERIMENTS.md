@@ -292,8 +292,13 @@ the same files, Davies gives 0.5 mm there, and the order turns over: correlation
 runs lose their vertical balance in the first hour: surface pressure falls 21 hPa (Davies) and 25 (NSCBC) with
 the column's mass within 0.1% and 1.3% of the start, leaving the pressure 37 and 18 hPa short of the air's weight. The port,
 which balances each column at the start, stays within 4. Reading: Davies held the driving data against an interior that did
-not fit them and air converged and rained at the walls; NSCBC let the misfit out. The line of the August code
-at fault is not identified, and it has not been rerun with the balance corrected. The turned winds and the missing
+not fit them and air converged and rained at the walls; NSCBC let the misfit out. The cause:
+`erf_enforce_hse` builds the base state from the files' density and 1013.25 hPa at the ground, and takes its theta from
+the two; the state keeps the files' theta (`hindcast_ic_frame_theta`). Base theta is then 0.6 K too low at the ground, 2 K at
+1.5 km, 5 K at 5 km, 25 K at 14 km, and p0 13 to 20 hPa above p. Buoyancy type 2 leaves p' out, which is right only
+near the base state. At the start it pushes the columns up with 42 hPa too much; after 1 h p - p0 and this
+buoyancy balance to 0.3 hPa in both runs, with the pressure as far short as found. Type 1 would be right about any base state;
+the rerun with it is still to come. The turned winds and the missing
 pressure gradient are not the reason: the port's repeat had both, and so is not the mass controller (+0.482 without).
 
 **Known-answer test.** Truth: 128 x 128 cells, 4 h 50 min; each scheme on 48 x 48 of its cells from 01:00, driven by its
