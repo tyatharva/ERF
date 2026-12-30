@@ -729,6 +729,19 @@ Going from hourly to 3-hourly data costs .25 to .62 m/s; the choice of wall .03 
 **The outlet holds the box about 0.5 hPa too high** (`theory/fdmass.py`, `fdrim.py`). At 1 h of December the files have 1008.89 hPa at 12 m; tuned Davies with its outlet 1009.40, without it 1008.71, the wind-aware wall 1008.76. The start is put in hydrostatic balance, which takes 6.5 kg/m2 out of each column; the outlet steers toward the files' own mass, which still has it
 (+6.7 to 7.7 kg/m2 against the balanced target; without the outlet +0.7 to 1.6). A uniform offset, so little effect on the wind is expected; the 1-h wind errors are 1.077 with it and 1.072 without. Not fixed yet.
 
+**Two controls, December, hourly** (wind error in the middle 44 x 44 cells, mean of hours 1 to 12; rain match). The larger box is scored on the same cells.
+| | wind, m/s | rain match |
+|---|---|---|
+| tuned Davies, 64 x 64 | 1.204 | .802 |
+| tuned Davies, 96 x 96 | 1.387 | .702 |
+| Davies at inflow only, 64 x 64 | 1.210 | .800 |
+
+The larger box is worse, from hour 3 on. The driving data is also the answer here, so walls close by bring the answer in; away from them our model drifts from CONUS404. The walls are not the main source of error in this test, and a scheme that ties the box more tightly to the data has an advantage in it: part of Davies' lead may be that.
+Relaxing at inflow only gives the same middle as relaxing everywhere (.006 apart), so the outflow half of the zone does nothing for it in this storm; near the walls it is worse (1.052 against .909). January to come.
+
+**Sources read** (theory/NOTES.md 38 to 40). H. C. Davies 1976 relaxes surface pressure (appendix), so a zone without density or pressure is not his. His damping exponent is W/(3 tau c); our pressure estimate is rho c du times that; no steady balance in his papers of 1976 and 1983. Marbaix et al. 2003, strength K dx/c with c = 350 m/s, parabolic ramp on 5 points: best about 0.2, noise
+at 0.5 or more. August's zone 1.1, the tuned one 0.13 at 4 km (0.2 would be 57 s).
+
 ## For the paper
 
 **Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.
