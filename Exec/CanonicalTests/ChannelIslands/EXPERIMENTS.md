@@ -763,6 +763,10 @@ The larger box is worse in both storms, by .18 and .36: more than the choice of 
 
 ## For the paper
 
+**Draft, HIRLAM report 62** (for related work, at the claim it touches; use only if a library copy does not arrive): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. We located printed copies of this technical report but could not obtain one. Its author later noted that those tests used the full primitive equations with a
+constant advecting velocity, and showed in a linear model that neglecting vertical shear in this way makes the boundaries lose their transparency (McDonald 2009). The HIRLAM formulation has been described as 'of quality comparable to the Davies scheme' (Termonia and Voitus 2008, citing a personal communication from McDonald), without published scores. We therefore cannot
+exclude that the report contains an earlier comparison with Davies relaxation." Sources: theory/NOTES.md 41, 42.
+
 **Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.
 
 What can be claimed, as of 2026-12-30:
