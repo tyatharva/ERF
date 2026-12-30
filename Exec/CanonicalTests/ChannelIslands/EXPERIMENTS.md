@@ -243,6 +243,18 @@ Smagorinsky mixing at 1.5 km. Ours runs Morrison, MYNN 2.5, RRTMGP and no horizo
 against 3.95 (MRMS 3.6); column cloud water 0.15 kg/m2 against 0.06, ice and snow 1.09 against 0.55, both at 3 h; area
 above 10 mm 8% against 5% (MRMS 1%). Strong updraughts at 3 km are as common (above 1 m/s: 2.4% and 2.2% of the area).
 
+**Hydrometeors without numbers** (found 2026-12-29). The driving files hold the mass of rain, snow, graupel
+and ice, not their number. Morrison then takes the largest mean size it allows (2.8 mm for rain), at the
+start and in whatever `erf.real_bdy_hydrometeors` brings in. `erf.custom_binary.hydrometeor_numbers` (on by
+default) derives the numbers from the mass. 48 cells, first 30 min, without and with it: rain fallen 0.079
+and 0.050 mm, 0.64 and 0.43 mm within 5 cells of the west wall; at 30 min, column rain 0.024 and 0.042
+kg/m2, cloud water 0.036 and 0.019. No run above this entry had it.
+
+**Moisture advection that makes water.** The decks set `Blended_5th6th`, which goes negative at cloud edges;
+the model sets negatives to zero. 48 cells, first 30 min: 0.028 mm made, two thirds of it snow and nine tenths
+in the second half. With WENO3, ERF's default, 0.00013 mm. Rain in those 30 min was about the same (0.072 and
+0.079 mm). WENOZ5 gives a NaN in the first steps. Decks use WENO3 from here on.
+
 ## For the paper
 
 Strongest material so far:
