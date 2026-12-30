@@ -693,6 +693,11 @@ walls without a zone stay ahead of every zone (1.48 to 1.49 against 1.54 to 1.56
 0.95, 0.86, 0.80, 0.90. It passes (below the wind-aware wall at 9 and 11 h), but Davies on all sides is ahead of it by 0.06 to 0.10 from 8 to 10 h: the zone at outflow is of some use too. The idea is not new: ocean models relax strongly at inflow and weakly at outflow
 (`theory/NOTES.md`, 34).
 
+**The wind-aware wall with a zone at inflow is unstable where two outflow walls meet.** On CONUS404's columns (64 x 64 x 64, December, hourly, no mass controller) it aborts at 13,901 s. From the first hour w grows in the northeast corner at 9 to 10 km:
+largest |w| there at 1 h (`theory/corner.py`): 9.9 m/s; with the mass controls of the trial 24.8, so their absence is not the cause; the same wall with the zone on all sides 1.9; Davies at inflow only, without NSCBC, 0.4; the wind-aware wall alone 0.3; Davies 0.4.
+It ran 3 and 11 h on the 48-cell tests. Not explained: with a zone the model also sets the tendency of the wall's normal wind from the driving data, which this wall does not follow (by reading; not tested). Davies at inflow only, with the
+outlet, which had the same score in the trial (1.074), takes its place in the test; that was decided on stability, before any score of either on these columns beyond the first three hours of the run that failed.
+
 ## For the paper
 
 **Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.
