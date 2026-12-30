@@ -695,6 +695,8 @@ walls without a zone stay ahead of every zone (1.48 to 1.49 against 1.54 to 1.56
 
 ## For the paper
 
+**Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.
+
 What can be claimed, as of 2026-12-30:
 
 1. **A fair test of wall schemes for very small boxes driven only at their walls**, with known answers, two storms, land, 3 to 11 h, noise measured. Result: a well-set zone, a plain wall with an outlet for the external
