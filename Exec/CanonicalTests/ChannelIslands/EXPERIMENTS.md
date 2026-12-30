@@ -405,6 +405,27 @@ Over 3 h in December (moved data) 9.4 s changes nothing: wind 1.09 against 1.08 
 **Box size.** The same, Davies 5 cells 90 s, middle 16 x 16 cells, wind error at 3 and 6 h: 32 cells 0.67 and 2.15 m/s; 48 cells
 0.56 and 1.63; 64 cells 0.53 and 1.81. Rain correlation at 6 h: +0.657, +0.814, +0.805. NSCBC by modes with 3 cells, 32 cells: 0.74, 2.23, +0.694.
 
+**The wall that lets the external wave out, on the other tests.** `real_bdy_wall_flux_tau` = 9.4 s, alone and with Davies 5 cells 90 s. Wind error in m/s
+and rain correlation, middle 28 x 28 (32 cells: middle 16 x 16), one run each.
+
+| Test | Wall, 9.4 s | Davies and 9.4 s | Davies, 3600 s |
+|---|---|---|---|
+| December, moved, 3 h | 1.09, +0.897 | 1.13, +0.877 | 1.13, +0.871 |
+| Channel Islands, 3 h, wind only | 0.62 | 0.53 | 0.54 |
+| January, blended, 11 h | 1.02, +0.854 | 0.90, +0.898 | 0.90, +0.899 |
+| January, moved, 11 h | 0.67, +0.975 | 0.61, +0.985 | |
+| January, blended, 32 cells, 6 h | 2.19, +0.679 | | 2.15, +0.657 |
+
+Without the mass controller the wall with 9.4 s does as well (1.01, +0.854 at 11 h): that controller is not needed. With a zone, 9.4 s changes
+little. NSCBC by modes without a zone gives 0.64 m/s over the Channel Islands.
+
+Repeats over the Channel Islands, two each with theta changed at random by 0.006 K: Davies 0.54, 0.54; NSCBC by modes with 3 cells 0.59, 0.59.
+
+**Caution on "moved".** The truths were themselves driven at their outer walls by files moved between the hours, which favours it.
+The check without that: an hourly CONUS404 file left out and made from the hours before and after (2 h gap, three cases on 2021-01-28). Error at the
+walls, moved against blended: west -23 to -34%, south -19 to -50%, north -8 to -18% (u, v, theta, qv), but east +24 to +90%, where blending was
+already close. One velocity for the whole field is too simple there.
+
 ## For the paper
 
 Strongest material so far:
