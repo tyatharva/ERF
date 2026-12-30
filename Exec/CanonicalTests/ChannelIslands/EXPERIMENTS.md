@@ -18,8 +18,8 @@ The nearest is hourly moved data: NSCBC by gravity waves 1.08 m/s, plain wall 1.
 | NSCBC, August form | `nscbc` true; copies the interior at outflow | 3 s | Dropped (needs a moisture zone and a mass controller, which August's had or lacked unseen) |
 | NSCBC, sound-wave ("char") | + `nscbc_characteristic_outflow` | 3 s | Behind the others |
 | NSCBC, ghost cells ("paper") | + `nscbc_ghost_cell` | 0.75 s | Dropped |
-| NSCBC, gravity-wave ("C", "modal"; "hybrid" with 3 cells at 600 s) | + `nscbc_modal` | 0.75 s | Best NSCBC at 3 h; 4 times the cost |
-| NSCBC, wind-aware ("WM") | + `nscbc_modal` and `nscbc_modal_wind` | 3 s | Newest; best in the first hour of hourly data, behind at 3 h |
+| NSCBC, gravity-wave ("C", "modal"; "hybrid" with 3 cells at 600 s) | + `nscbc_modal` | 0.75 s | Retired 2026-12-30: 4 times the cost, no gain. Code kept: the next one shares its switch |
+| NSCBC, wind-aware ("WM") | + `nscbc_modal` and `nscbc_modal_wind` | 3 s | Best in the first hours of hourly data, then fades (3 h in December, 7 h in January) |
 
 ### One table of every test they share
 
@@ -31,9 +31,10 @@ Wind error in m/s against a known answer (lower is better), and correlation with
 | December, hourly blended, 3 h | 1.58 | 1.64 | 1.63 | 1.69 |
 | December, hourly moved, 3 h | 1.13 | 1.08 | 1.08 | 1.14 |
 | The same at 1 h | 1.56 | 1.27 | 1.31 | 1.21 |
-| Channel Islands, hourly blended, 3 h | 0.54 | 0.62 (outlet) | 0.59 | not run |
-| January, hourly blended, 11 h | 0.90 | 1.02 (outlet) | 1.03 | not run |
-| Radar, December, 96 cells, 3 h | 0.52 | 0.52 (outlet) | 0.53 | not run |
+| Channel Islands, hourly blended, 3 h | 0.54 | 0.62 (outlet) | 0.59 | 0.57 |
+| January, hourly blended, 3 h | 1.35 | 1.30 (outlet) | 1.31 | 1.26 |
+| The same at 11 h | 0.90 | 1.02 (outlet) | 1.03 | 1.10 |
+| Radar, December, 96 cells, 3 h | 0.52 | 0.52 (outlet) | 0.53 | 0.53 |
 
 Repeats differ by 0.01 m/s or less, so the gaps are real for these storms; whether they hold for others is not known.
 
@@ -44,13 +45,13 @@ Repeats differ by 0.01 m/s or less, so the gaps are real for these storms; wheth
 3. The driving data is the largest error: 1.1 to 1.7 m/s, against 0.1 between the good schemes. Moving the weather between files instead of blending cuts the files' own error at the walls by 39% (December), 7% (January).
 4. Too stiff a zone digs a pressure hole at outflow, dp = rho du W / (3 tau). Checked on four runs; it explains the false rain on August Davies' east wall.
 5. A storm made inside the box leaves cleanly past every scheme, plain wall included, in 25 to 45 m/s of wind aloft.
-6. The port trails the nested WRF run by the place of the 24 to 60 km rain bands, which comes with CONUS404.
+6. The port trails the nested WRF run and HRRR because its rain is its driving data's: CONUS404's own rain scores 0.50 against radar, ours 0.52, and the two agree at 0.90.
 
 ### Not established
 
 1. Why NSCBC helps in August's code and not on the port. Guess: August's box drifted from its driving data (4 m/s at the east wall) and gave it something to correct.
 2. Why August's NSCBC (0.57 to 0.58) matches this storm's radar better than anything on the port (0.51 to 0.53).
-3. Why the wind-aware wall falls behind between 1 h and 3 h. It has had no 3-cell zone, the gravity-wave form has.
+3. Why the wind-aware wall fades. Suspected: it takes a steady pressure departure for a wave (see 2026-12-30, afternoon).
 4. Weak wind, weather made mostly inside, driving data every 3 or 6 h, other regions, more storms: not tested.
 5. The two ocean known answers used August's Davies on their own outer walls, 120 km from the small box, and moved driving files. That could favour Davies, and does favour moving. The land one used a plain wall, and Davies led there too.
 
@@ -65,7 +66,7 @@ Davies 5 cells at 90 s, `real_bdy_wall_flux_tau` = dx/c, driving files moved bet
 
 ### Proposed, not started
 
-(a) Wind-aware wall at 96 cells against radar; (b) the same with 3 cells at 600 s; (c) driving data every 3 h, the better of the two against Davies and the plain wall; (d) a month of storms (45 GB), on hold.
+Driving the port with the nested WRF run's own output (on disk) or with HRRR: does better data close the gap? 1 km over the islands. A month of storms (45 GB), on hold.
 
 Runs, programs and scripts are outside git in `~/ERF-port-runs`: see its `README.md`, `RUNS.md`, `SCRIPTS.md`, and `theory/NOTES.md` for the theory and the literature.
 
@@ -647,6 +648,30 @@ Letting weather out better is worth a few hundredths of a m/s here; the driving 
 **96 cells against radar, every fix, 3 h, 10 cells left out** (corr / amount / CSI 5 mm / ETS 5 mm / FSS 5 mm 27 km): Davies tuned 0.52 / 0.89 / 0.31 / 0.15 / 0.70; plain wall at 9.4 s 0.52 / 0.91 / 0.31 / 0.15 / 0.69;
 NSCBC by modes with 3 cells (cut 20) 0.53 / 0.91 / 0.32 / 0.16 / 0.70; WRF 0.60 / 1.09 / 0.43 / 0.25 / 0.87; HRRR 0.68 / 1.18 / 0.45 / 0.25 / 0.80. NSCBC less Davies +0.012 in correlation (90% range -0.01 to +0.04), less plain
 wall +0.009 (+0.00 to +0.02). The three maps are alike by eye. The wind-aware wall was not run at 96 cells.
+
+## 2026-12-30, afternoon: the wind-aware wall's other tests, and whose rain ours is
+
+**Wind-aware wall, the three tests it had missed.** Channel Islands 3 h, wind 0.57 m/s (Davies 0.54, plain wall with outlet 0.62, gravity-wave 0.59). January, blended, by hour 1, 3, 6, 9, 11: 0.25, 1.26, 1.83, 1.08, 1.10 (Davies 0.22,
+1.35, 1.68, 0.86, 0.90; plain wall with outlet 0.27, 1.30, 1.86, 0.91, 1.02), rain +0.859 (+0.899, +0.854). It ran 11 h at 3 s. Radar, 96 cells: correlation 0.53, amount 0.90, CSI 5 mm 0.32, ETS 0.15, FSS 5 mm 27 km 0.70: as the others.
+Figures: `radar96.png`, `scores96.png`, `fade.png`.
+
+**The rain is CONUS404's.** Its own hourly rain (PREC_ACC_NC) over the ocean box, against radar, 10+ cells in (`theory/c404score.py`):
+
+| | Correlation, hour 1 / 2 / 3 / all | Amount | Bands 24 to 60 km, all | Correlation with CONUS404's rain |
+|---|---|---|---|---|
+| CONUS404 | 0.64 / 0.59 / 0.54 / 0.50 | 0.99 / 0.69 / 0.96 / 0.86 | +0.15 | |
+| Port, Davies tuned | 0.66 / 0.62 / 0.56 / 0.52 | 0.97 / 0.72 / 1.02 / 0.89 | +0.13 | 0.90 |
+| Port, wind-aware | 0.66 / 0.59 / 0.57 / 0.53 | 0.98 / 0.73 / 1.03 / 0.90 | +0.17 | 0.91 |
+| WRF d02 | 0.60 / 0.71 / 0.71 / 0.60 | 1.31 / 0.98 / 1.04 / 1.09 | +0.38 | 0.52 |
+| HRRR | all 0.68 | 1.18 | +0.50 | 0.53 |
+
+90% range of the gap to CONUS404: Davies -0.02 to +0.06, WRF +0.07 to +0.24, HRRR +0.14 to +0.30. The dip in our second hour is CONUS404's too. By 3 h, 73, 80 and 92% of the air at 1.5, 3 and 5 km in the scored cells has come in through a
+wall (`theory/headstart.py`). WRF d02 had run since 30 November on 1.5 km over some 1,100 km; HRRR (00 UTC forecast) is on 3 km as we are, over the whole country, and starts from radar.
+This replaces the evidence above from rain water near 500 m, which cannot be compared between models: by it WRF scores below us (0.25 against 0.41 at 3 h) while its rain scores above.
+
+**What the wind-aware wall sees is mostly not waves.** Perfect data, December: from 1.5 to 3 h, 87% of the variance of p'/rho (departure from the driving data less that at the start) does not change, and 82% of that is one value per level for the whole
+box. The wall lets half of such a departure out as wind. Normal wind averaged along the north wall, rms over height at 3 h: wind-aware 0.20 m/s, plain wall 0.10, Davies 0.05; east wall 0.14, 0.10, 0.07. The sideways wind does not balance
+the pressure's slope (correlation within 0.3 of zero), so it is not a geostrophic pattern either.
 
 ## For the paper
 
