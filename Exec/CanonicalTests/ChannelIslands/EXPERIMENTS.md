@@ -18,7 +18,7 @@ Wind error, m/s, middle 44 x 44 cells, mean of hours 1 to 12. Figures: `~/ERF-po
 | Davies, at inflow only | 1.210 | 1.658 | .773 | 1.490 | 2.295 |
 | Plain wall, outlet | 1.270 | 1.741 | .828 | 1.548 | 2.333 |
 | NSCBC, wind-aware | 1.267 | 1.746 | .784 | 1.520 | 2.335 |
-| Davies, tuned, 96 x 96 box | 1.387 | 2.024 | running | | |
+| Davies, tuned, 96 x 96 box | 1.387 | 2.024 | .798 over 11 h (64 x 64: .716), then stopped | | |
 
 Read it with this in mind: CONUS404 is both the driving data and the answer, so a wall that ties the box more tightly to it has an advantage, and the larger box is worse. It says how well a wall carries the data, not how close the forecast is to the weather. Two winter storms and one summer night.
 
@@ -85,7 +85,7 @@ Davies 5 cells at 90 s, `real_bdy_wall_flux_tau` = dx/c, driving files moved bet
 
 ### Known faults, not fixed
 
-The outlet steers toward the files' unbalanced air mass and holds the box about 0.5 hPa too high. The wind-aware wall with a zone at inflow can fail where two outflow walls meet.
+Tuned Davies in the 96 x 96 Gulf box stopped at 11.1 h, suddenly, in calm weather near the north wall; cause not known. The outlet steers toward the files' unbalanced air mass and holds the box about 0.5 hPa too high. The wind-aware wall with a zone at inflow can fail where two outflow walls meet.
 
 ### Proposed, not started
 
@@ -810,6 +810,12 @@ The zone is the main source: the wind as a whole takes water away, since air sin
 **The rule set beforehand (zone within 25% of the rain, and more than the wind brings) fails in its first half**: 1.6 to 3.8 times the rain, because the rule forgot the drying by the sinking air, which the zone refills too. Its second half holds.
 The budget closes to 10 and 2 mm at hours 1 and 2, not at hour 3 (20). So by that rule the paper says "consistent with": the hole cools and dries the column, the zone puts the vapour back, and part of it rains out. Not by itself enough: in August's
 2 x 2 the moisture zone without the wind zone makes no such rain, so it takes the hole as well. A run with the wind zone and no moisture zone would show it directly; August's code has no switch for that.
+
+**The Gulf's 96 x 96 box: worse than the small one again, and it stopped at 11.1 h** (2026-12-30, 18:35; `theory/bigcrash.py`, `bigsame.py`). Over the 11 hours both have, wind error in the middle: 64 x 64 0.716, 96 x 96 0.798 m/s (+0.082; December +0.183,
+January +0.364). Then, at 40,046 s, turbulence energy was not finite in one cell at the lowest level, second row from the north wall (47, 94, 0), also the last column of one of the four 48 x 48 blocks the box is cut into. Not a slow growth: the step the model
+could have taken rose smoothly, 38.7 to 39.2 s, over the 12 steps before and fell to 6.9 s in one. At 11.0 h the weather there was calm: wind 3 m/s, |w| under 0.3 in the columns around it and under 0.6 anywhere in the 8 rows nearest that wall, no rain, pressure
+even. So it does not look like the corner failure of the combined wall. Cause not known; the turbulence scheme, the surface fluxes and the edge between blocks are the places to look. The one tuned Davies run of all of ours to stop on CONUS404's columns; its 64 x 64 twin
+finished. To find it: run again with output every minute from 11 h (17 min, no restart files were kept).
 
 ## For the paper
 
