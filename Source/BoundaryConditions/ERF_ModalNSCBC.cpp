@@ -142,6 +142,11 @@ ERF::nscbc_define_modes (const MultiFab& cons)
  *
  * The pressure is taken from theta by hydrostatic balance and from its own column mean, which keeps
  * sound out of the wall's response: d(f/theta)/dp = -alpha theta'/theta^2 with f = p'/rho.
+ *
+ * A departure that stays is no wave, though P sees it as half of one going out and drives a steady
+ * wind through the wall.  With erf.nscbc_slow_tau > 0 theta' less its running mean over that time
+ * takes the place of theta' in s; the mean leaves with the wind, cell by cell, and has no part in the wall's
+ * wind.  The column mean of p' and the wind keep all of theirs, so the mass of the box is still held.
  */
 
 // The inverse, by Gauss-Jordan elimination with row pivoting
@@ -393,6 +398,39 @@ ERF::nscbc_modal_velocity (const Vector<MultiFab*>& mfs, int iwall, MultiFab& wa
 }
 
 /**
+ * Bring the running mean of the departure of theta_v from the driving data to the present step.
+ */
+void
+ERF::nscbc_update_slow_theta (const MultiFab& cons, const MultiFab& tgt)
+{
+    if (nscbc_slow_theta.boxArray() != cons.boxArray() || nscbc_slow_theta.DistributionMap() != cons.DistributionMap()) {
+        nscbc_slow_theta.define(cons.boxArray(), cons.DistributionMap(), 1, 0);
+        nscbc_slow_theta.setVal(zero);
+        nscbc_slow_theta_time = t_new[0];
+    }
+    if (t_new[0] == nscbc_slow_theta_time) { return; }
+    const Real a = static_cast<Real>(amrex::min((t_new[0]-nscbc_slow_theta_time)/solverChoice.nscbc_slow_tau, 1.0));
+    nscbc_slow_theta_time = t_new[0];
+
+    const int qv_comp = solverChoice.moisture_indices.qv;
+    for (MFIter mfi(nscbc_slow_theta,TilingIfNotGPU()); mfi.isValid(); ++mfi)
+    {
+        const Array4<Real>&       m  = nscbc_slow_theta.array(mfi);
+        const Array4<const Real>& sc = nscbc_target_scale.const_array(mfi);
+        const Array4<const Real>& cs = cons.const_array(mfi);
+        const Array4<const Real>& ct = tgt.const_array(mfi);
+        ParallelFor(mfi.tilebox(), [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
+        {
+            const Real qv_i = (qv_comp >= 0) ? cs(i,j,k,qv_comp)/cs(i,j,k,Rho_comp) : zero;
+            const Real qv_t = (qv_comp >= 0) ? ct(i,j,k,qv_comp)/ct(i,j,k,Rho_comp) : zero;
+            const Real d = cs(i,j,k,RhoTheta_comp)/cs(i,j,k,Rho_comp) * (one + RvoRd*qv_i)/(one + qv_i)
+                         - ct(i,j,k,RhoTheta_comp)*sc(i,j,k,1)/(ct(i,j,k,Rho_comp)*sc(i,j,k,0)) * (one + RvoRd*qv_t)/(one + qv_t);
+            m(i,j,k) += a*(d - m(i,j,k));
+        });
+    }
+}
+
+/**
  * The state beyond a wall: the driving data plus what leaves of the departure from it.
  *
  * @param[in]     mfs         state
@@ -413,6 +451,9 @@ ERF::nscbc_wind_modal_state (const Vector<MultiFab*>& mfs, int iwall, MultiFab& 
     const MultiFab& cons = *mfs[Vars::cons];
     const MultiFab& tgt  = forecast_state_interp[0][Vars::cons];
     nscbc_define_target_scale(cons, tgt);
+
+    const bool split = solverChoice.nscbc_slow_tau > zero;
+    if (split) { nscbc_update_slow_theta(cons, tgt); }
 
     // The wind through the walls changes with the weather
     if (nscbc_wind_modes.empty() || std::abs(t_new[0] - nscbc_wind_modes_time) >= 600.0) {
@@ -447,6 +488,7 @@ ERF::nscbc_wind_modal_state (const Vector<MultiFab*>& mfs, int iwall, MultiFab& 
         const Array4<const Real>& ct = tgt.const_array(mfi);
         const Array4<const Real>& un = mfs[vnorm]->const_array(mfi);
         const Array4<const Real>& nt = forecast_state_interp[0][vnorm].const_array(mfi);
+        const Array4<const Real> slow = split ? nscbc_slow_theta.const_array(mfi) : Array4<const Real>{};
 
         ParallelFor(bx, [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
         {
@@ -459,6 +501,7 @@ ERF::nscbc_wind_modal_state (const Vector<MultiFab*>& mfs, int iwall, MultiFab& 
             d(iv,0) = cs(iv,RhoTheta_comp)/cs(iv,Rho_comp) * (one + RvoRd*qv_i)/(one + qv_i) - d(iv,3);
             d(iv,1) = getPgivenRTh(cs(iv,RhoTheta_comp), qv_i) - d(iv,4);
             d(iv,2) = rout * (un(iv+ef) - nt(iv+ef));
+            if (slow) { d(iv,0) -= slow(iv); }
         });
         ParallelFor(bx, [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
         {
@@ -469,6 +512,7 @@ ERF::nscbc_wind_modal_state (const Vector<MultiFab*>& mfs, int iwall, MultiFab& 
             }
             const Real qv = (qv_comp < 0) ? zero : (wl(i,j,k,comp_in) > zero) ? ct(i,j,k,qv_comp)/ct(i,j,k,Rho_comp)
                                                                               : cs(i,j,k,qv_comp)/cs(i,j,k,Rho_comp);
+            if (slow && !(wl(i,j,k,comp_in) > zero)) { x[0] += slow(i,j,k); }
             const Real rt = getRhoThetagivenP(d(i,j,k,4) + x[1], qv);
             wl(i,j,k,comp_un)  = x[2];
             wl(i,j,k,comp_rt)  = rt;

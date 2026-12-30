@@ -47,7 +47,8 @@ void add_moist_nudging_terms (const MultiFab& S_data,
                               const Real& rdOcp,
                               const MoistureComponentIndices& moisture_indices,
                               const bool use_wrf_bdy_density,
-                              const int bdy_moist_nudge_type)
+                              const int bdy_moist_nudge_type,
+                              const MultiFab* weight)
 
 {
     BL_PROFILE_REGION("erf_add_moist_nudging_terms()");
@@ -278,7 +279,8 @@ void add_moist_nudging_terms (const MultiFab& S_data,
                                   tbx_xlo , tbx_xhi , tbx_ylo , tbx_yhi ,
                                   arr_xlo , arr_xhi , arr_ylo , arr_yhi ,
                                   cons_arr, src_arr, c_p, rdOcp,
-                                  bdy_moist_nudge_type);
+                                  bdy_moist_nudge_type,
+                                  (weight) ? weight->const_array(mfi) : Array4<const Real>{}, domain);
    } // mfi
 }
 #endif

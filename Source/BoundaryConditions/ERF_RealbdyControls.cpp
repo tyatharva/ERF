@@ -73,6 +73,53 @@ compute_wall_flux_correction (const Geometry& geom,
 }
 
 /**
+ * Share of the relaxation to apply in each cell of the zone, with
+ * erf.real_bdy_relax_inflow_only: all of it where the wind blows in through the nearest wall at
+ * 1 m/s or more, none where it blows out.  What leaves is then not held back, which costs
+ * pressure in proportion to the width of the zone over its time.
+ *
+ * @return nullptr if the option is off: all of the relaxation everywhere
+ */
+const MultiFab*
+ERF::realbdy_inflow_weight (const Vector<MultiFab>& S_data)
+{
+    if (!solverChoice.real_bdy_relax_inflow_only) { return nullptr; }
+
+    const MultiFab& cons = S_data[IntVars::cons];
+    if (real_bdy_inflow_weight.boxArray() != cons.boxArray() || real_bdy_inflow_weight.DistributionMap() != cons.DistributionMap()) {
+        real_bdy_inflow_weight.define(cons.boxArray(), cons.DistributionMap(), 1, IntVect(1,1,0));
+    }
+    const auto lo = lbound(geom[0].Domain());
+    const auto hi = ubound(geom[0].Domain());
+    const Real w  = static_cast<Real>(real_width);
+
+    for (MFIter mfi(real_bdy_inflow_weight,TilingIfNotGPU()); mfi.isValid(); ++mfi)
+    {
+        const Array4<Real>&       a = real_bdy_inflow_weight.array(mfi);
+        const Array4<const Real>& r = cons.const_array(mfi);
+        const Array4<const Real>& u = S_data[IntVars::xmom].const_array(mfi);
+        const Array4<const Real>& v = S_data[IntVars::ymom].const_array(mfi);
+        ParallelFor(mfi.tilebox(), [=] AMREX_GPU_DEVICE (int i, int j, int k) noexcept
+        {
+            const Real uc = myhalf*(u(i,j,k)+u(i+1,j,k))/r(i,j,k,Rho_comp);
+            const Real vc = myhalf*(v(i,j,k)+v(i,j+1,k))/r(i,j,k,Rho_comp);
+            const Real d[4]  = {Real(i-lo.x), Real(hi.x-i), Real(j-lo.y), Real(hi.y-j)};   // cells from the wall
+            const Real in[4] = {uc, -uc, vc, -vc};
+            Real most = zero, part = zero;
+            for (int n = 0; n < 4; ++n) {
+                Real ramp = amrex::max(w-myhalf-d[n], Real(0));
+                ramp *= ramp;
+                most  = amrex::max(most, ramp);
+                part  = amrex::max(part, ramp*amrex::Clamp(in[n],Real(0),Real(1)));
+            }
+            a(i,j,k) = (most > zero) ? part/most : zero;
+        });
+    }
+    real_bdy_inflow_weight.FillBoundary(geom[0].periodicity());
+    return &real_bdy_inflow_weight;
+}
+
+/**
  * Limit |w| in the four corner columns of the domain to the largest |w| of the eight cells
  * inward of each.  Where two lateral boundary zones meet, w can grow without bound; the cells
  * are ones the boundary conditions specify, so nothing there is a forecast.

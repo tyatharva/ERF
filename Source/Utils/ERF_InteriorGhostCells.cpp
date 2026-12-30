@@ -179,7 +179,8 @@ realbdy_compute_interior_ghost_rhs (const double& elapsed_time,
                                     const Real& rdOcp,
                                     const bool use_wrf_bdy_density,
                                     const Real& bdy_rho_nudge_factor,
-                                    const MultiFab* wall_dvel)
+                                    const MultiFab* wall_dvel,
+                                    const MultiFab* weight)
 {
     BL_PROFILE_REGION("realbdy_compute_interior_ghost_RHS()");
 
@@ -588,7 +589,8 @@ realbdy_compute_interior_ghost_rhs (const double& elapsed_time,
                                        width, dx, ProbLo, ProbHi, F1,
                                        tbx_xlo , tbx_xhi , tbx_ylo , tbx_yhi ,
                                        arr_xlo , arr_xhi , arr_ylo , arr_yhi ,
-                                       data_arr, rhs_arr , c_p, rdOcp);
+                                       data_arr, rhs_arr , c_p, rdOcp, 0,
+                                       (weight) ? weight->const_array(mfi) : Array4<const Real>{}, geom.Domain());
         } // mfi
     } // ivar
 
@@ -602,7 +604,8 @@ realbdy_compute_interior_ghost_rhs (const double& elapsed_time,
                                        tbx_xlo, tbx_xhi, tbx_ylo, tbx_yhi,
                                        r_xlo_arr, r_xhi_arr, r_ylo_arr, r_yhi_arr,
                                        S_cur_data[IntVars::cons].const_array(mfi),
-                                       S_rhs[IntVars::cons].array(mfi), c_p, rdOcp);
+                                       S_rhs[IntVars::cons].array(mfi), c_p, rdOcp, 0,
+                                       (weight) ? weight->const_array(mfi) : Array4<const Real>{}, domain);
         }
     }
 

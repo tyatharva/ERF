@@ -1574,6 +1574,7 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     pp.queryAdd("real_bdy_mass_du_max"   , real_bdy_mass_du_max);
     pp.queryAdd("real_bdy_corner_w_clamp", real_bdy_corner_w_clamp);
     pp.queryAdd("real_bdy_relax_dynamics", real_bdy_relax_dynamics);
+    pp.queryAdd("real_bdy_relax_inflow_only", real_bdy_relax_inflow_only);
     pp.queryAdd("real_bdy_hydrometeors"  , real_bdy_hydrometeors);
     pp.queryAdd("custom_binary.hydrometeor_numbers", custom_binary_hydrometeor_numbers);
     pp.queryAdd("custom_binary.height_base", custom_binary_height_base);
@@ -1587,6 +1588,7 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     pp.queryAdd("nscbc_modal"     , nscbc_modal);
     pp.queryAdd("nscbc_modal_cut" , nscbc_modal_cut);
     pp.queryAdd("nscbc_modal_wind", nscbc_modal_wind);
+    pp.queryAdd("nscbc_slow_tau"  , nscbc_slow_tau);
     pp.queryAdd("nscbc_inflow_tke", nscbc_inflow_tke);
     if ((nscbc || real_bdy_corner_w_clamp) && !use_real_bcs) {
         amrex::Error("erf.nscbc and erf.real_bdy_corner_w_clamp need erf.use_real_bcs = true");
@@ -1604,6 +1606,7 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
                      "erf.nscbc_ghost_cell and erf.nscbc_characteristic_outflow");
     }
     if (nscbc_modal_wind && !nscbc_modal) { amrex::Error("erf.nscbc_modal_wind needs erf.nscbc_modal = true"); }
+    if (nscbc_slow_tau > zero && !nscbc_modal_wind) { amrex::Error("erf.nscbc_slow_tau needs erf.nscbc_modal_wind = true"); }
 
     // Which approach to nudging the moist variables in the boundary region?
     pp.queryAdd("bdy_moist_nudge_type",bdy_moist_nudge_type);

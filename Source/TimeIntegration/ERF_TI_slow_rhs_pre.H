@@ -248,7 +248,8 @@
                                     bdy_data_xlo, bdy_data_xhi, bdy_data_ylo, bdy_data_yhi,
                                     m_r2d, l_c_p, l_rdOcp,
                                     solverChoice.moisture_indices,
-                                    solverChoice.use_wrf_bdy_density, moist_nudge_type);
+                                    solverChoice.use_wrf_bdy_density, moist_nudge_type,
+                                    realbdy_inflow_weight(S_data));
         }
 #endif
 
@@ -681,7 +682,8 @@
                                                    m_r2d, l_c_p, l_rdOcp,
                                                    solverChoice.use_wrf_bdy_density,
                                                    solverChoice.bdy_rho_nudge_factor,
-                                                   wall_dvel.ok() ? &wall_dvel : nullptr);
+                                                   wall_dvel.ok() ? &wall_dvel : nullptr,
+                                                   realbdy_inflow_weight(S_data));
             }
         }
 #endif
