@@ -188,7 +188,10 @@ writes P / (Rd T (1 + 0.608 qv)). Read as moist, the files' own layers balance t
 pressure too high: by 8.0 hPa at 92 m, 5.8 at 3 km and 3.0 at 9 km. In the frames the misreading is
 worth +0.8 K and -3.6 points of relative humidity at 58 m. It is common to all schemes, so it does not
 favour one, but the scores above carry it. The August runs used the same files; the error was not
-measured in them. Corrected in the files (dry = moist x (1 + 0.608 qv) / (1 + qv Rv/Rd)), not in ERF.
+measured in them. Corrected in the files (dry = moist x (1 + 0.608 qv) / (1 + qv Rv/Rd)), not in ERF. A smaller error of
+opposite sign hid part of it: at 0 m the files repeat the source's lowest level, 25 m up, so the density
+there was 0.3% low and the columns, which the model builds upward from it, started 3 hPa low. Also
+corrected in the files. With both, the start is within 0.4 hPa of the source from 92 m to 9 km.
 
 **Condensate at inflow** (`erf.real_bdy_hydrometeors`). Cloud, rain, cloud ice, snow and graupel in the
 ghost cells come from the driving files; without it every scheme feeds in air with none. Off, nothing
