@@ -475,8 +475,12 @@ Not explained yet.
 **The rain at the east wall in August's Davies, type 1.** It falls in one column of cells, the outermost (113 mm; 1.4 in the next). That column loses air: at 1 h it
 holds 4.4% less than five cells in, its pressure is 50 hPa lower, and air sinks through it at 6 to 8 m/s and leaves at the bottom. The boundary
 data hold its theta and qv, so the lower pressure means air 3 to 4 K colder at the same vapour: saturated (99%, 77% on the port). It rains, the
-boundary data put the vapour back, and it rains again, 31 to 46 mm an hour. NSCBC's column there is within 0.6 hPa, the port's Davies with the same settings within 2.2. What drains the
-column is not shown; the mass controller, which adds wind to outflow faces only, is the first suspect.
+boundary data put the vapour back, and it rains again, 31 to 46 mm an hour. NSCBC's column there is within 0.6 hPa, the port's Davies with the same settings within 2.2. The mass
+controller is not the cause: without it the hole is 48 hPa. It is the stiffness of the zone. The air inside blows out 4 m/s faster than the files say there, with Davies
+and NSCBC alike; the zone pulls it back with weight (distance into the zone / width)^2 every 7.5 s, and the same air must still get out, so the pressure falls
+toward the wall until its push balances the pull. Pull and push agree cell by cell: the time that fits is 10.6, 13.6, 18.1, 25.2 and 37.5 s in cells 2 to 6 from the wall, the
+zone's own 10.4, 13.3, 17.8, 24.8 and 37.0. Summed over a zone of width W: dp = rho du W / (3 tau), 58 hPa for 10 cells at 7.5 s, 2.4 for 5 cells at 90 s and
+the same 4 m/s, none without a zone.
 
 **August's NSCBC was not NSCBC alone.** By reading of the August code: `nscbc_lateral` switches off the 10-cell zone for wind and theta
 (`ERF_TI_slow_rhs_pre.H`), but the zone for moisture (`moist_set_rhs`) runs whenever `use_real_bcs` is on. The August NSCBC therefore held
