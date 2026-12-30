@@ -673,6 +673,22 @@ This replaces the evidence above from rain water near 500 m, which cannot be com
 box. The wall lets half of such a departure out as wind. Normal wind averaged along the north wall, rms over height at 3 h: wind-aware 0.20 m/s, plain wall 0.10, Davies 0.05; east wall 0.14, 0.10, 0.07. The sideways wind does not balance
 the pressure's slope (correlation within 0.3 of zero), so it is not a geostrophic pattern either.
 
+**Two fixes, tried apart** (`tools/trial.sh`; December, 48 cells, 3 h, middle 28 x 28; wind error in m/s, mean of hours 1, 2, 3). `erf.nscbc_slow_tau` 1800 s: theta' less its running mean drives the wall's wind. `erf.real_bdy_relax_inflow_only`
+with 5 cells at 90 s: the zone acts only where air blows in. Both off: same forecast to 0.0001 m/s.
+
+| | Perfect data | Hourly moved | Mean |
+|---|---|---|---|
+| Davies tuned | 0.611 | 1.559 | 1.085 |
+| Plain wall (moved: with outlet) | 0.728 | 1.484 | 1.106 |
+| Wind-aware | 0.737 | 1.494 | 1.115 |
+| + slow part taken out | 0.713 | 1.475 | 1.094 |
+| + zone at inflow | 0.608 | 1.540 | 1.074 |
+| + both | 0.608 | 1.541 | 1.075 |
+| Davies tuned at inflow only, outlet, no NSCBC | 0.605 | 1.543 | 1.074 |
+
+Taking the slow part out helps the wind-aware wall by 0.02 on both, twice the noise, so the fault was real but small. The zone at inflow gives all of Davies' gain, and with it NSCBC adds nothing: 1.074 with and without. With hourly data the
+walls without a zone stay ahead of every zone (1.48 to 1.49 against 1.54 to 1.56). By the rule set before the trial (lowest mean) the wind-aware wall with the zone at inflow is the fourth method of the CONUS404 test; with both fixes it ties.
+
 ## For the paper
 
 What can be claimed, as of 2026-12-30:
