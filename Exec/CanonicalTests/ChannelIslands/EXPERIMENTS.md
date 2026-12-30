@@ -367,6 +367,42 @@ data, moved to every 5 min. Middle 28 x 28 cells, 01 to 07 UTC, radar mean 2.76 
 The excess is in the driving data: its rain water over the box is 0.24, 0.30, 0.34, 0.30 mm at 3, 4, 5, 6 h, and the model's 0.23,
 0.31, 0.35, 0.30. The radar may also read low this far offshore. No scheme can be ranked on the rain amount here.
 
+**Hourly data as coarse as a global model's.** The hourly files, blended, also averaged over 33 km; the start file stays sharp.
+December, 3 h, middle 28 x 28, one run each. Wind error in % of the change / rain ratio / rain correlation: wall only 17 / 0.95 / +0.678; Davies
+90 s 17 / 0.83 / +0.764; Davies 7.5 s 16 / 0.56 / +0.720; NSCBC by modes with 3 cells 17 / 0.95 / +0.681.
+
+**Known-answer test over the Channel Islands.** Truth: Domain A (192 x 96) for 4 h 50; its rain in the first 3 h against radar: ratio 0.94,
+correlation +0.780 (WRF d02: 1.25, +0.817). Small box: 48 x 48 of its cells with islands and coast, hourly blended data. Control: the whole domain
+started from the same converted file, so its error is that of the conversion. No rain fell in the small box, so none is scored. 3 h, middle
+28 x 28, one run each.
+
+| Scheme | Wind | Theta | qv |
+|---|---|---|---|
+| Control | 0.15 m/s | 2% | 2% |
+| Davies, 5 cells, 90 s | 0.54 | 8 | 17 |
+| Davies, 10 cells, 7.5 s | 0.54 | 9 | 26 |
+| NSCBC by modes, 3 cells at 600 s | 0.59 | 10 | 24 |
+| Wall only | 0.64 | 9 | 21 |
+| NSCBC, characteristic outflow | 1.00 | 18 | 36 |
+
+**Eleven hours.** Second storm, known-answer test on the ocean, hourly blended data, 48 cells, middle 28 x 28, one run each.
+
+| Scheme | Wind, 6 h | Wind, 11 h | Rain, 11 h |
+|---|---|---|---|
+| Davies, 10 cells, 7.5 s | 1.93 m/s | 0.84 m/s | +0.891 |
+| Davies, 5 cells, 90 s | 1.68 | 0.90 | +0.899 |
+| NSCBC by modes, 3 cells at 600 s | 1.84 | 1.03 | +0.872 |
+| Wall only, wall flux tau 9.4 s | 1.86 | 1.02 | +0.854 |
+| Wall only | 2.19 | 27.96 | +0.838 |
+
+The wall alone fails after 6 h: the external wave is trapped between the walls and grows, 80 hPa across the box at 10 h.
+The mass controller (`real_bdy_mass_tau` 60 s, outflow faces only) feeds it: without the controller it is absent at 7 h. The cure
+is `real_bdy_wall_flux_tau` = dx/c = 9.4 s in place of 3600: the wall wind then takes c times the relative excess of column
+mass, the radiation condition of Flather for that wave. The table's other schemes ran with 3600 s and damp the wave in their zones.
+
+**Box size.** The same, Davies 5 cells 90 s, middle 16 x 16 cells, wind error at 3 and 6 h: 32 cells 0.67 and 2.15 m/s; 48 cells
+0.56 and 1.63; 64 cells 0.53 and 1.81. Rain correlation at 6 h: +0.657, +0.814, +0.805. NSCBC by modes with 3 cells, 32 cells: 0.74, 2.23, +0.694.
+
 ## For the paper
 
 Strongest material so far:
