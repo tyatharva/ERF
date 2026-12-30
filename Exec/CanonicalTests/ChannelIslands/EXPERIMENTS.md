@@ -422,9 +422,11 @@ little. NSCBC by modes without a zone gives 0.64 m/s over the Channel Islands.
 Repeats over the Channel Islands, two each with theta changed at random by 0.006 K: Davies 0.54, 0.54; NSCBC by modes with 3 cells 0.59, 0.59.
 
 **Caution on "moved".** The truths were themselves driven at their outer walls by files moved between the hours, which favours it.
-The check without that: an hourly CONUS404 file left out and made from the hours before and after (2 h gap, three cases on 2021-01-28). Error at the
-walls, moved against blended: west -23 to -34%, south -19 to -50%, north -8 to -18% (u, v, theta, qv), but east +24 to +90%, where blending was
-already close. One velocity for the whole field is too simple there.
+The check without that: an hourly CONUS404 file left out and made from the hours before and after (2 h gap), rms error at the four walls of the
+48-cell box below 10 km, moved against blended, mean of u, v, theta and qv: December, 8 hours, -39%; January, 12 hours, -7%, every wall better (west -4,
+east -13, south -12, north -5). The first three January hours alone gave an east wall 24 to 90% worse; that did not hold over the 12.
+So the gain depends on the storm, and the January known-answer test (wind 0.90 to 0.61 m/s) overstates it. Weighting moved and blended place by place by
+how well the two files agree after moving gives -39% and -6%: no gain (`theory/trust_b.py`).
 
 **Repeats with hourly data.** December, blended, 3 h, three each with theta changed at random at the start: wall only 1.64 m/s and +0.783 each time,
 Davies 90 s 1.58 and +0.806 to +0.807, NSCBC by modes with 3 cells 1.63 and +0.799 to +0.800. Chaos adds nothing at this length;
@@ -475,6 +477,11 @@ holds 4.4% less than five cells in, its pressure is 50 hPa lower, and air sinks 
 data hold its theta and qv, so the lower pressure means air 3 to 4 K colder at the same vapour: saturated (99%, 77% on the port). It rains, the
 boundary data put the vapour back, and it rains again, 31 to 46 mm an hour. NSCBC's column there is within 0.6 hPa, the port's Davies with the same settings within 2.2. What drains the
 column is not shown; the mass controller, which adds wind to outflow faces only, is the first suspect.
+
+**August's NSCBC was not NSCBC alone.** By reading of the August code: `nscbc_lateral` switches off the 10-cell zone for wind and theta
+(`ERF_TI_slow_rhs_pre.H`), but the zone for moisture (`moist_set_rhs`) runs whenever `use_real_bcs` is on. The August NSCBC therefore held
+qv to the driving data over 10 cells at 7.5 s, with free wind and theta inside, and no mass controller. The port's "NSCBC, August form" has
+no zone at all, so it did not repeat that scheme. Runs to separate the wall from the moisture zone are to follow.
 
 ## For the paper
 
