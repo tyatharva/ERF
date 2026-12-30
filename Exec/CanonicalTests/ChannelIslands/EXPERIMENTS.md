@@ -698,6 +698,14 @@ largest |w| there at 1 h (`theory/corner.py`): 9.9 m/s; with the mass controls o
 It ran 3 and 11 h on the 48-cell tests. Not explained: with a zone the model also sets the tendency of the wall's normal wind from the driving data, which this wall does not follow (by reading; not tested). Davies at inflow only, with the
 outlet, which had the same score in the trial (1.074), takes its place in the test; that was decided on stability, before any score of either on these columns beyond the first three hours of the run that failed.
 
+**Prediction for the Gulf case, written 2026-12-30 15:21, before any of its runs.** McDonald (2003) found his characteristic walls "much superior" to relaxation at 6 to 18 h and no better from about 30 h, the time air at 11 m/s needs from the wall to the middle of his 2500 km box: ahead from about
+0.2 to 0.6 of that time. If that is general, it is also why our wind-aware wall leads early and fades. The Gulf box is 253 km wide and its weather moves at 3 to 5 m/s: 7 to 12 h from wall to middle. So there the wind-aware wall should be ahead of Davies in the middle at about hours 2 to 5, by more than
+0.05 m/s, and not at 10 to 12 h. In the December and January boxes of this test (12 to 15 m/s, 2.3 to 2.9 h) the same window is the first hour or so; December's first hour is a tie (1.07 against 1.08). If the Gulf shows no such lead, the idea is wrong for boxes this small.
+
+**Literature review** (2026-12-30): `~/ERF-port-runs/lit/reports/Small box lateral boundary conditions.md`, notes beside it. Published already: schemes tie and driving data dominates (Leps et al. 2019; Ahrens and Leps 2021), relaxation at inflow only. Each published apart: the two time scales of the rule,
+the modal wall in sheared wind (McDonald 2009), the false rain (not our explanation), moving the weather (Tudor and Termonia 2010, one dimension). Not found: the pressure estimate for a relaxation zone, NSCBC-type walls against a tuned zone in 3-D with real weather, filling crossed with wall scheme on the same files.
+To read before any claim: McDonald 2004 (HIRLAM report 62, not to be had), T. Davies 2014, Penven et al. 2006, Termonia and Voitus 2008.
+
 ## For the paper
 
 **Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.
