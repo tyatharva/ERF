@@ -480,7 +480,9 @@ controller is not the cause: without it the hole is 48 hPa. It is the stiffness 
 and NSCBC alike; the zone pulls it back with weight (distance into the zone / width)^2 every 7.5 s, and the same air must still get out, so the pressure falls
 toward the wall until its push balances the pull. Pull and push agree cell by cell: the time that fits is 10.6, 13.6, 18.1, 25.2 and 37.5 s in cells 2 to 6 from the wall, the
 zone's own 10.4, 13.3, 17.8, 24.8 and 37.0. Summed over a zone of width W: dp = rho du W / (3 tau), 58 hPa for 10 cells at 7.5 s, 2.4 for 5 cells at 90 s and
-the same 4 m/s, none without a zone.
+the same 4 m/s, none without a zone. With the column-mean wind excess of each run, predicted and measured at 1 h: August Davies 61 and 54 hPa; the port
+with the same zone 6 and 1; the port with 5 cells at 90 s 0.3 and 0.2. The port has less to push out (0.4 m/s), and its zone also holds the density, which refills
+the column; the rule is then an upper bound. Why August's box blows 4 m/s faster than its files is not shown; the pressure force missing there is the likely reason.
 
 **August's NSCBC was not NSCBC alone.** By reading of the August code: `nscbc_lateral` switches off the 10-cell zone for wind and theta
 (`ERF_TI_slow_rhs_pre.H`), but the zone for moisture (`moist_set_rhs`) runs whenever `use_real_bcs` is on. The August NSCBC therefore held
