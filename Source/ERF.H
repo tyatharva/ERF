@@ -1570,9 +1570,14 @@ public:
     void nscbc_define_modes (const amrex::MultiFab& cons);
     void nscbc_modal_velocity (const amrex::Vector<amrex::MultiFab*>& mfs, int iwall, amrex::MultiFab& wall,
                                int comp_in, int comp_un);
+    void nscbc_define_wind_modes ();
+    void nscbc_wind_modal_state (const amrex::Vector<amrex::MultiFab*>& mfs, int iwall, amrex::MultiFab& wall,
+                                 int comp_in, int comp_rho, int comp_rt, int comp_un, int comp_ratio);
     amrex::MultiFab nscbc_target_scale;
     amrex::Gpu::DeviceVector<amrex::Real> nscbc_modal_from_p;
     amrex::Gpu::DeviceVector<amrex::Real> nscbc_modal_from_u;
+    amrex::Gpu::DeviceVector<amrex::Real> nscbc_wind_modes;
+    double nscbc_wind_modes_time{0.0};
 #endif
 
 #ifdef ERF_USE_NETCDF
