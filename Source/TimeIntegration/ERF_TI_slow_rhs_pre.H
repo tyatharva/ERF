@@ -655,7 +655,7 @@
         // Populate RHS for relaxation zones if using real bcs
         if (solverChoice.use_real_bcs && (level == 0)) {
             const Real bdy_factor = solverChoice.bdy_nudge_factor;
-            if (real_width>0) {
+            if (real_width>0 && solverChoice.real_bdy_relax_dynamics) {
                 //
                 // Note that old_stage_time is elapsed time; start_bdy_time and final_bdy_time
                 //           are total time

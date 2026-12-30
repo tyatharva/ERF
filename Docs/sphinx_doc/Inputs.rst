@@ -4061,6 +4061,11 @@ tools that write these files, are listed in :ref:`sec:WaysToStartARun`.
 |                                               | surface files and evaporates at this share (0 to 1) of   |                    |                  |
 |                                               | the potential rate; negative: land is left as it is      |                    |                  |
 +-----------------------------------------------+----------------------------------------------------------+--------------------+------------------+
+| **erf.real_bdy_relax_dynamics**               | with ``use_real_bcs`` and ``real_width`` above 0: whether| Boolean            | true             |
+|                                               | the relaxation zone holds wind, potential temperature and|                    |                  |
+|                                               | density to the boundary data too; if false it holds      |                    |                  |
+|                                               | moisture alone                                           |                    |                  |
++-----------------------------------------------+----------------------------------------------------------+--------------------+------------------+
 | **erf.real_bdy_wall_flux_tau**                | time (s) in which the wind through a lateral wall brings | Real               | -1.0             |
 |                                               | the mass of the column next to it to that of the driving |                    |                  |
 |                                               | files; not positive: off. The cell size over 320 m/s lets|                    |                  |

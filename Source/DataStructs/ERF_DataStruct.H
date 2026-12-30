@@ -1581,6 +1581,8 @@ struct SolverChoice {
     amrex::Real real_bdy_mass_du_max   = amrex::Real(2.0);
     bool        real_bdy_corner_w_clamp = false;
     bool        real_bdy_hydrometeors   = false;
+    // Relax wind, theta and density in the zone of real_width cells too, or moisture alone
+    bool        real_bdy_relax_dynamics = true;
     // Numbers for the hydrometeors of custom binary files, which hold their mass alone
     bool        custom_binary_hydrometeor_numbers = true;
     // One base state for all columns of a custom binary start, a function of height alone
