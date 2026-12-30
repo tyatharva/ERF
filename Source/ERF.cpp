@@ -6486,10 +6486,11 @@ ERF::ParameterSanityChecks ()
                          (solverChoice.init_type == InitType::CustomBinary)) );
 
     if (solverChoice.use_wrf_bdy_density) {
-        if (!solverChoice.use_real_bcs || solverChoice.init_type != InitType::WRFInput) {
-            Abort("erf.use_wrf_bdy_density requires standard WRFInput real boundary conditions");
+        if (!solverChoice.use_real_bcs || (solverChoice.init_type != InitType::WRFInput &&
+                                           solverChoice.init_type != InitType::CustomBinary)) {
+            Abort("erf.use_wrf_bdy_density requires standard WRFInput or CustomBinary real boundary conditions");
         }
-        if (nc_bdy_file.empty()) {
+        if (solverChoice.init_type == InitType::WRFInput && nc_bdy_file.empty()) {
             Abort("erf.use_wrf_bdy_density requires nc_bdy_file");
         }
         if (!solverChoice.compressibility_type.empty() && solverChoice.compressibility_type[0] != CompressibilityType::FullyCompressible) {

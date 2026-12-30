@@ -338,7 +338,8 @@ copy_to_plane (const MultiFab& src, int scomp, FArrayBox& dest)
  * Fill the lateral boundary planes of the real-data boundary conditions from the custom binary
  * files in erf.custom_binary.boundary_data_dir (erf.init_type = CustomBinary with
  * erf.use_real_bcs = true).  The planes hold u, v, theta and qv, as those of a met_em file do
- * (see init_from_metgrid); fill_from_realbdy imposes them at the boundary, and the relaxation
+ * (see init_from_metgrid), and with erf.use_wrf_bdy_density the density, in hydrostatic
+ * balance as the initial state is (see init_from_custom_binary); fill_from_realbdy imposes them at the boundary, and the relaxation
  * zone, where erf.real_width > 0, relaxes toward them.
  *
  * The first file holds the data at the start of the run.
@@ -384,6 +385,9 @@ ERF::fill_bdy_data_from_custom_binary ()
     MultiFab zvel(convert(ba, IntVect(0,0,1)), dm, 1, ng);
     MultiFab latlon(ba, dm, 2, ng);
     MultiFab prim(ba, dm, 2, 0);   // theta and qv
+    MultiFab dens(ba, dm, 1, 0);
+    MultiFab qt  (ba, dm, 1, 0);
+    const bool with_density = solverChoice.use_wrf_bdy_density;
 
     const int qv_comp = solverChoice.moisture_indices.qv;
 
@@ -403,9 +407,21 @@ ERF::fill_bdy_data_from_custom_binary ()
             MultiFab::Divide(prim, cons, Rho_comp, 1, 1, 0);
         }
 
+        if (with_density) {
+            MultiFab theta(prim, make_alias, 0, 1);
+            MultiFab qv   (prim, make_alias, 1, 1);
+            MultiFab::Copy(dens, cons, Rho_comp, 0, 1, 0);
+            qt.setVal(zero);
+            if (qv_comp >= 0) {
+                make_qt(cons, qt, micro->Get_Qstate_Moist_Size() - micro->Get_Qstate_Moist_NumConc_Size());
+            }
+            rebalance_columns(dens, theta, qv, qt, z_phys_nd[lev].get(), geom[lev], true);
+        }
+
         for (int n = 0; n < 4; ++n) {
             Vector<FArrayBox>& p = (*planes[n])[itime];
-            p.resize(MetGridBdyVars::NumTypes);
+            p.resize(with_density ? static_cast<int>(RealBdyVars::NumTypes)
+                                  : static_cast<int>(MetGridBdyVars::NumTypes));
             // A staggered plane holds the faces of its cells, the domain boundary's included
             p[MetGridBdyVars::U ].resize(convert(boxes[n], IntVect(1,0,0)), 1, The_Pinned_Arena());
             p[MetGridBdyVars::V ].resize(convert(boxes[n], IntVect(0,1,0)), 1, The_Pinned_Arena());
@@ -415,6 +431,10 @@ ERF::fill_bdy_data_from_custom_binary ()
             copy_to_plane(yvel, 0, p[MetGridBdyVars::V ]);
             copy_to_plane(prim, 0, p[MetGridBdyVars::T ]);
             copy_to_plane(prim, 1, p[MetGridBdyVars::QV]);
+            if (with_density) {
+                p[RealBdyVars::R].resize(boxes[n], 1, The_Pinned_Arena());
+                copy_to_plane(dens, 0, p[RealBdyVars::R]);
+            }
         }
     }
 
