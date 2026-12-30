@@ -711,6 +711,11 @@ Termonia and Voitus 2008 quote McDonald (personal communication, 2007) that his 
 **CONUS404 test, hourly data, both storms** (wind error in the middle, mean of hours 1 to 12, m/s; December, January): Davies 1.204, 1.660; plain wall 1.270, 1.741; wind-aware NSCBC 1.267, 1.746. Rain match over 12 h: .802, .919; .793, .908; .779, .908. Noise not yet known. The wall abandoned above, wind-aware with a zone at inflow,
 ran all 12 h in January: 1.659, .920, the same as Davies. So it does not fail every time.
 
+**CONUS404 test, December, 3-hourly data** (mean of hours 1 to 12, m/s, middle): Davies 1.487, wind-aware NSCBC 1.520, plain wall 1.548; at the eight hidden hours the files alone 1.74. Rain match .801, .780, .752. All gaps under the 0.05 set beforehand except Davies against the plain wall, .061. The wind-aware wall is not ahead at 6 to 12 h, unlike McDonald (2003). January to come.
+
+**Our Davies zone does not relax density** (2026-12-30, by reading). erf.use_wrf_bdy_density is on by default for WRF boundary files and forced off for init_type CustomBinary, which all our runs use. Wind, theta and moisture are relaxed. H. C. Davies (1983) relaxes every variable. In one dimension (`theory/davies83_u.py`) leaving pressure out turns the zone from an absorber
+of the external wave into a reflector: 0.00 to 0.92 for August's setting, 0.56 to 1.00 for the tuned one. It may be part of why August's setting failed and why the tuned one needs an outlet. No run has tested this. Every "Davies" in this log means the zone without density. A reviewer can fairly ask for the full one.
+
 ## For the paper
 
 **Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.
