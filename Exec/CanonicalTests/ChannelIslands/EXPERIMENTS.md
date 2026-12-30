@@ -540,6 +540,37 @@ measure the driving data more than the model or its walls, and no wall can lift 
 **Prepared, not run.** January known-answer test with driving data every 3 hours (`b3/fill3.py`, `tools/three.sh`): faded, averaged over 33 km, moved. Error at the walls at the hours left out,
 faded against moved: u 1.6 to 2.7 against 0.9 to 2.0 m/s, v 2.1 to 3.0 against 1.0 to 2.0, theta 0.37 to 0.46 against 0.24 to 0.36 K.
 
+## 2026-12-30, midday: August 2 x 2, the hidden storm, and a wind-aware characteristic wall
+
+**August's code, NSCBC wall by 10-cell moisture zone** (buoyancy type 1, mass controller on in all four; 96 cells, 3 h, rain against radar, 10 cells left out):
+
+| | corr / amount / FSS 5 mm 27 km, no zone | with zone |
+|---|---|---|
+| NSCBC wall | 0.54 / 0.92 / 0.72 | 0.57 / 0.83 / 0.74 |
+| plain wall | 0.44 / 0.93 / 0.67 | 0.53 / 0.79 / 0.70 |
+
+NSCBC adds +0.10 without the zone (90% range +0.05 to +0.23) and +0.04 with it (+0.02 to +0.11); the zone adds +0.09 and +0.03; both +0.13. One storm, one run each. ("No zone" is `real_width` 1: August's code refuses 0.)
+
+**`erf.nscbc_modal_wind`** (`ERF_ModalNSCBC.cpp`): gravity-wave NSCBC with the waves of the column in the wind through each wall and its shear, after McDonald (2009). The wall takes wind, theta, pressure and density
+from the driving data plus the part of the first cell's departure that leaves, P = (1 + sign A)/2, one 288 x 288 matrix per wall, renewed every 600 s. The pressure is taken from theta by hydrostatic balance and from its
+column mean, so sound does not reach the wall's response. Checks: matrix as the stand-alone Python to 1e-14; option off, same forecast to 0.00004 m/s; runs at 3 s, where `nscbc_modal` needed 0.75 s (114 s for 3 h of
+48 cells); 3 s against 0.75 s 0.02 m/s at 10 min; with and without the two mass controls 0.01 m/s.
+
+December known-answer test, 48 cells, middle 28 x 28, wind error m/s at 1 h and 3 h, rain correlation at 3 h (repeats differ by 0.01 m/s or less):
+
+| Driving data | wind-aware | plain wall | Davies tuned |
+|---|---|---|---|
+| perfect | 0.80, 0.53, 0.980 | 0.79, 0.47, 0.983 | 0.75, 0.38, 0.987 |
+| hourly, moved | 1.21, 1.14, 0.874 | 1.27, 1.08, 0.898 | 1.56, 1.13, 0.871 |
+| hourly, blended | 1.67, 1.69, 0.793 | 1.79, 1.64, 0.783 | 2.13, 1.58, 0.806 |
+
+So it is ahead for the first hour of hourly data and behind the plain wall at 3 h in all three. The linear slice (error 1.8% against 5.1% for Davies) did not carry over.
+
+**The hidden storm says why.** A storm the driving files do not know of (+2 K at 5 km, 0.9 m/s of wind over the middle cells at 0.5 h), run with minus run without, 128 cells against 48. In the middle its trace falls to
+0.14 m/s at 1.5 h and 0.02 at 3 h in the known answer AND in every scheme, plain wall included: nothing bounces. The match with the known answer is 0.92 to 0.95 at 1 h for every scheme and then goes to nothing
+for all alike, at 0.1 m/s and less. In the outer 10 cells at 1 h the match is 0.96 to 0.97 for the characteristic and wind-aware walls, 0.92 plain wall, 0.86 Davies 90 s, 0.36 Davies 7.5 s.
+Letting weather out better is worth a few hundredths of a m/s here; the driving data's error is 1.1 to 1.7. (Percent errors above 100 late in this test are of a trace that is all but gone; they are not reflections.)
+
 ## For the paper
 
 Strongest material so far:
