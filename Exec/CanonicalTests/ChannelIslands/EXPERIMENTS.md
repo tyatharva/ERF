@@ -393,12 +393,14 @@ started from the same converted file, so its error is that of the conversion. No
 | Davies, 5 cells, 90 s | 1.68 | 0.90 | +0.899 |
 | NSCBC by modes, 3 cells at 600 s | 1.84 | 1.03 | +0.872 |
 | Wall only, wall flux tau 9.4 s | 1.86 | 1.02 | +0.854 |
+| NSCBC, characteristic outflow | 1.92 | 1.14 | +0.848 |
 | Wall only | 2.19 | 27.96 | +0.838 |
 
 The wall alone fails after 6 h: the external wave is trapped between the walls and grows, 80 hPa across the box at 10 h.
 The mass controller (`real_bdy_mass_tau` 60 s, outflow faces only) feeds it: without the controller it is absent at 7 h. The cure
 is `real_bdy_wall_flux_tau` = dx/c = 9.4 s in place of 3600: the wall wind then takes c times the relative excess of column
-mass, the radiation condition of Flather for that wave. The table's other schemes ran with 3600 s and damp the wave in their zones.
+mass, the radiation condition of Flather for that wave. The table's other schemes ran with 3600 s: zones damp the wave and the characteristic outflow lets it out.
+Over 3 h in December (moved data) 9.4 s changes nothing: wind 1.09 against 1.08 m/s, rain +0.897 against +0.898.
 
 **Box size.** The same, Davies 5 cells 90 s, middle 16 x 16 cells, wind error at 3 and 6 h: 32 cells 0.67 and 2.15 m/s; 48 cells
 0.56 and 1.63; 64 cells 0.53 and 1.81. Rain correlation at 6 h: +0.657, +0.814, +0.805. NSCBC by modes with 3 cells, 32 cells: 0.74, 2.23, +0.694.
