@@ -705,7 +705,11 @@ Its runs with 3-hourly data and for the Gulf were cancelled (15:28); January, ho
 
 **Literature review** (2026-12-30): `~/ERF-port-runs/lit/reports/Small box lateral boundary conditions.md`, notes beside it. Published already: schemes tie and driving data dominates (Leps et al. 2019; Ahrens and Leps 2021), relaxation at inflow only. Each published apart: the two time scales of the rule,
 the modal wall in sheared wind (McDonald 2009), the false rain (not our explanation), moving the weather (Tudor and Termonia 2010, one dimension). Not found: the pressure estimate for a relaxation zone, NSCBC-type walls against a tuned zone in 3-D with real weather, filling crossed with wall scheme on the same files.
-To read before any claim: McDonald 2004 (HIRLAM report 62, not to be had), T. Davies 2014, Penven et al. 2006, Termonia and Voitus 2008.
+Read since, 15:45 (theory/NOTES.md 36): T. Davies 2014 compares no wall schemes and calls transparent walls' "extension to multi-level models and real data" problematic; Penven et al. 2006 warns of volume enforcement on 2-way coupled grids only; Leps et al. 2019 asks for this kind of test at finer scales;
+Termonia and Voitus 2008 quote McDonald (personal communication, 2007) that his walls in HIRLAM are "of quality comparable to the Davies scheme": an earlier tie, to be cited. Still not to be had: McDonald 2004 (HIRLAM report 62).
+
+**CONUS404 test, hourly data, both storms** (wind error in the middle, mean of hours 1 to 12, m/s; December, January): Davies 1.204, 1.660; plain wall 1.270, 1.741; wind-aware NSCBC 1.267, 1.746. Rain match over 12 h: .802, .919; .793, .908; .779, .908. Noise not yet known. The wall abandoned above, wind-aware with a zone at inflow,
+ran all 12 h in January: 1.659, .920, the same as Davies. So it does not fail every time.
 
 ## For the paper
 
