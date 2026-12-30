@@ -509,6 +509,20 @@ cells: leaving the outer cells out hides what a scheme does there. 0 to 3 h, Dec
 | WRF d02 | 0.85 / 0.43 / 0.04 | 0.50 / 0.25 / 0.04 | 1.20 / 5.6 | 0.97 / 0.87 / 0.51 | 0.73 |
 | HRRR | 0.90 / 0.45 / 0.07 | 0.62 / 0.25 / 0.06 | 1.38 / 5.5 | 0.98 / 0.80 / 0.63 | 0.82 |
 
+**Moisture-only zone** (`erf.real_bdy_relax_dynamics` = false). 48 cells, 9 min: left at its default the forecast is the same (wind within 0.0002 m/s). Set to false, outer 5
+cells: qv within 0.008 g/kg of the full zone's and 0.041 of the wall alone; wind within 0.02 m/s of the wall alone and 0.12 to 0.16 of the full zone's. Not yet scored.
+
+**Every scheme on the port against radar**, every fix, 96 cells, 0 to 3 h, December, 10+ cells in, one run each.
+
+| Scheme | Correlation | Bias | CSI 5 mm | ETS 5 mm | FSS 5 mm, 27 km |
+|---|---|---|---|---|---|
+| Davies, 10 cells, 7.5 s | +0.53 | 0.85 | 0.33 | 0.18 | 0.72 |
+| Davies, 5 cells, 90 s | +0.52 | 0.89 | 0.31 | 0.15 | 0.70 |
+| Wall only | +0.52 | 0.91 | 0.31 | 0.15 | 0.68 |
+| NSCBC, characteristic outflow | +0.51 | 0.90 | 0.31 | 0.14 | 0.68 |
+| NSCBC, August form, no zone | +0.43 | 0.81 | 0.22 | 0.06 | 0.58 |
+| WRF d02 | +0.60 | 1.09 | 0.43 | 0.25 | 0.87 |
+
 ## For the paper
 
 Strongest material so far:
