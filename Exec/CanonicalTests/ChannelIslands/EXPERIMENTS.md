@@ -322,6 +322,22 @@ Nearest the wall too: in the outer 5 cells the wind error at 3 h is 0.10 to 0.30
 modes and 3 cells, 0.51 to 0.59 with the wall alone. The 10-cell Davies has 7 to 10% too little rain there, the 5-cell
 forms 2 to 5%. The August form is not run further.
 
+**Rain physics.** 96 cells, wall only, dt 3 s, 0 to 3 h, 5776 interior cells, radar mean 3.63 mm. "Before" lacks
+the hydrometeor numbers, WENO3 for moisture and the smaller fixes above, and ran at 0.75 s.
+
+| Run | Bias | Correlation | Area above 10 mm |
+|---|---|---|---|
+| Before | 1.21 | +0.530 | 8.2% |
+| Morrison, all fixes | 0.91 | +0.519 | 0.7% |
+| The same, theta changed by 0.01 K | 0.91 | +0.519 | 0.7% |
+| WSM6 | 1.01 | +0.488 | 2.6% |
+| Morrison, Smagorinsky mixing in the horizontal | 0.90 | +0.521 | 0.6% |
+| WRF d02 | 1.09 | +0.596 | 4.6% |
+| Radar | | | 0.8% |
+
+The fixes bring the amount of heavy rain to the radar's and halve the excess cloud water. Neither the microphysics nor the mixing
+moves the rain's place by more than 0.03 in correlation, so the error left in place is not theirs. One pair gives the noise, below 0.001 here.
+
 ## For the paper
 
 Strongest material so far:
