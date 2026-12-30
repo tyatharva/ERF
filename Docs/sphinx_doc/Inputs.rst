@@ -4061,6 +4061,17 @@ tools that write these files, are listed in :ref:`sec:WaysToStartARun`.
 |                                               | surface files and evaporates at this share (0 to 1) of   |                    |                  |
 |                                               | the potential rate; negative: land is left as it is      |                    |                  |
 +-----------------------------------------------+----------------------------------------------------------+--------------------+------------------+
+| **erf.real_bdy_wall_flux_tau**                | time (s) in which the wind through a lateral wall brings | Real               | -1.0             |
+|                                               | the mass of the column next to it to that of the driving |                    |                  |
+|                                               | files; not positive: off. The cell size over 320 m/s lets|                    |                  |
+|                                               | the external wave leave the domain; far longer times trap|                    |                  |
+|                                               | it, and it can grow over hours                           |                    |                  |
++-----------------------------------------------+----------------------------------------------------------+--------------------+------------------+
+| **erf.real_bdy_mass_tau**                     | time (s) in which one increment on all outflow faces     | Real               | -1.0             |
+|                                               | brings the mass of the domain to that of the driving     |                    |                  |
+|                                               | files; not positive: off. With a wall that traps the     |                    |                  |
+|                                               | external wave it makes that wave grow                    |                    |                  |
++-----------------------------------------------+----------------------------------------------------------+--------------------+------------------+
 | **erf.hurricane_tracker.output**              | write out files tracking the eye of a hurricane; needs   | Boolean            | false            |
 |                                               | the latitude and longitude of each column, so            |                    |                  |
 |                                               | ``init_type`` = WRFInput, Metgrid or CustomBinary;       |                    |                  |
