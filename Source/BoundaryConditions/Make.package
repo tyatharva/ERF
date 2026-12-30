@@ -7,6 +7,7 @@ CEXE_sources += ERF_BoundaryConditionsCons.cpp
 CEXE_sources += ERF_BoundaryConditionsBaseState.cpp
 CEXE_sources += ERF_BoundaryConditionsBndryReg.cpp
 CEXE_sources += ERF_BoundaryConditionsRealbdy.cpp
+CEXE_sources += ERF_RealbdyControls.cpp
 
 CEXE_headers += ERF_SurfaceLayer.H
 CEXE_sources += ERF_SurfaceLayer.cpp

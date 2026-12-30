@@ -272,5 +272,18 @@ ERF::fill_from_realbdy (const Vector<MultiFab*>& mfs,
             } // is_read
         } // comp
     } // var
+
+    if (cons_only) { return; }
+
+    if (solverChoice.real_bdy_corner_w_clamp) { realbdy_clamp_corner_w(*mfs[Vars::zvel]); }
+
+    // Last, so that they act on the wall-normal velocity the boundary conditions leave
+    if (!real_bdy_target_ready) { return; }
+    if (solverChoice.real_bdy_wall_flux_tau > zero) {
+        realbdy_correct_wall_flux(*mfs[Vars::cons], *mfs[Vars::xvel], *mfs[Vars::yvel], ngvect_vels);
+    }
+    if (solverChoice.real_bdy_mass_tau > zero) {
+        realbdy_control_mass(*mfs[Vars::cons], *mfs[Vars::xvel], *mfs[Vars::yvel], ngvect_vels, time);
+    }
 }
 #endif

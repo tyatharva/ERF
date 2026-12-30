@@ -1574,6 +1574,13 @@ struct SolverChoice {
     // Density-specific Davies factor; non-positive means use bdy_nudge_factor.
     amrex::Real bdy_rho_nudge_factor = amrex::Real(-1.0);
 
+    // Controls on the wall values of the real lateral boundary conditions; a time scale that is
+    //    not positive turns its control off (see ERF_RealbdyControls.cpp)
+    amrex::Real real_bdy_wall_flux_tau = amrex::Real(-1.0);
+    amrex::Real real_bdy_mass_tau      = amrex::Real(-1.0);
+    amrex::Real real_bdy_mass_du_max   = amrex::Real(2.0);
+    bool        real_bdy_corner_w_clamp = false;
+
     // Which approach to nudging the moist variables in the boundary region?
     int bdy_moist_nudge_type = 1;
 

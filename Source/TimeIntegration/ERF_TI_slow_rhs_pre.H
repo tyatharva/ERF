@@ -662,6 +662,16 @@
                 //
                 Real l_rdOcp    = solverChoice.rdOcp;
                 Real l_c_p      = solverChoice.c_p;
+
+                // The tendency of the normal momentum at the walls is that of the velocity
+                // fill_from_realbdy imposes there, its wall flux correction included
+                MultiFab wall_dvel;
+                if (solverChoice.real_bdy_wall_flux_tau > zero) {
+                    wall_dvel.define(S_data[IntVars::cons].boxArray(), S_data[IntVars::cons].DistributionMap(), 1, 1);
+                    compute_wall_flux_correction(fine_geom, S_data[IntVars::cons],
+                                                 forecast_state_interp[level][Vars::cons], *detJ_cc[level],
+                                                 solverChoice.real_bdy_wall_flux_tau, wall_dvel);
+                }
                 realbdy_compute_interior_ghost_rhs(old_stage_time, start_time, slow_dt,
                                                    start_bdy_time, final_bdy_time, bdy_time_interval,
                                                    bdy_factor, real_width, fine_geom,
@@ -670,7 +680,8 @@
                                                    bdy_data_ylo, bdy_data_yhi,
                                                    m_r2d, l_c_p, l_rdOcp,
                                                    solverChoice.use_wrf_bdy_density,
-                                                   solverChoice.bdy_rho_nudge_factor);
+                                                   solverChoice.bdy_rho_nudge_factor,
+                                                   wall_dvel.ok() ? &wall_dvel : nullptr);
             }
         }
 #endif

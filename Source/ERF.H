@@ -1541,6 +1541,18 @@ public:
                             int ncomp_cons,
                             amrex::IntVect ngvect_cons,
                             amrex::IntVect ngvect_vels);
+
+    // Optional controls on what fill_from_realbdy leaves at the walls
+    void realbdy_clamp_corner_w (amrex::MultiFab& zvel);
+    void realbdy_correct_wall_flux (const amrex::MultiFab& cons, amrex::MultiFab& xvel, amrex::MultiFab& yvel,
+                                    const amrex::IntVect& ng);
+    void realbdy_control_mass (const amrex::MultiFab& cons, amrex::MultiFab& xvel, amrex::MultiFab& yvel,
+                               const amrex::IntVect& ng, double time);
+    // Whether forecast_state_interp holds the target of the mass controls (from the first step
+    // on), and the mass of the domain over that of the target when it first did [kg]
+    bool   real_bdy_target_ready{false};
+    bool   real_bdy_mass_excess0_set{false};
+    double real_bdy_mass_excess0{0.0};
 #endif
 
 #ifdef ERF_USE_NETCDF

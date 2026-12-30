@@ -1569,6 +1569,19 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
 
     pp.queryAdd("bdy_rho_nudge_factor", bdy_rho_nudge_factor);
 
+    pp.queryAdd("real_bdy_wall_flux_tau" , real_bdy_wall_flux_tau);
+    pp.queryAdd("real_bdy_mass_tau"      , real_bdy_mass_tau);
+    pp.queryAdd("real_bdy_mass_du_max"   , real_bdy_mass_du_max);
+    pp.queryAdd("real_bdy_corner_w_clamp", real_bdy_corner_w_clamp);
+    if (real_bdy_corner_w_clamp && !use_real_bcs) {
+        amrex::Error("erf.real_bdy_corner_w_clamp needs erf.use_real_bcs = true");
+    }
+    if ((real_bdy_wall_flux_tau > zero || real_bdy_mass_tau > zero) &&
+        !(use_real_bcs && init_type == InitType::CustomBinary)) {
+        amrex::Error("erf.real_bdy_wall_flux_tau and erf.real_bdy_mass_tau need erf.use_real_bcs = true "
+                     "with erf.init_type = CustomBinary");
+    }
+
     // Which approach to nudging the moist variables in the boundary region?
     pp.queryAdd("bdy_moist_nudge_type",bdy_moist_nudge_type);
     if (bdy_moist_nudge_type < 0 || bdy_moist_nudge_type > 2) {
