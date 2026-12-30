@@ -1,11 +1,26 @@
 # Channel Islands boundary experiments: state and log
 
-## Where things stand (2026-12-30, 14:00)
+## Where things stand (2026-12-30, 18:20)
 
 **Question.** Does NSCBC really help a small box driven only at its walls, or was Davies badly set up in August?
 
-**Answer so far.** Both, in August's code. On the port, with the faults removed, no NSCBC form beats both a well-set Davies zone and a plain wall by more than the noise at 3 h or later in any test.
-The nearest is hourly moved data: NSCBC by gravity waves 1.08 m/s, plain wall 1.08, Davies 1.13. Against radar the schemes tie. Two ocean storms and one land case without rain; mostly one run each.
+**Answer so far.** Davies was badly set up in August, and NSCBC did help in August's code. On the port, set well and tested against CONUS404 at its own 4 km spacing, **a Davies zone has the lowest wind error in all five tests**; no NSCBC form beats it, and none beats a plain wall with an outlet by .05 m/s.
+With hourly data Davies wins by the rule set beforehand (.06 to .09 m/s in two storms, noise .001). With 3-hourly data it is a tie. How often the data arrives costs 4 to 8 times more than the choice of wall.
+
+### The main test: 64 x 64 x 64 at 4 km against CONUS404, 12 h
+
+Wind error, m/s, middle 44 x 44 cells, mean of hours 1 to 12. Figures: `~/ERF-port-runs/figs/c404_costs.png`, `c404_wind.png`, `c404_rain.png`; scores: `c404/score_*.txt`.
+
+| Wall | December, hourly | January, hourly | Gulf, hourly | December, 3-hourly | January, 3-hourly |
+|---|---|---|---|---|---|
+| Davies, tuned | 1.204 | 1.660 | .742 | 1.487 | 2.283 |
+| Davies, full: density too, no outlet | 1.202 | 1.662 | .746 | 1.482 | 2.280 |
+| Davies, at inflow only | 1.210 | 1.658 | .773 | 1.490 | 2.295 |
+| Plain wall, outlet | 1.270 | 1.741 | .828 | 1.548 | 2.333 |
+| NSCBC, wind-aware | 1.267 | 1.746 | .784 | 1.520 | 2.335 |
+| Davies, tuned, 96 x 96 box | 1.387 | 2.024 | running | | |
+
+Read it with this in mind: CONUS404 is both the driving data and the answer, so a wall that ties the box more tightly to it has an advantage, and the larger box is worse. It says how well a wall carries the data, not how close the forecast is to the weather. Two winter storms and one summer night.
 
 ### The walls, and what each is called
 
@@ -21,7 +36,7 @@ The nearest is hourly moved data: NSCBC by gravity waves 1.08 m/s, plain wall 1.
 | NSCBC, gravity-wave ("C", "modal"; "hybrid" with 3 cells at 600 s) | + `nscbc_modal` | 0.75 s | Retired 2026-12-30: 4 times the cost, no gain. Code kept: the next one shares its switch |
 | NSCBC, wind-aware ("WM") | + `nscbc_modal` and `nscbc_modal_wind` | 3 s | Best in the first hours of hourly data, then fades (3 h in December, 7 h in January) |
 
-### One table of every test they share
+### The earlier tests, 48 and 96 cells
 
 Wind error in m/s against a known answer (lower is better), and correlation with radar (higher is better). Middle of the box.
 
@@ -43,30 +58,38 @@ Repeats differ by 0.01 m/s or less, so the gaps are real for these storms; wheth
 1. August's comparison was not fair: a buoyancy fault (type 2), a Davies zone 12 times too stiff, a mass controller on Davies only, a moisture zone left on inside NSCBC.
 2. In August's code NSCBC still helps with all of that evened out: +0.04 in correlation with the moisture zone, +0.10 without (one storm).
 3. The driving data is the largest error: 1.1 to 1.7 m/s, against 0.1 between the good schemes. Moving the weather between files instead of blending cuts the files' own error at the walls by 39% (December), 7% (January).
-4. Too stiff a zone digs a pressure hole at outflow, dp = rho du W / (3 tau). Checked on four runs; it explains the false rain on August Davies' east wall.
+4. Too stiff a zone digs a pressure hole at outflow, dp = rho du W / (3 tau). Checked on four runs; it explains the false rain on August Davies' east wall. August's zone was about 6 times stronger than the best parabolic zone of Marbaix et al. (2003); the tuned one is a little weaker than it.
 5. A storm made inside the box leaves cleanly past every scheme, plain wall included, in 25 to 45 m/s of wind aloft.
 6. The port trails the nested WRF run and HRRR because its rain is its driving data's: CONUS404's own rain scores 0.50 against radar, ours 0.52, and the two agree at 0.90.
+
+7. Relaxing density as well, as WRF does with its column mass, changes nothing (.005 m/s at most in five tests). Only the inflow half of the zone helps the middle of the box in the two storms; in the Gulf the outflow half adds .03.
+8. A small change at the start is swept out of the box within about 6 h in a storm.
+9. The early lead of characteristic walls in McDonald (2003) does not appear in a box this small: predicted for the Gulf at hours 2 to 5 before its runs, and not seen.
 
 ### Not established
 
 1. Why NSCBC helps in August's code and not on the port. Guess: August's box drifted from its driving data (4 m/s at the east wall) and gave it something to correct.
 2. Why August's NSCBC (0.57 to 0.58) matches this storm's radar better than anything on the port (0.51 to 0.53).
 3. Why the wind-aware wall fades. Suspected: it takes a steady pressure departure for a wave (see 2026-12-30, afternoon).
-4. Weak wind, weather made mostly inside, driving data every 3 or 6 h, other regions, more storms: not tested.
+4. More storms and regions; the noise of the Gulf case; the Gulf with 3-hourly data. With slow weather the plain wall makes nearly all of the rain and Davies a third of it: one night, not explained.
 5. The two ocean known answers used August's Davies on their own outer walls, 120 km from the small box, and moved driving files. That could favour Davies, and does favour moving. The land one used a plain wall, and Davies led there too.
 
 ### Said during the work and withdrawn
 
-NSCBC's August lead was only the buoyancy fault (three quarters of it was); the mass controller made the east-wall hole (it did not); moving makes January's east wall worse (3 hours; not over 12);
+That the wall matters more, in m/s, where air stays longer (the gap from Davies to the plain wall is .07, .08, .09 in the three hourly cases); NSCBC's August lead was only the buoyancy fault (three quarters of it was); the mass controller made the east-wall hole (it did not); moving makes January's east wall worse (3 hours; not over 12);
 the hidden storm bounces off plain walls (a percentage of almost nothing).
 
 ### Settings to use, pending a decision
 
 Davies 5 cells at 90 s, `real_bdy_wall_flux_tau` = dx/c, driving files moved between the hours, step 3 s, `buoyancy_type` 1, WENO3 for moisture, `real_bdy_hydrometeors` true, `use_pert_pres_gradient` false over sea.
 
+### Known faults, not fixed
+
+The outlet steers toward the files' unbalanced air mass and holds the box about 0.5 hPa too high. The wind-aware wall with a zone at inflow can fail where two outflow walls meet.
+
 ### Proposed, not started
 
-Driving the port with the nested WRF run's own output (on disk) or with HRRR: does better data close the gap? 1 km over the islands. A month of storms (45 GB), on hold.
+Two repeats of the Gulf case, for its noise. Driving the port with the nested WRF run's own output (on disk) or with HRRR: does better data close the gap? 1 km over the islands. A month of storms (45 GB), on hold.
 
 Runs, programs and scripts are outside git in `~/ERF-port-runs`: see its `README.md`, `RUNS.md`, `SCRIPTS.md`, and `theory/NOTES.md` for the theory and the literature.
 
@@ -770,20 +793,21 @@ Mean of hours 1 to 12, with the 12-h rain amount against CONUS404's 1.41 mm: tun
 
 ## For the paper
 
-**Draft, HIRLAM report 62** (for related work, at the claim it touches; use only if a library copy does not arrive): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. We located printed copies of this technical report but could not obtain one. Its author later noted that those tests used the full primitive equations with a
+**Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
 constant advecting velocity, and showed in a linear model that neglecting vertical shear in this way makes the boundaries lose their transparency (McDonald 2009). The HIRLAM formulation has been described as 'of quality comparable to the Davies scheme' (Termonia and Voitus 2008, citing a personal communication from McDonald), without published scores. We therefore cannot
 exclude that the report contains an earlier comparison with Davies relaxation." Sources: theory/NOTES.md 41, 42.
 
 **Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.
 
-What can be claimed, as of 2026-12-30:
+What can be claimed, as of 2026-12-30, 18:20, after the literature review (`lit/reports/`, "not found" is not "new"):
 
-1. **A fair test of wall schemes for very small boxes driven only at their walls**, with known answers, two storms, land, 3 to 11 h, noise measured. Result: a well-set zone, a plain wall with an outlet for the external
-   wave, and NSCBC by modes lie within 0.1 to 0.15 m/s; how the driving data is filled in time matters more.
-2. **Why a relaxation band cannot be repaired locally** (section 1), and the stiffness rule dp = rho du W / (3 tau).
-3. **Moving the weather between driving files in three dimensions.** The idea is Tudor and Termonia's (2010); credit it.
-4. **A characteristic side wall in a 3-D nonhydrostatic moist model with real data**, to our knowledge not published; it runs, but does not win. McDonald (2009) has the principle.
+1. **A fair test of side walls in very small boxes with real weather**: Davies in three forms, a plain wall with an outlet, a characteristic wall by modes; two data intervals, noise measured. That good schemes nearly tie and driving data dominates is known (Leps et al. 2019; Ahrens and Leps 2021), in idealized or larger domains; Leps et al. ask for tests at finer scales.
+2. **What matters, in one unit**: data interval .28 to .62 m/s, choice of wall .04 to .09, form of Davies under .035.
+3. **How too strong a zone fails**: dp = rho du W / (3 tau) at outflow, and the false rain it makes. The rain is known, this cause was not found. The factor W / (3 tau) is in Davies (1976). Do not write "cannot be repaired locally": Lanzilao and Meyers (2022) repair it in LES.
+4. **Relaxation at inflow only against everywhere, all else equal**: the controlled test was not found; the idea is old.
+5. **A characteristic wall from the vertical modes in the actual wind, in a 3-D nonhydrostatic moist model with real data**: the combination was not found. Credit Davies (1983) and Pearson (1974) for modes at the wall, McDonald (2009) for sheared wind. It runs and does not win.
+6. **Moving the weather between driving files in three dimensions**, after Tudor and Termonia (2010).
 
 Not to be claimed: that NSCBC beats Davies, or is what makes a small box without nesting work. Davies does that as well.
 
-Still missing: more storms and regions, weak wind, sparse driving data, rain over land in the small box, any run with real EDMF.
+Still missing: more storms and regions, a moisture budget of the outflow zone for claim 3, filling crossed with wall on this test's columns, rain over land in the small box, any run with real EDMF.
