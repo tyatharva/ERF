@@ -1573,8 +1573,14 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     pp.queryAdd("real_bdy_mass_tau"      , real_bdy_mass_tau);
     pp.queryAdd("real_bdy_mass_du_max"   , real_bdy_mass_du_max);
     pp.queryAdd("real_bdy_corner_w_clamp", real_bdy_corner_w_clamp);
-    if (real_bdy_corner_w_clamp && !use_real_bcs) {
-        amrex::Error("erf.real_bdy_corner_w_clamp needs erf.use_real_bcs = true");
+    pp.queryAdd("nscbc", nscbc);
+    pp.queryAdd("nscbc_characteristic_outflow", nscbc_characteristic_outflow);
+    pp.queryAdd("nscbc_inflow_density", nscbc_inflow_density);
+    pp.queryAdd("nscbc_sigma"     , nscbc_sigma);
+    pp.queryAdd("nscbc_eps"       , nscbc_eps);
+    pp.queryAdd("nscbc_inflow_tke", nscbc_inflow_tke);
+    if ((nscbc || real_bdy_corner_w_clamp) && !use_real_bcs) {
+        amrex::Error("erf.nscbc and erf.real_bdy_corner_w_clamp need erf.use_real_bcs = true");
     }
     if ((real_bdy_wall_flux_tau > zero || real_bdy_mass_tau > zero) &&
         !(use_real_bcs && init_type == InitType::CustomBinary)) {

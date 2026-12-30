@@ -277,6 +277,8 @@ ERF::fill_from_realbdy (const Vector<MultiFab*>& mfs,
 
     if (solverChoice.real_bdy_corner_w_clamp) { realbdy_clamp_corner_w(*mfs[Vars::zvel]); }
 
+    if (solverChoice.nscbc) { apply_nscbc(mfs, icomp_cons, ncomp_cons, ngvect_cons, ngvect_vels); }
+
     // Last, so that they act on the wall-normal velocity the boundary conditions leave
     if (!real_bdy_target_ready) { return; }
     if (solverChoice.real_bdy_wall_flux_tau > zero) {

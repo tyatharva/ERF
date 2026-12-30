@@ -1553,6 +1553,11 @@ public:
     bool   real_bdy_target_ready{false};
     bool   real_bdy_mass_excess0_set{false};
     double real_bdy_mass_excess0{0.0};
+
+    // Characteristic lateral boundary conditions, in place of the specified ones
+    void apply_nscbc (const amrex::Vector<amrex::MultiFab*>& mfs, int icomp_cons, int ncomp_cons,
+                      const amrex::IntVect& ngvect_cons, const amrex::IntVect& ngvect_vels);
+    amrex::MultiFab nscbc_regime;
 #endif
 
 #ifdef ERF_USE_NETCDF
