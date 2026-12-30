@@ -571,6 +571,10 @@ So it is ahead for the first hour of hourly data and behind the plain wall at 3 
 for all alike, at 0.1 m/s and less. In the outer 10 cells at 1 h the match is 0.96 to 0.97 for the characteristic and wind-aware walls, 0.92 plain wall, 0.86 Davies 90 s, 0.36 Davies 7.5 s.
 Letting weather out better is worth a few hundredths of a m/s here; the driving data's error is 1.1 to 1.7. (Percent errors above 100 late in this test are of a trace that is all but gone; they are not reflections.)
 
+**96 cells against radar, every fix, 3 h, 10 cells left out** (corr / amount / CSI 5 mm / ETS 5 mm / FSS 5 mm 27 km): Davies tuned 0.52 / 0.89 / 0.31 / 0.15 / 0.70; plain wall at 9.4 s 0.52 / 0.91 / 0.31 / 0.15 / 0.69;
+NSCBC by modes with 3 cells (cut 20) 0.53 / 0.91 / 0.32 / 0.16 / 0.70; WRF 0.60 / 1.09 / 0.43 / 0.25 / 0.87; HRRR 0.68 / 1.18 / 0.45 / 0.25 / 0.80. NSCBC less Davies +0.012 in correlation (90% range -0.01 to +0.04), less plain
+wall +0.009 (+0.00 to +0.02). The three maps are alike by eye. The wind-aware wall was not run at 96 cells.
+
 ## For the paper
 
 Strongest material so far:
