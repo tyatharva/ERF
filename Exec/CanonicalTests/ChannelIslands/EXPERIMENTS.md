@@ -742,6 +742,11 @@ Relaxing at inflow only gives the same middle as relaxing everywhere (.006 apart
 **Sources read** (theory/NOTES.md 38 to 40). H. C. Davies 1976 relaxes surface pressure (appendix), so a zone without density or pressure is not his. His damping exponent is W/(3 tau c); our pressure estimate is rho c du times that; no steady balance in his papers of 1976 and 1983. Marbaix et al. 2003, strength K dx/c with c = 350 m/s, parabolic ramp on 5 points: best about 0.2, noise
 at 0.5 or more. August's zone 1.1, the tuned one 0.13 at 4 km (0.2 would be 57 s).
 
+**Full Davies: density relaxed too** (2026-12-30, `erf_FD`, `tools/check_fd.sh`). WRF relaxes the weight of the dry column, COSMO pressure, H. C. Davies (1976) surface pressure; our zone left density out. erf.use_wrf_bdy_density can now be set with init_type CustomBinary, off by default there; the density of each file is put in hydrostatic balance first, as the start is.
+Off: the same as before to 0.0001 m/s after 100 steps (Davies and the wind-aware wall). On, 1 h: stable. Pull tested at 20 min (`theory/fdpull.py`), rms density less its target in the outermost cell, 1e-5 kg/m3: 28 without, 25 at 90 s, 2 at 3 s. So it acts, and at 90 s it is weak: the box holds its mass well for the first hour without it (+1.4 kg/m2, +1.2 with it).
+Wind error at 1 h, middle: 1.072, as without density or outlet; at 240 s 1.065; tuned Davies with its outlet 1.077.
+Setting for the test, fixed before any run of it: 5 cells, 90 s, density relaxed, no outlet (none in WRF's wall code). Not WRF's in full: its ramp is linear, usually weaker, with a smoothing term.
+
 ## For the paper
 
 **Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.

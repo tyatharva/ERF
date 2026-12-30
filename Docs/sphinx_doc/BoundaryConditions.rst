@@ -385,7 +385,9 @@ velocity on a domain boundary are set to the observational data and the RHS for 
 is assigned the BDY tendency. The user may specify (in the inputs file) the total
 width of the interior boundary region with ``erf.real_width = <Int>`` (yellow + blue).
 The real BCs are only imposed for :math:`\psi = \left\{ \theta; \; q_v; \; u; \; v \right\}`
-by default, and for :math:`\rho` as well with ``WRFInput`` boundaries (below).
+by default, and for :math:`\rho` as well with ``WRFInput`` boundaries (below), or with
+``CustomBinary`` ones where ``erf.use_wrf_bdy_density = true``; the density of each file is then
+put in hydrostatic balance first, as that of the initial state is.
 In the lateral ghost cells, the density when it is not read, the passive
 scalars and the turbulent kinetic energy are extrapolated from the interior with
 zero gradient, and the moisture components other than :math:`q_v`

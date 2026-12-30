@@ -1561,9 +1561,12 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
         compressibility_type[0] != CompressibilityType::FullyCompressible) {
         use_wrf_bdy_density = false;
     }
+    // Custom binary files hold a density too; it is used only where an input asks for it.
+    if (init_type == InitType::CustomBinary) { use_wrf_bdy_density = false; }
     pp.queryAdd("use_wrf_bdy_density", use_wrf_bdy_density);
 
-    if (!use_real_bcs || init_type != InitType::WRFInput) {
+    if (!use_real_bcs ||
+        (init_type != InitType::WRFInput && init_type != InitType::CustomBinary)) {
         use_wrf_bdy_density = false;
     }
 

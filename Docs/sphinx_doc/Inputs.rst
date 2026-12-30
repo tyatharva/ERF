@@ -3716,8 +3716,9 @@ Lateral Boundary Nudging
 +-------------------------------+----------------------------------------------------------+--------------------+----------------------------+
 | **erf.use_wrf_bdy_density**   | use the dry-air density reconstructed from the           | Boolean            | true if level 0 is         |
 |                               | ``wrfbdy`` data.  Ignored (set to false) unless real     |                    | FullyCompressible, false   |
-|                               | boundary conditions are used with ``init_type`` =        |                    | otherwise                  |
-|                               | ``WRFInput``.  Not supported when level 0 is Anelastic   |                    |                            |
+|                               | boundary conditions are used with ``init_type`` =        |                    | otherwise; false with      |
+|                               | ``WRFInput``, or ``CustomBinary``, whose files hold a    |                    | ``CustomBinary``           |
+|                               | density.  Not supported when level 0 is Anelastic        |                    |                            |
 |                               | or PseudoIncompressible: setting it to true there stops  |                    |                            |
 |                               | the run                                                  |                    |                            |
 +-------------------------------+----------------------------------------------------------+--------------------+----------------------------+
