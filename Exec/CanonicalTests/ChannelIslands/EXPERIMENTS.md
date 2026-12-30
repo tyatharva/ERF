@@ -91,7 +91,7 @@ The outlet steers toward the files' unbalanced air mass and holds the box about 
 
 Two repeats of the Gulf case, for its noise. Driving the port with the nested WRF run's own output (on disk) or with HRRR: does better data close the gap? 1 km over the islands. A month of storms (45 GB), on hold.
 
-Runs, programs and scripts are outside git in `~/ERF-port-runs`: see its `README.md`, `RUNS.md`, `SCRIPTS.md`, and `theory/NOTES.md` for the theory and the literature.
+Runs, programs and scripts are in `~/ERF-port-runs` (its own local git history for all but output, data and programs): see its `README.md`, `RUNS.md`, `SCRIPTS.md`, and `theory/NOTES.md` for the theory and the literature.
 
 ## About this log
 
@@ -797,6 +797,20 @@ Expected: moved beats blended clearly in December and by little in January (at t
 (mismatch left 0.37 to 0.69); the order of the walls does not change. Rules: moved better by 0.05 m/s or more in both storms for both walls = a finding; in one storm = depends on the storm; the gap from Davies to
 the plain wall changing by 0.05 or more with the filling = the two must be chosen together; Gulf repeats 0.04 or more apart = its order of walls is noise.
 
+**Who supplies the water of the false rain** (2026-12-30, 18:28; `theory/vapour.py`, `vapour.txt`; saved output, no new runs). August's Davies, outermost east column, rows 5 to 40, mm an hour. Zone = rho F (qv of the driving file - qv) summed over
+height, F the zone's own rate; wind = - rho (u, v, w) . grad qv, upstream, from the hourly snapshot; rain and change of vapour from the hours on both sides of it (hour 3: the one before). At the start the model's qv equals the file's as read here, to 0.0000 g/kg.
+
+| Hour | Rain | Put in by the zone | Carried sideways | Carried down by sinking air | Change in the column | Left over |
+|---|---|---|---|---|---|---|
+| 1 | 41.1 | +64.8 | +2.3 | -37.4 | -1.0 | +10.4 |
+| 2 | 33.5 | +87.7 | +10.2 | -60.1 | +2.1 | -2.1 |
+| 3 | 30.9 | +118.6 | +5.6 | -68.9 | +4.3 | -20.1 |
+
+The zone is the main source: the wind as a whole takes water away, since air sinks there and brings dry air down. On the port (10 cells at 7.5 s; 5 cells at 90 s) no rain falls in that column and the zone's part is within -2.3 to +0.3.
+**The rule set beforehand (zone within 25% of the rain, and more than the wind brings) fails in its first half**: 1.6 to 3.8 times the rain, because the rule forgot the drying by the sinking air, which the zone refills too. Its second half holds.
+The budget closes to 10 and 2 mm at hours 1 and 2, not at hour 3 (20). So by that rule the paper says "consistent with": the hole cools and dries the column, the zone puts the vapour back, and part of it rains out. Not by itself enough: in August's
+2 x 2 the moisture zone without the wind zone makes no such rain, so it takes the hole as well. A run with the wind zone and no moisture zone would show it directly; August's code has no switch for that.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
@@ -809,11 +823,32 @@ What can be claimed, as of 2026-12-30, 18:20, after the literature review (`lit/
 
 1. **A fair test of side walls in very small boxes with real weather**: Davies in three forms, a plain wall with an outlet, a characteristic wall by modes; two data intervals, noise measured. That good schemes nearly tie and driving data dominates is known (Leps et al. 2019; Ahrens and Leps 2021), in idealized or larger domains; Leps et al. ask for tests at finer scales.
 2. **What matters, in one unit**: data interval .28 to .62 m/s, choice of wall .04 to .09, form of Davies under .035.
-3. **How too strong a zone fails**: dp = rho du W / (3 tau) at outflow, and the false rain it makes. The rain is known, this cause was not found. The factor W / (3 tau) is in Davies (1976). Do not write "cannot be repaired locally": Lanzilao and Meyers (2022) repair it in LES.
+3. **How too strong a zone fails**: dp = rho du W / (3 tau) at outflow, and the false rain it makes. The rain is known, this cause was not found. The water budget of the column is consistent with it (zone +65, sinking air -37, rain 41 mm in the first hour); write "consistent with", not "caused by". The factor W / (3 tau) is in Davies (1976). Do not write "cannot be repaired locally": Lanzilao and Meyers (2022) repair it in LES.
 4. **Relaxation at inflow only against everywhere, all else equal**: the controlled test was not found; the idea is old.
 5. **A characteristic wall from the vertical modes in the actual wind, in a 3-D nonhydrostatic moist model with real data**: the combination was not found. Credit Davies (1983) and Pearson (1974) for modes at the wall, McDonald (2009) for sheared wind. It runs and does not win.
 6. **Moving the weather between driving files in three dimensions**, after Tudor and Termonia (2010).
 
 Not to be claimed: that NSCBC beats Davies, or is what makes a small box without nesting work. Davies does that as well.
 
-Still missing: more storms and regions, a moisture budget of the outflow zone for claim 3, filling crossed with wall on this test's columns, rain over land in the small box, any run with real EDMF.
+Still missing: more storms and regions, an answer independent of the driving data, filling crossed with wall on this test's columns (running), rain over land in the small box, any run with real EDMF.
+
+**Methods of the main test, for the paper** (from `c404/build.py`, `decks.py`, `score.py` and the input files).
+
+- Data: CONUS404 (WRF, 4 km), 00 to 12 UTC on 2020-12-28, 2021-01-28 (ocean off Santa Barbara, centre row 438, column 118) and 2021-07-01 (Gulf, row 181, column 880; day picked by a rule, `c404/scan.py`, `pick.py`). The model's columns are CONUS404's own, so nothing is interpolated sideways and no wind is turned.
+- Grid: 64 x 64 cells of 4037 m (Gulf 3960 m: 4 km over the map factor there), 64 levels, first layer 25 m, each 1.0625 times the last, top 18,969 m; flat sea. Step 3 s, implicit acoustic substeps, 12 h.
+- Driving data: every hour, or hours 0 3 6 9 12 only, filled to a file every 5 min by moving the weather with one velocity per interval (`tools/move_frames.py`), linear in time between those. Hydrometeors enter with the air. The density in the files is that of dry air.
+- Physics, the same in all runs: Morrison microphysics, RRTMGP radiation every 300 s, MYNN 2.5 boundary layer, Moeng surface fluxes, Coriolis; no cumulus scheme, no land model. WENOZ5 for wind and theta, WENO3 for moisture. Mass controller off.
+- Walls: tuned Davies 5 cells, 90 s at the wall, weight (distance / width) squared, on wind, theta and vapour; outlet with time dx / c = 12.6 s (Gulf 12.4). Full Davies: density too, no outlet. Plain wall: driving data at the wall, same outlet. Wind-aware NSCBC: no zone, no outlet.
+- Score: root mean square of the vector wind error below 10 km, weighted by layer depth, 10 or more cells from the walls, against CONUS404 each hour, mean of hours 1 to 12. Rain against CONUS404's own 12-h total: correlation, amount, CSI, ETS, FSS.
+- Programs: `erf_CB` (sha256 795ec11a73f35e32), `erf_FD` for full Davies (ef48e662e55ed858), single precision, one 16 GB GPU, about 6 min a run.
+
+**Where each number comes from** (all in `~/ERF-port-runs`; runs listed in `RUNS.md`).
+
+| Claim | Runs | Script | Result file |
+|---|---|---|---|
+| 1, 2, 4, 5: the main table, data interval, inflow only, NSCBC | `run_c4_{d,j,g}_*` | `c404/score.py` | `c404/score_{d,j}_all_h{1,3}.txt`, `score_g_h1.txt`; `figs/c404_*.png` |
+| 2: noise | `run_c4_d_{davies,wind}_h1_s1` | `c404/score.py`, `theory/repeat.py` | `c404/score_d_controls.txt` |
+| 3: the pressure hole | `aug/run_davies`, `run_davies_nomass`, `run_96_davies_{aug,fl}` | `theory/east.py` to `east5.py`, `stiff.py`, `stiff2.py`, `zone_strength.py` | this log, "The rain at the east wall" |
+| 3: the water budget | the same | `theory/vapour.py` | `theory/vapour.txt` |
+| 6: moving the weather | `run_b3h_*`, `run_b3m_*`, `run_s2mv_*`; `run_c4_*_f1`, `_f3` | `b3/score.py`, `tools/move_frames.py`, `c404/blend.py` | this log |
+| Related work | | | `lit/reports/Small box lateral boundary conditions.md`, `theory/NOTES.md` 1 to 42 |
