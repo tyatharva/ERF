@@ -1573,6 +1573,7 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     pp.queryAdd("real_bdy_mass_tau"      , real_bdy_mass_tau);
     pp.queryAdd("real_bdy_mass_du_max"   , real_bdy_mass_du_max);
     pp.queryAdd("real_bdy_corner_w_clamp", real_bdy_corner_w_clamp);
+    pp.queryAdd("real_bdy_relax_dynamics", real_bdy_relax_dynamics);
     pp.queryAdd("real_bdy_hydrometeors"  , real_bdy_hydrometeors);
     pp.queryAdd("custom_binary.hydrometeor_numbers", custom_binary_hydrometeor_numbers);
     pp.queryAdd("custom_binary.height_base", custom_binary_height_base);
