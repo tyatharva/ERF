@@ -262,7 +262,11 @@ ComputeDiffusivityMYNN25 (const MultiFab& xvel,
             // Equilibrium (Level-2) q calculation follows NN09, Appendix A
             Real Rf  = level2.calc_Rf(GM, GH);
             Real SM2 = level2.calc_SM(Rf);
-            Real qe2 = mynn.B1 * Lm*Lm * SM2 * (one-Rf) * shearProd;
+            // calc_Rf puts the floor level2.eps under GM. Use the same floor here: without it qe goes
+            // to zero with the shear, the limiter below lets go, and in unstable air SM runs into its
+            // pole (up to 1e6 in single precision, for one step).
+            const Real shear_qe = amrex::max(shearProd, level2.eps/L2_over_q2);
+            Real qe2 = mynn.B1 * Lm*Lm * SM2 * (one-Rf) * shear_qe;
             Real qe  = (qe2 < zero) ? zero : amrex::max(std::sqrt(qe2),eps);
 
             // Level 2 limiting introduced by Helfand and Labraga 1988 (NN09, Eqn. 42)
