@@ -831,6 +831,19 @@ with almost no shear the limiter then lets go and SM, normally at most 0.98, run
 - How often: about 1% of the runaways over 10 pass 1000 in the formula alone, so about 0.3 per Gulf run; seen: 3 one-step spikes in 9 Gulf runs (this one, full Davies at step 13885, wind-aware NSCBC at 2802), none in the winter runs, where almost shearless unstable air is 35 to 100 times rarer (`theory/shearless.py`).
 - Ordinary weather is unchanged: after 1 h of December the fixed program differs from the old by 0.0008 m/s, as the old does from itself (`theory/same1h.py`). So earlier results stand. A run does not repeat bit for bit on the GPU, and the spike did not come back when the old program was run again: the crash itself was not reproduced, its cause was.
 
+**Moved against blended driving data, December and January** (2026-12-30, 19:41; `c404/score_{d,j}_fill_h{1,3}.txt`). The same CONUS404 hours, filled to every 5 min by moving the weather or by a straight line in time. Wind error in the middle, mean of hours 1 to 12, m/s; rain match over 12 h.
+
+| Case | Davies, blended | Davies, moved | Plain, blended | Plain, moved | Plain minus Davies: blended, moved |
+|---|---|---|---|---|---|
+| December, hourly | 1.371 (.710) | 1.204 (.802) | 1.444 (.780) | 1.270 (.793) | .073, .066 |
+| January, hourly | 1.839 (.873) | 1.660 (.919) | 1.935 (.881) | 1.741 (.908) | .096, .081 |
+| December, 3-hourly | 1.936 (.670) | 1.487 (.801) | 1.991 (.596) | 1.548 (.752) | .055, .061 |
+| January, 3-hourly | 2.514 (.513) | 2.283 (.763) | 2.683 (.636) | 2.333 (.819) | .169, .050 |
+
+Moving wins in all eight pairs: .17 to .19 m/s hourly, .23 to .45 3-hourly, 2 to 7 times the choice of wall; rain matches better in all eight too. By the rule set beforehand it is a finding. Going from hourly to 3-hourly costs .57 and .68 blended, .28 and .62 moved (Davies).
+In December moving 3-hourly data recovers 79% of what hourly blended data would give; in January 34%. The order of the walls never changes. Their gap changes by .05 or more in one of four (January, 3-hourly: .169 blended, .050 moved), so with sparse blended data the zone is worth more there.
+Of the predictions, December and the order held; "little in January" and "may not help there with 3-hourly data" were wrong.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
@@ -850,7 +863,7 @@ What can be claimed, as of 2026-12-30, 18:20, after the literature review (`lit/
 3. **How too strong a zone fails**: dp = rho du W / (3 tau) at outflow, and the false rain it makes. The rain is known, this cause was not found. The water budget of the column is consistent with it (zone +65, sinking air -37, rain 41 mm in the first hour); write "consistent with", not "caused by". The factor W / (3 tau) is in Davies (1976). Do not write "cannot be repaired locally": Lanzilao and Meyers (2022) repair it in LES.
 4. **Relaxation at inflow only against everywhere, all else equal**: the controlled test was not found; the idea is old.
 5. **A characteristic wall from the vertical modes in the actual wind, in a 3-D nonhydrostatic moist model with real data**: the combination was not found. Credit Davies (1983) and Pearson (1974) for modes at the wall, McDonald (2009) for sheared wind. It runs and does not win.
-6. **Moving the weather between driving files in three dimensions**, after Tudor and Termonia (2010).
+6. **Moving the weather between driving files in three dimensions**, after Tudor and Termonia (2010). Better in all eight pairs on this test (two storms, two walls, two intervals), by .17 to .45 m/s, 2 to 7 times the choice of wall, with no extra data; nothing to gain in the driving files of the Gulf night (`c404/fileerr.txt`).
 
 Not to be claimed: that NSCBC beats Davies, or is what makes a small domain without nesting work. Davies does that as well.
 
