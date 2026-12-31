@@ -1,6 +1,8 @@
 # Channel Islands boundary experiments: state and log
 
-## Where things stand (2026-12-30, 19:59)
+## Where things stand (2026-12-30, 21:17)
+
+**Tonight:** `~/ERF-port-runs/paper/morning_plan.md` lists what is running, the predictions to check and the report due in the morning. **The paper:** `paper/premise.md` (question, design, style), `paper/question.md` (prior work), `paper/finish_line.md` (when to stop).
 
 **Question.** Does NSCBC really help a small box driven only at its walls, or was Davies badly set up in August?
 
@@ -63,15 +65,19 @@ Repeats differ by 0.01 m/s or less, so the gaps are real for these storms; wheth
 6. The port trails the nested WRF run and HRRR because its rain is its driving data's: CONUS404's own rain scores 0.50 against radar, ours 0.52, and the two agree at 0.90.
 
 7. Relaxing density as well, as WRF does with its column mass, changes nothing (.005 m/s at most in five tests). Only the inflow half of the zone helps the middle of the box in the two storms; in the Gulf the outflow half adds .03.
-8. A small change at the start is swept out of the box within about 6 h in a storm.
+8. A small change at the start is swept out of the domain within about 6 h in a storm.
 9. The early lead of characteristic walls in McDonald (2003) does not appear in a box this small: predicted for the Gulf at hours 2 to 5 before its runs, and not seen.
+10. Moving the weather between driving files beats blending it in all eight storm pairs, by .17 to .45 m/s, more than the choice of wall; in the Gulf the two tie (four pairs within .05).
+11. The time the weather takes to cross the domain (2.1, 2.4, 15 h) does not decide what sparse data costs (38, 24, 30%).
+12. The Gulf's repeats differ by .001 to .002 m/s.
+13. One-step spikes and two crashes in Gulf runs came from MYNN 2.5 in single precision, not from a wall; fixed in d709d0ada.
 
 ### Not established
 
 1. Why NSCBC helps in August's code and not on the port. Guess: August's box drifted from its driving data (4 m/s at the east wall) and gave it something to correct.
 2. Why August's NSCBC (0.57 to 0.58) matches this storm's radar better than anything on the port (0.51 to 0.53).
 3. Why the wind-aware wall fades. Suspected: it takes a steady pressure departure for a wave (see 2026-12-30, afternoon).
-4. More storms and regions; the noise of the Gulf case; the Gulf with 3-hourly data. With slow weather the plain wall makes nearly all of the rain and Davies a third of it: one night, not explained.
+4. Whether the findings hold in other weather: seven evaluation cases are running. With slow weather the plain wall makes nearly all of the rain and Davies a third of it: one night, not explained.
 5. The two ocean known answers used August's Davies on their own outer walls, 120 km from the small box, and moved driving files. That could favour Davies, and does favour moving. The land one used a plain wall, and Davies led there too.
 
 ### Said during the work and withdrawn
@@ -89,7 +95,7 @@ The outlet steers toward the files' unbalanced air mass and holds the box about 
 
 ### Proposed, not started
 
-Two repeats of the Gulf case, for its noise. Driving the port with the nested WRF run's own output (on disk) or with HRRR: does better data close the gap? 1 km over the islands. A month of storms (45 GB), on hold.
+Out of this paper by the finish line: driving with the nested WRF run or HRRR, 1 km over the islands, land, a month of storms, more forms of NSCBC.
 
 Runs, programs and scripts are in `~/ERF-port-runs` (its own local git history for all but output, data and programs): see its `README.md`, `RUNS.md`, `SCRIPTS.md`, and `theory/NOTES.md` for the theory and the literature.
 
@@ -880,6 +886,10 @@ and then the main runs once more (`tools/stage8.sh`, folders `run_m_*`), so that
 
 **Picking the evaluation cases: a technical fault, no change of the rule** (21:03). Sixteen requests at once were refused by the server, and the picker passed dates over as unreadable. Stopped before any date was taken; now three requests at a time with longer waits, same seed, same dates in the same order. Dates and their rain: `c404/pick7_*.out`.
 Scoring for all cases and the tests: `c404/final.py`; it gives the earlier scores again.
+
+**Two changes on the way, before their runs** (2026-12-30, 21:16). (1) Picking the evaluation cases: ERA5's rain is looked at first and dates with under 0.3 mm in the 12 h are passed over as dry (the author's idea; the server allows two connections and is slow). Order of the dates and the 1 mm of CONUS404 unchanged; one case had been
+taken by then (Oregon, 2004-01-02). (2) Added at the end of the night: Davies with a zone 6 times too strong (10 cells, 7.5 s) on the three main cases, hourly, fixed program (`tools/extra.sh`), since the claim on zone strength rests on August's program alone. Expected: a fall of pressure toward the outflow walls, smaller than
+dp = rho du W / (3 tau), which is an upper bound here, since the zone lets the density follow; if none shows, the claim is dropped from the paper.
 
 ## For the paper
 
