@@ -73,6 +73,7 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `pick7.sh`: c404/pick7.py for the seven cases, one after the other (the server refuses more than a few requests at once).
 - `publish.sh`: <ERF checkout>: copies the scripts, input files, scores and small figures tracked here to <checkout>/boundary_study. Leaves out the draft, the reading notes and the planning notes.
 - `py.sh`: <script> [args...] -- run a Python script in the image; ~/ERF is read-only there.
+- `quotes.py`: <text file> <quote>...: is each quote really in the paper? Ignores line breaks, hyphenation, ligatures and quote marks.
 - `r48.sh`: real | try | b3: the schemes on 48 x 48 cells. real: the real case from 00:00, 3 h 10. try: 40 steps of the truth. b3: the truth (128 x 128, 4 h 50),
 - `r96b.sh`: 96 cells against radar with every fix, dt 3 s: the August forms of Davies and NSCBC, and NSCBC with characteristic outflow (settings as in inputs_b3_*).
 - `rain_runs.sh`: what makes our rain differ from the UCSB WRF run? 96 cells, wall only, against Morrison with drop numbers and WENO3 (morr): WSM6 as in that run; its
@@ -199,6 +200,7 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `centre_error.py`: Departure of the model from the driving data in the centre of the domain (30 or more cells from a wall), by hour and height: rms, its horizontal mean, the size of the change to be forecast (driving data at that hour agai
 - `centre_error_ab.py`: Departure of the model from the driving data in the centre of the domain (30 or more cells from a wall), by hour and height: rms, its horizontal mean, the size of the change to be forecast (driving data at that hour agai
 - `compare1h.py`: At one time: rms departures from the driving data 10+ cells from the walls, by height, and wall-mean w in the first cell. compare1h.py <plt> <hour> LABEL=RUN...
+- `complexwaves.py`: are any wave speeds at the walls complex (McDonald 2009: strong shear), and more so at the wall that failed? Same matrix, walls and hours as slowwaves.py. Per wall: hours 0-3 mean and largest over 13 hours of the number 
 - `corner.py`: RUN...: largest |w| at 1 h, in the four corners (5 x 5 cells) and anywhere, and pressure in the NE corner: the crash of method 4.
 - `crossing.py`: how long air stays in the 64 x 64 box: box width over the mean wind, by layer, from CONUS404's hourly files, hours 0-12.
 - `davies83.py`: reflection from a relaxation zone, H. C. Davies 1983 (MWR 111, 1002) eqs 29 and 30: r = (1-mu)/(1+mu), mu = 2K1 + 1/(2K2 + 1/(... + 1/(2K_{s-1}))), K_j = K(j) dx/c, j = 1 innermost. His assumptions: linear waves, all var

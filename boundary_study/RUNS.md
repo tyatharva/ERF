@@ -1,6 +1,6 @@
 # Runs
 
-Made by `tools/index.py` on 2026-12-31 13:14. "dirty" = built before the commit was made; the program is in `bin/`. Runs of August's own code are in `aug/` and use its own option names.
+Made by `tools/index.py` on 2026-12-31 13:41. "dirty" = built before the commit was made; the program is in `bin/`. Runs of August's own code are in `aug/` and use its own option names.
 
 | Run | Made | Program | Source | Cells, step | Scheme | Driving data | Start file | Reached |
 |---|---|---|---|---|---|---|---|---|

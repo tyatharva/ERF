@@ -1076,6 +1076,14 @@ In the paper: the first answer holds with either zone; the advice is a strong zo
 
 **Literature search closed** (2026-12-31; `theory/NOTES.md` 45 and 46 in the runs folder): three Scopus lists from the author, no work found that answers the question first. New in the draft: Yagi and Okamura 1978, Tian et al. 2004, Skamarock et al. 2018 (hourly and 3-hourly nearly equal in a domain five times wider with a coarser driving run) and others.
 
+### Literature read in full, and a rival cause tested (2026-12-31, 14:30)
+
+All papers in hand were read from first to last page. None answers the question first; the nearest are Ahrens and Leps (2021, idealized weather), T. Davies (2014, one storm in 960 km), Imberger et al. (2020) and Chikhar and Gauthier (2017), and in the last two the interval mattered more than the width of the zone, as here. No model run and no score changes.
+
+**Correction.** Marbaix's measure of zone strength is N* = 2 K dx/c, not K dx/c. Tuned Davies is .25 at the wall and .21 in the first cell, at their best value of about .2; the strong zone is 3.0.
+
+**Complex wave speeds** (`theory/complexwaves.py`). McDonald (2009) warns that strong shear makes the speeds of the modes complex. At the wall that failed (Carolina summer, west) none was complex at any hour; twelve other walls had 2 to 18 of 128 and their runs finished. So this is not the cause, and the undecided direction of the slow waves remains the likely one.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
