@@ -6,7 +6,7 @@
 
 **Question.** In a domain the weather crosses in a few hours, which costs more: the choice of wall scheme, or the time between driving files? And does a characteristic wall (wind-aware NSCBC) do better than a well-set relaxation zone (tuned Davies)?
 
-**Answer.** The time between files. Over ten cases at sea, 3-hourly instead of hourly data adds .41 m/s to the wind error (33%), leaving out the relaxation zone .12 (9%), the wind-aware NSCBC .12 (8%, nine cases). Tuned Davies is lowest in all ten. NSCBC is level with the plain wall, and in one case, with almost no wind through a wall, its run failed.
+**Answer.** The time between files. Over ten cases at sea, 3-hourly instead of hourly data adds .41 m/s to the wind error (33%), leaving out the relaxation zone .12 (9%), the wind-aware NSCBC .12 (8%, nine cases). Tuned Davies is the lowest of these three walls in all ten. A wider and stronger Davies zone (10 cells, 7.5 s) is lower still in the three main cases (6 to 7%), with less rain; ten more runs of it are going (entry of 2026-12-31, 07:05). NSCBC is level with the plain wall, and in one case, with almost no wind through a wall, its run failed.
 Moving the weather between files instead of blending it gains .12 on average, all of it in strong wind. August's lead of NSCBC does not carry over to the port: three quarters of it was a buoyancy fault, the rest is not explained (below).
 
 ### The main test: 64 x 64 x 64 at 4 km against CONUS404, 12 h, ten cases
@@ -66,7 +66,7 @@ Repeats differ by 0.01 m/s or less, so the gaps are real for these storms; wheth
 1. August's comparison was not fair: a buoyancy fault (type 2), a Davies zone 12 times too stiff, a mass controller on Davies only, a moisture zone left on inside NSCBC.
 2. In August's code NSCBC still helps with all of that evened out: +0.04 in correlation with the moisture zone, +0.10 without (one storm).
 3. The driving data is the largest error: 1.1 to 1.7 m/s, against 0.1 between the good schemes. Moving the weather between files instead of blending cuts the files' own error at the walls by 39% (December), 7% (January).
-4. Too stiff a zone digs a pressure hole at outflow, dp = rho du W / (3 tau). Checked on four runs; it explains the false rain on August Davies' east wall. August's zone was about 6 times stronger than the best parabolic zone of Marbaix et al. (2003); the tuned one is a little weaker than it.
+4. In August's program too stiff a zone digs a pressure hole at outflow, dp = rho du W / (3 tau). Checked on four runs; it explains the false rain on August Davies' east wall. On the port the same zone digs none (.3 hPa at most). August's zone was about 6 times stronger than the best parabolic zone of Marbaix et al. (2003); the tuned one is a little weaker than it.
 5. A storm made inside the domain leaves cleanly past every scheme, plain wall included, in 25 to 45 m/s of wind aloft.
 6. The port trails the nested WRF run and HRRR because its rain is its driving data's: CONUS404's own rain scores 0.50 against radar, ours 0.52, and the two agree at 0.90.
 
@@ -995,7 +995,7 @@ New England, 2009-08-23, is hurricane Bill: centre at 38.1 N 68.4 W at 00 UTC, 4
 **The main runs repeated with one program** (2026-12-31, 06:46; 47 runs `run_m_*`, `erf_MX`, all finished; `c404/final.txt`, `t/recheck.py`). Against the runs of the older programs (49 scores replaced): mean change -.0001 m/s, largest .0045 (Gulf, repeat of tuned Davies), .0034 (Gulf, plain wall, 3-hourly) and .0022 (Gulf, NSCBC, 3-hourly); all others within .002.
 Expected was agreement within .002: it holds in both storms and is missed by three Gulf runs. No test, sign or order changes; rain scores move by .015 at most. Every number in the paper now comes from one program. Three numbers in the draft's text changed in the last digit: full Davies within .005 (was .004), inflow only in the Gulf .06 better than no zone (was .05), repeats within .003 (was .002).
 
-**The strong zone: no pressure hole, and a lower wind error than tuned Davies** (2026-12-31, 07:10; `run_m_<d j g>_strong_h1`, `theory/strong.txt`, `t/strongscore.py`, `t/ring.txt`). 10 cells, 7.5 s, all else as tuned Davies, hourly data.
+**The strong zone: no pressure hole, and a lower wind error than tuned Davies** (2026-12-31, 07:05; `run_m_<d j g>_strong_h1`, `theory/strong.txt`, `t/strongscore.py`, `t/ring.txt`). 10 cells, 7.5 s, all else as tuned Davies, hourly data.
 
 | Case | Tuned Davies | Strong zone | Change | Rain amount, tuned / strong | Pressure in the outermost cell, tuned / strong, hPa |
 |---|---|---|---|---|---|
@@ -1015,6 +1015,9 @@ S3. So going from hourly to 3-hourly data costs the strong zone more than tuned 
 S4. Over ten cases the interval (tuned Davies) still costs more on average than the whole range of the four walls, strong zone to worst; it may not in Oregon winter and west Gulf summer.
 S5. Rain in the middle: less than with tuned Davies in at least six of seven.
 If S4 fails, the paper's first answer is weakened and will say so.
+
+**Carolina summer without the slow waves, to 12 h** (2026-12-31, 07:24; `run_dg_e6_modal_12h`, 0.75 s step, `nscbc_modal_wind = false`; `t/west6.py`, `t/modal12.py`). As expected: it finishes. Noise across the west wall .09 to .50 at every hour, largest wind there 8.7 m/s; the wind-aware form had 88 m/s before it stopped at 2.95 h.
+Wind error .809, between tuned Davies .729 and the plain wall .820; a diagnostic run, not in the scores. This form leaves out the wind and the slow waves together, so the test points at the two as a pair; "likely cause" stays in the paper. It costs a quarter of the step.
 
 ## For the paper
 
