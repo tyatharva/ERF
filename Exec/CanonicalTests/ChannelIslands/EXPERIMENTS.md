@@ -18,7 +18,7 @@ Wind error, m/s, middle 44 x 44 cells, mean of hours 1 to 12. Figures: `~/ERF-po
 | Davies, at inflow only | 1.210 | 1.658 | .773 | 1.490 | 2.295 | |
 | Plain wall, outlet | 1.270 | 1.741 | .828 | 1.548 | 2.333 | 1.068 |
 | NSCBC, wind-aware | 1.267 | 1.746 | .784 | 1.520 | 2.335 | 1.061 |
-| Davies, tuned, 96 x 96 box | 1.387 | 2.024 | .798 over 11 h (64 x 64: .716), then stopped | | | |
+| Davies, tuned, 96 x 96 domain | 1.387 | 2.024 | .826 | | | |
 
 Read it with this in mind: CONUS404 is both the driving data and the answer, so a wall that ties the box more tightly to it has an advantage, and the larger box is worse. It says how well a wall carries the data, not how close the forecast is to the weather. Two winter storms and one summer night.
 
@@ -855,6 +855,9 @@ with crossing times of 2.4, 2.1 and 15 h. **So the crossing time does not decide
     Gulf      crossing 15.2 h | 3-hourly costs +0.225 (30%) | a: 0.65 | expected, moved: every 2 h 0.86, every 6 h 1.20
 
 Test: right if at least five of the six come within 0.1 m/s of these numbers. This rule was made after seeing the 3-hourly results; the 2 and 6 hourly runs are its first real test, the new cases its second.
+
+**The larger Gulf domain again, with the MYNN fix: complete** (2026-12-30, 20:14; `run_c4_g_davies_h1_big2`, program `erf_MX`, sha256 d61e6380e3d5fe35, source d709d0ada). 12 h, no spike. Wind error in the middle 0.826 m/s against 0.742 in the 64 x 64 domain (+0.084; December +0.183, January +0.364). So the larger domain is
+worse in all three cases: a smaller one is tied more tightly to CONUS404, which is also the answer. One clean run does not prove the fix (the spike is rare); the tests above do. All other runs of the main test used `erf_CB` or `erf_FD`, without the fix; to be said in the paper.
 
 ## For the paper
 
