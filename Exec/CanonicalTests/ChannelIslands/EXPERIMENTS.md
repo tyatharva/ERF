@@ -844,6 +844,18 @@ Moving wins in all eight pairs: .17 to .19 m/s hourly, .23 to .45 3-hourly, 2 to
 In December moving 3-hourly data recovers 79% of what hourly blended data would give; in January 34%. The order of the walls never changes. Their gap changes by .05 or more in one of four (January, 3-hourly: .169 blended, .050 moved), so with sparse blended data the zone is worth more there.
 Of the predictions, December and the order held; "little in January" and "may not help there with 3-hourly data" were wrong.
 
+**The Gulf with 3-hourly data; a prediction already fails** (2026-12-30, 19:58; `c404/score_g_h3.txt`). Wind error in the middle, mean of hours 1 to 12: tuned Davies .967, wind-aware NSCBC 1.061, plain wall 1.068 (hourly .742, .784, .828; repeats .002). Davies has the lowest error in all six tests.
+3-hourly data costs Davies .225 m/s, 2.6 times the choice of wall (.086 hourly). Prediction (c) of 19:18, that even 6-hourly data costs under 0.1 m/s in the Gulf because the weather takes 15 h to cross, is wrong before the 6-hourly run. In per cent, 3-hourly data costs 23 (December), 38 (January) and 30 (Gulf),
+with crossing times of 2.4, 2.1 and 15 h. **So the crossing time does not decide what sparse data costs, and the paper must not say so.** Rain, one night: Davies .53 of the amount, NSCBC 1.02, plain .80; no claim.
+
+**What may decide instead, written before the 2 and 6 hourly runs start** (`theory/filecost.py`): the error of the driving files themselves at the hours they were not given, which needs no model. E^2 = E1^2 + (a F)^2, a per case from the 3-hourly runs:
+
+    December  crossing  2.4 h | 3-hourly costs +0.283 (24%) | a: 0.61 0.68 | expected, moved: every 2 h 1.40, every 6 h 1.90
+    January   crossing  2.1 h | 3-hourly costs +0.623 (38%) | a: 0.83 0.81 | expected, moved: every 2 h 1.93, every 6 h 2.87
+    Gulf      crossing 15.2 h | 3-hourly costs +0.225 (30%) | a: 0.65 | expected, moved: every 2 h 0.86, every 6 h 1.20
+
+Test: right if at least five of the six come within 0.1 m/s of these numbers. This rule was made after seeing the 3-hourly results; the 2 and 6 hourly runs are its first real test, the new cases its second.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
@@ -859,11 +871,11 @@ exclude that the report contains an earlier comparison with Davies relaxation." 
 What can be claimed, as of 2026-12-30, 18:20, after the literature review (`lit/reports/`, "not found" is not "new"):
 
 1. **A fair test of side walls in very small domains with real weather**: Davies in three forms, a plain wall with an outlet, a characteristic wall by modes; two data intervals, noise measured. That good schemes nearly tie and driving data dominates is known (Leps et al. 2019; Ahrens and Leps 2021), in idealized or larger domains; Leps et al. ask for tests at finer scales.
-2. **What matters, in one unit**: data interval .28 to .62 m/s, choice of wall .04 to .09, form of Davies under .035.
+2. **What matters, in one unit**: data interval (hourly to 3-hourly) .23 to .62 m/s, choice of wall .04 to .10, form of Davies under .035: 2.6 to 7.7 times. Not explained by the crossing time.
 3. **How too strong a zone fails**: dp = rho du W / (3 tau) at outflow, and the false rain it makes. The rain is known, this cause was not found. The water budget of the column is consistent with it (zone +65, sinking air -37, rain 41 mm in the first hour); write "consistent with", not "caused by". The factor W / (3 tau) is in Davies (1976). Do not write "cannot be repaired locally": Lanzilao and Meyers (2022) repair it in LES.
 4. **Relaxation at inflow only against everywhere, all else equal**: the controlled test was not found; the idea is old.
 5. **A characteristic wall from the vertical modes in the actual wind, in a 3-D nonhydrostatic moist model with real data**: the combination was not found. Credit Davies (1983) and Pearson (1974) for modes at the wall, McDonald (2009) for sheared wind. It runs and does not win.
-6. **Moving the weather between driving files in three dimensions**, after Tudor and Termonia (2010). Better in all eight pairs on this test (two storms, two walls, two intervals), by .17 to .45 m/s, 2 to 7 times the choice of wall, with no extra data; nothing to gain in the driving files of the Gulf night (`c404/fileerr.txt`).
+6. **Moving the weather between driving files in three dimensions**, after Tudor and Termonia (2010). Better in all eight pairs on this test (two storms, two walls, two intervals), by .17 to .45 m/s, mostly 2 to 7 times the choice of wall (1.4 in January with 3-hourly blended data, where the wall matters most), with no extra data; nothing to gain in the driving files of the Gulf night (`c404/fileerr.txt`).
 
 Not to be claimed: that NSCBC beats Davies, or is what makes a small domain without nesting work. Davies does that as well.
 
