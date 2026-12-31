@@ -859,6 +859,8 @@ Test: right if at least five of the six come within 0.1 m/s of these numbers. Th
 **The larger Gulf domain again, with the MYNN fix: complete** (2026-12-30, 20:14; `run_c4_g_davies_h1_big2`, program `erf_MX`, sha256 d61e6380e3d5fe35, source d709d0ada). 12 h, no spike. Wind error in the middle 0.826 m/s against 0.742 in the 64 x 64 domain (+0.084; December +0.183, January +0.364). So the larger domain is
 worse in all three cases: a smaller one is tied more tightly to CONUS404, which is also the answer. One clean run does not prove the fix (the spike is rare); the tests above do. All other runs of the main test used `erf_CB` or `erf_FD`, without the fix; to be said in the paper.
 
+**The Gulf with blended data: prediction, before the runs** (2026-12-30, 20:20; `tools/stage6.sh`). Davies and plain wall, hourly and 3-hourly, to complete the moved against blended test. The files' own error is the same either way there (.95 and .96 every 2 h, 1.16 and 1.14 every 3 h), so a tie is expected: moved and blended within .05 m/s in all four pairs.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
