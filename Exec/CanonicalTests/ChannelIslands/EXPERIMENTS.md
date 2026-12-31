@@ -2,7 +2,7 @@
 
 ## Where things stand (2026-12-31, 10:35)
 
-**Where things are.** Since 2026-12-31 the main branch (`ERF`) holds everything: upstream as of 2026-12-29 (74e0415bb), our 96 commits on it, August's scripts and notes, and the scripts, input files and scores of this study in `boundary_study/` (paths below that start with `~/ERF-port-runs/` are there, except model output, driving data, programs, the draft and the reading notes). Commit numbers in this log are those of branch `port-2026-12`, which stays as it is; on the main branch the same commits have other numbers and the same titles (`d709d0ada` is `0347761c7`). August's model source is at `c1647d974`.
+**Where things are.** Since 2026-12-31 the main branch (`ERF`) holds everything: upstream as of 2026-12-29 (74e0415bb), our 96 commits on it, August's scripts and notes, and the scripts, input files and scores of this study in `boundary_study/` (paths below that start with `~/ERF-port-runs/` are there, except model output, driving data, programs, the draft and the reading notes). Commit numbers in this log are those of branch `port-2026-12`, which stays as it is; on the main branch the same commits have other numbers and the same titles (`d709d0ada` is `068527c64`). August's model source is at `794196b3c`.
 
 **The paper:** complete draft in `~/ERF-port-runs/paper/draft.md`, tables put in by `paper/build.py`; `paper/premise.md` (question, design, style), `paper/question.md` (prior work), `paper/finish_line.md` (when to stop).
 

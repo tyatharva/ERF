@@ -79,6 +79,9 @@ History after `bbd516fa` was rewritten to remove co-author trailers; no file con
 changed. Hashes cited in tracked files were updated. Older clones must be re-cloned
 or reset to `origin/ERF`.
 
+The same was done on 2026-12-31 for ten older commits, back to 2026-01-25, so every
+number on this branch after that date changed once more (cited ones updated again).
+
 ---
 
 ## 1. What this is
@@ -403,7 +406,7 @@ a mismatch**. `EXCEPT` marks a deliberate, documented divergence. Adding a knob
 makes it mandatory; there is no third option. Every knob carries a `prov:`
 provenance line — what it was set for, when, and against which configuration.
 `[BROKEN-IC]` marks knobs set before the `frame_from_T` thermodynamic correction
-(commit `8a397b21`) and never re-validated — treat those as open questions, not
+(commit `5a82e92f`) and never re-validated — treat those as open questions, not
 settled configuration.
 
 ### Key scoring scripts

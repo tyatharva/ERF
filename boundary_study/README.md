@@ -21,7 +21,7 @@ This folder is kept in two places. `boundary_study/` in that repository holds th
 
 ## To run a case again
 
-1. Build ERF on the GPU in single precision: `tools/build.sh <tag>`. All scored runs used one program, `erf_MX`, built from commit `d709d0ada` on branch `port-2026-12`; on the main branch the same source is `0347761c7`.
+1. Build ERF on the GPU in single precision: `tools/build.sh <tag>`. All scored runs used one program, `erf_MX`, built from commit `d709d0ada` on branch `port-2026-12`; on the main branch the same source is `068527c64`.
 2. Fetch CONUS404 for the date: `c404/fetch.sh` (NSF NCAR Research Data Archive, dataset d559000, two connections at a time at most). `c404/cases.py` has the dates and places. The reader is `Exec/CanonicalTests/ChannelIslands/conus404_to_bin.py`.
 3. Make the driving files: `c404/build.py` (moved) and `c404/blend.py` (blended).
 4. Make the input files, `c404/decks.py`, and run them, `tools/c4.sh`.

@@ -26,7 +26,7 @@
 # at real cost. A value with no stated basis is not validated, it is inherited.
 #
 #   [BROKEN-IC]  set BEFORE the frame_from_T thermodynamic correction reached
-#                the shipped deck (commit 8a397b21, 2026-07-26) and NOT
+#                the shipped deck (commit 5a82e92f, 2026-07-26) and NOT
 #                re-validated since. The IC it was tuned against had a
 #                ~18 hPa pressure error and was superadiabatic in places, so
 #                the failure mode it prevents may no longer exist. Treat these

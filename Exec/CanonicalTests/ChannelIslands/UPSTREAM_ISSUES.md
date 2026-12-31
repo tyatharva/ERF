@@ -62,7 +62,7 @@ At 1 km (24 boxes) it fires within one step. Frequency scaling with box
 count fits a cross-stream timing-window race. Reproduction: this fork @
 `ERF` branch, `Exec/CanonicalTests/ChannelIslands/`, remove
 `amrex.max_gpu_streams=1`; use the 1-km config (git history, commit
-00c16b79) for an immediate repro.
+487d0232) for an immediate repro.
 
 ## 3. Uninitialized-memory defects found via compute-sanitizer initcheck
 
@@ -369,7 +369,7 @@ arena ~3e9 on 16 GB (Kokkos OOM otherwise).
 
 ## 6g. RESOLVED IN FORK: the two defects behind the anelastic real-BC blowups
 
-Fixed in 1e7d19e0 + 796b00aa; anelastic full-physics 24-h hindcast now
+Fixed in 8bfcc1ff + 8f514edc; anelastic full-physics 24-h hindcast now
 completes in double precision (8,941 steps, wall 17.4 min, mass exact).
 
 1. **Anelastic scalar advection used raw momenta as metric fluxes**
@@ -2607,7 +2607,7 @@ exactly zero elevation.
 
 ### 27d. The corner blend is FALSIFIED, and the null result exonerates the weighting
 
-`F = xi^2 + eta^2 - xi^2*eta^2` replacing `max(xi^2, eta^2)` (commit 24927b3b).
+`F = xi^2 + eta^2 - xi^2*eta^2` replacing `max(xi^2, eta^2)` (commit 5134339a).
 Straight faces verified bit-identical (0 of 760 cells changed); only the
 200-cell corner square differs, by up to 0.2461.
 
@@ -5699,27 +5699,27 @@ observations.
 
 Twelve mechanism hypotheses were burned. Searching history instead:
 
-**Earliest continuous 24 h with no restart-bracketing: commit `11c94d1d`
+**Earliest continuous 24 h with no restart-bracketing: commit `fcebba8d`
 (2026-07-23), "Real-BC inflow for HindCast + vertical-advective dt fix: first
-complete 24-h run", consolidated in `cd4c0f60` the same day -- 38,550 steps,
+complete 24-h run", consolidated in `31a30c20` the same day -- 38,550 steps,
 17.3 min, mass -0.26%/24 h, on the 128x64x32 deck.** Further clean 24-h
 completions follow through items 22-25 (all scored on 24-h accumulations, so all
 completed) and at line 1164 ("Both ran clean: 24 h complete, exit 0").
 
 **First recorded failure: item 27, measured 2026-07-26 -- "the 192x96 Jan-9 run
 reached 18.002 h (46,270 steps) and then went non-finite".** The domain-change
-commit is `2db7027e` (2026-07-26), "Domain chain steps 1-7: 192x96 domain on a
+commit is `081ba39c` (2026-07-26), "Domain chain steps 1-7: 192x96 domain on a
 pinned projection".
 
-So the bisect range is **`11c94d1d` .. `2db7027e`**, ~10 commits over three days,
+So the bisect range is **`fcebba8d` .. `081ba39c`**, ~10 commits over three days,
 with four candidate boundaries:
 
 | commit | date | change |
 |---|---|---|
-| `1f4aa575` | 07-24 | production launch config: **cfl 0.3 -> 0.2**, NaN tripwire, max_dt |
-| `8a397b21` | 07-26 | five audit SEV-1/SEV-2 corrections wired into the deck |
-| `6cd85cbc` | 07-26 | validated-configuration manifest |
-| `2db7027e` | 07-26 | **192x96 domain + pinned projection** |
+| `97dd80b3` | 07-24 | production launch config: **cfl 0.3 -> 0.2**, NaN tripwire, max_dt |
+| `5a82e92f` | 07-26 | five audit SEV-1/SEV-2 corrections wired into the deck |
+| `b08852e9` | 07-26 | validated-configuration manifest |
+| `081ba39c` | 07-26 | **192x96 domain + pinned projection** |
 
 **The failure post-dates the domain change and does not predate it.** It also
 post-dates the IC fixes (items 19-21, scored on completing runs), the mass
@@ -5733,7 +5733,7 @@ survived.** So "rotation 7" is not sufficient by itself; it is rotation 7 *on th
 (7.75 vs interior 2.09) on runs scored clean.
 
 **A git bisect is the wrong instrument here.** Deck and code changed together:
-checking out a pre-`2db7027e` commit gets the 128x64 deck back, so the bisect
+checking out a pre-`081ba39c` commit gets the 128x64 deck back, so the bisect
 would only re-confirm that 128x64 does not fail. The clean experiment is a 2x2 of
 {old code, new code} x {128x64 deck, 192x96 deck}, and the single most
 informative cell is **current code + 128x64 deck, 24 h continuous** (~20 min GPU,
@@ -5755,16 +5755,16 @@ different domain size, per the bisect finding above.
 
 ### Performance: 17.3 -> 64.6 min is FULLY attributed, with no residual
 
-Baseline `cd4c0f60` (128x64x32): 38,550 steps, 17.3 min, 0.0269 s/step.
+Baseline `31a30c20` (128x64x32): 38,550 steps, 17.3 min, 0.0269 s/step.
 Current (192x96x48, Davies A/B day): 62,602 steps, median **0.0619 s/step**,
 implied 64.6 min. (Observed wall ~75 min including I/O, checkpointing and the
 leg-2 restart.)
 
 | factor | ratio | source |
 |---|---|---|
-| cells 262,144 -> 884,736 | 3.375x | `2db7027e` domain change |
+| cells 262,144 -> 884,736 | 3.375x | `081ba39c` domain change |
 | ...but measured s/step | **2.301x** | per-cell-per-step cost **IMPROVED 0.68x** -- the 262K baseline was launch-latency bound |
-| step count | **1.624x** | cfl 0.3 -> 0.2 (`1f4aa575`) is 1.50x of this; max_dt=2.5 and domain winds the remaining 1.08x |
+| step count | **1.624x** | cfl 0.3 -> 0.2 (`97dd80b3`) is 1.50x of this; max_dt=2.5 and domain winds the remaining 1.08x |
 | **product** | **3.74x** | 17.3 x 3.74 = **64.6 min** -- matches |
 
 **There is no unexplained 1.5x.** The 1.5x is the cfl change, and the domain
@@ -7843,7 +7843,7 @@ NOT rewritten on this; the candidate is recorded.
 
 Item 60 above established the symptom and is correct as written. This is the
 cause, found by source trace after the component read below, and fixed at
-commit `11e55ca1`. It took two wrong guesses first, both recorded here because
+commit `5551b217`. It took two wrong guesses first, both recorded here because
 the wrong ones are what make the trace worth reading.
 
 **The trace that mattered.** Printing min/max per component of
