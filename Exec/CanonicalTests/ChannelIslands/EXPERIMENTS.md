@@ -933,6 +933,13 @@ Oregon winter: tuned Davies 1.257, plain wall 1.325, wind-aware NSCBC 1.409; Dav
 The files' rule: expected 1.50, found 1.387: off by .12, a miss.
 Why the rule missed December at 6 h (reading of the hourly errors, not a test): it has no memory. With 3-hourly data the error inside is cut back at every true file; with 6 h between them the domain, crossed in 2.4 h, fills with the files' error (added error over file error .85, against .61 at 3 h).
 
+**Carolina summer: the characteristic wall stopped the model at 2.95 h** (2026-12-31, 01:05; `run_c4_e6_wind_h1`, `erf_MX`). Turbulence energy not finite at cell (0, 61, 12), on the west wall. Davies and the plain wall finished the same case.
+Not the MYNN fault: no one-step spike, and the trouble is there from the first hour. At 1 h the wind across the west wall runs from -8 to +18 m/s within 5 cells of the outermost column, lowest 100 m; 10 cells in it is smooth. Grid-scale noise in the outermost cells over that 10 cells in: 8.0, against 1 to 7 at all other walls of the characteristic runs (`theory/wallnoise.py`); Davies and plain are smooth there at that hour.
+This wall has almost no wind through it (mean 0.2 m/s), and the number of waves its matrix lets out jumps between 36 and 66 of 128 at the 10 min renewals, where the other three walls change by one or two (`theory/swing.py`).
+
+How it counts, written before any repeat: the run is a failure of the characteristic wall in one of ten cases, whatever a repeat does, and the paper says so. Its scores are averaged over the cases it finished, paired with the other walls in those same cases; if a repeat finishes, its score is given beside that, marked as a second attempt. The scheme is not changed for the evaluation cases.
+Tests of the cause, not scored: (A) the same run again with output every 10 min; (B) the same wall without the wind in its waves (`nscbc_modal_wind = false`: only waves faster than 20 m/s, whose direction the wind cannot turn). If slow waves whose direction is undecided are the cause, A roughens again at the west wall and B stays smooth there.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
