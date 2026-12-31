@@ -909,6 +909,24 @@ characteristic wall is ahead of the plain wall in temperature (three of three) a
 
 **Paper:** introduction and method drafted, `~/ERF-port-runs/paper/draft.md`; every quotation checked against the papers' text; `paper/references.md` says what was read of each.
 
+**Data every 2 and 6 hours: complete** (2026-12-30, 22:21; `c404/final.txt`; four of the 2-hourly runs by `erf_CB`, the rest by `erf_MX`). Wind error in the middle, mean of hours 1 to 12, m/s, moved data:
+
+| Case | Wall | 1 h | 2 h | 3 h | 6 h |
+|---|---|---|---|---|---|
+| December | tuned Davies | 1.204 | 1.349 | 1.487 | 2.310 |
+| | plain wall | 1.270 | 1.409 | 1.548 | 2.383 |
+| | wind-aware NSCBC | 1.267 | 1.386 | 1.520 | 2.360 |
+| January | tuned Davies | 1.660 | 1.967 | 2.283 | 2.811 |
+| | plain wall | 1.741 | 2.043 | 2.333 | 2.973 |
+| | wind-aware NSCBC | 1.746 | 2.058 | 2.335 | 2.932 |
+| Gulf | tuned Davies | .742 | .861 | .967 | 1.253 |
+| | plain wall | .828 | .941 | 1.068 | 1.368 |
+| | wind-aware NSCBC | .784 | .871 | 1.061 | 1.253 |
+
+Against the predictions of 19:18: (a) error grows with the interval: holds, nine of nine. (b) in the storms every 2 h costs .145 and .307, more than the wall (.066, .086), and 6 h more than 3 h: holds. (c) failed, as noted at 19:58. (d) **failed**: at 2 h Davies leads the plain wall by .060 and .076 but NSCBC by only .037 in December; and at 6 h there is no tie: it leads the plain
+wall by .073 and .162 and NSCBC by .050 and .121. So sparse data do not favour the walls without a zone. In 12 pairs, three cases and four intervals, NSCBC is never ahead of Davies (level once, Gulf, 6 h). McDonald (2003) found the opposite in 2500 km.
+Against the rule of 19:58 (error of the files alone): 2 h 1.349, 1.967, .861 for 1.40, 1.93, .86; 6 h 2.310, 2.811, 1.253 for 1.90, 2.87, 1.20. Five of six within .1: it passes, by the least it could. The miss is large (.41, December at 6 h): one velocity over 6 h serves that storm worse inside the domain than the files' mean error says. Not looked into yet.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
