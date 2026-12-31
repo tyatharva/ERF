@@ -1,28 +1,34 @@
 # Channel Islands boundary experiments: state and log
 
-## Where things stand (2026-12-30, 21:17)
+## Where things stand (2026-12-31, morning)
 
-**Tonight:** `~/ERF-port-runs/paper/morning_plan.md` lists what is running, the predictions to check and the report due in the morning. **The paper:** `paper/premise.md` (question, design, style), `paper/question.md` (prior work), `paper/finish_line.md` (when to stop).
+**The paper:** complete draft in `~/ERF-port-runs/paper/draft.md`, tables put in by `paper/build.py`; `paper/premise.md` (question, design, style), `paper/question.md` (prior work), `paper/finish_line.md` (when to stop).
 
-**Question.** Does NSCBC really help a small box driven only at its walls, or was Davies badly set up in August?
+**Question.** In a domain the weather crosses in a few hours, which costs more: the choice of wall scheme, or the time between driving files? And does a characteristic wall (wind-aware NSCBC) do better than a well-set relaxation zone (tuned Davies)?
 
-**Answer so far.** Davies was badly set up in August, and NSCBC did help in August's code. On the port, set well and tested against CONUS404 at its own 4 km spacing, **a Davies zone has the lowest wind error in all six tests**; no NSCBC form beats it, and none beats a plain wall with an outlet by .05 m/s.
-With hourly data Davies wins by the rule set beforehand (.06 to .09 m/s in two storms, noise .001). With 3-hourly data it is a tie. How often the data arrives costs 2.6 to 7.7 times more than the choice of wall, and moving the weather between files instead of blending it gains more than the wall does.
+**Answer.** The time between files. Over ten cases at sea, 3-hourly instead of hourly data adds .41 m/s to the wind error (33%), leaving out the relaxation zone .12 (9%), the wind-aware NSCBC .12 (8%, nine cases). Tuned Davies is lowest in all ten. NSCBC is level with the plain wall, and in one case, with almost no wind through a wall, its run failed.
+Moving the weather between files instead of blending it gains .12 on average, all of it in strong wind. August's lead of NSCBC does not carry over to the port: three quarters of it was a buoyancy fault, the rest is not explained (below).
 
-### The main test: 64 x 64 x 64 at 4 km against CONUS404, 12 h
+### The main test: 64 x 64 x 64 at 4 km against CONUS404, 12 h, ten cases
 
-Wind error, m/s, middle 44 x 44 cells, mean of hours 1 to 12. Figures: `~/ERF-port-runs/figs/c404_costs.png`, `c404_wind.png`, `c404_rain.png`; scores: `c404/score_*.txt`.
+Wind error, m/s, middle 44 x 44 cells, mean of hours 1 to 12. One program for all, `erf_MX` (source d709d0ada). Scores: `c404/final.txt`, `c404/robust.txt`, `paper/rain_tables.md`; figures: `~/ERF-port-runs/figs/paper_*.png`.
 
-| Wall | December, hourly | January, hourly | Gulf, hourly | December, 3-hourly | January, 3-hourly | Gulf, 3-hourly |
-|---|---|---|---|---|---|---|
-| Davies, tuned | 1.204 | 1.660 | .742 | 1.487 | 2.283 | .967 |
-| Davies, full: density too, no outlet | 1.202 | 1.662 | .746 | 1.482 | 2.280 | |
-| Davies, at inflow only | 1.210 | 1.658 | .773 | 1.490 | 2.295 | |
-| Plain wall, outlet | 1.270 | 1.741 | .828 | 1.548 | 2.333 | 1.068 |
-| NSCBC, wind-aware | 1.267 | 1.746 | .784 | 1.520 | 2.335 | 1.061 |
-| Davies, tuned, 96 x 96 domain | 1.387 | 2.024 | .826 | | | |
+| Case | Davies, tuned | Plain wall, outlet | NSCBC, wind-aware | Davies, 3-hourly | Davies, blended |
+|---|---|---|---|---|---|
+| December | 1.204 | 1.270 | 1.268 | 1.486 | 1.371 |
+| January | 1.660 | 1.741 | 1.746 | 2.283 | 1.839 |
+| Gulf | .742 | .828 | .784 | .968 | .745 |
+| Oregon winter | 1.257 | 1.325 | 1.409 | 1.387 | 1.321 |
+| Oregon summer | .821 | .956 | .937 | 1.241 | .921 |
+| west Gulf winter | 1.963 | 2.151 | 2.136 | 2.644 | 2.312 |
+| west Gulf summer | 1.076 | 1.172 | 1.088 | 1.263 | 1.058 |
+| Carolina winter | 1.372 | 1.490 | 1.557 | 1.853 | 1.586 |
+| Carolina summer | .729 | .820 | stopped at 2.95 h | 1.197 | .687 |
+| New England summer | 2.529 | 2.777 | 2.745 | 3.163 | 2.706 |
 
-Read it with this in mind: CONUS404 is both the driving data and the answer, so a wall that ties the box more tightly to it has an advantage, and the larger box is worse. It says how well a wall carries the data, not how close the forecast is to the weather. Two winter storms and one summer night.
+Controls, hourly (December, January, Gulf): Davies with density too and no outlet 1.202, 1.662, .747; Davies at inflow only 1.210, 1.658, .772; tuned Davies in a 96 x 96 domain 1.388, 2.024, .826. Data every 2 and 6 h: entry of 2026-12-30, 22:21.
+
+Read it with this in mind: CONUS404 is both the driving data and the answer, so a wall that ties the domain more tightly to it has an advantage, and the larger domain is worse. It says how well a wall carries the data, not how close the forecast is to the weather.
 
 ### The walls, and what each is called
 
@@ -40,7 +46,7 @@ Read it with this in mind: CONUS404 is both the driving data and the answer, so 
 
 ### The earlier tests, 48 and 96 cells
 
-Wind error in m/s against a known answer (lower is better), and correlation with radar (higher is better). Middle of the box.
+Wind error in m/s against a known answer (lower is better), and correlation with radar (higher is better). Middle of the domain.
 
 | Test | Davies tuned | Plain wall | NSCBC gravity-wave, 3 cells | NSCBC wind-aware |
 |---|---|---|---|---|
@@ -61,24 +67,25 @@ Repeats differ by 0.01 m/s or less, so the gaps are real for these storms; wheth
 2. In August's code NSCBC still helps with all of that evened out: +0.04 in correlation with the moisture zone, +0.10 without (one storm).
 3. The driving data is the largest error: 1.1 to 1.7 m/s, against 0.1 between the good schemes. Moving the weather between files instead of blending cuts the files' own error at the walls by 39% (December), 7% (January).
 4. Too stiff a zone digs a pressure hole at outflow, dp = rho du W / (3 tau). Checked on four runs; it explains the false rain on August Davies' east wall. August's zone was about 6 times stronger than the best parabolic zone of Marbaix et al. (2003); the tuned one is a little weaker than it.
-5. A storm made inside the box leaves cleanly past every scheme, plain wall included, in 25 to 45 m/s of wind aloft.
+5. A storm made inside the domain leaves cleanly past every scheme, plain wall included, in 25 to 45 m/s of wind aloft.
 6. The port trails the nested WRF run and HRRR because its rain is its driving data's: CONUS404's own rain scores 0.50 against radar, ours 0.52, and the two agree at 0.90.
 
-7. Relaxing density as well, as WRF does with its column mass, changes nothing (.005 m/s at most in five tests). Only the inflow half of the zone helps the middle of the box in the two storms; in the Gulf the outflow half adds .03.
+7. Relaxing density as well, as WRF does with its column mass, changes nothing (.005 m/s at most in five tests). Only the inflow half of the zone helps the middle of the domain in the two storms; in the Gulf the outflow half adds .03.
 8. A small change at the start is swept out of the domain within about 6 h in a storm.
-9. The early lead of characteristic walls in McDonald (2003) does not appear in a box this small: predicted for the Gulf at hours 2 to 5 before its runs, and not seen.
-10. Moving the weather between driving files beats blending it in all eight storm pairs, by .17 to .45 m/s, more than the choice of wall; in the Gulf the two tie (four pairs within .05).
+9. The early lead of characteristic walls in McDonald (2003) does not appear in a domain this small: predicted for the Gulf at hours 2 to 5 before its runs, and not seen.
+10. Moving the weather between driving files beats blending it in all eight storm pairs (.17 to .45 m/s) and, with hourly data, in all seven cases with a mean wind over 14 m/s (.06 to .35); in the three calm cases it does nothing.
 11. The time the weather takes to cross the domain (2.1, 2.4, 15 h) does not decide what sparse data costs (38, 24, 30%).
-12. The Gulf's repeats differ by .001 to .002 m/s.
+12. Repeats differ by .003 m/s at most (December, Gulf); the 49 runs made by an older program and repeated with `erf_MX` moved by .0045 at most, on average by .0001.
 13. One-step spikes and two crashes in Gulf runs came from MYNN 2.5 in single precision, not from a wall; fixed in d709d0ada.
 
 ### Not established
 
-1. Why NSCBC helps in August's code and not on the port. Guess: August's box drifted from its driving data (4 m/s at the east wall) and gave it something to correct.
+1. Why NSCBC helps in August's code and not on the port. Guess: August's domain drifted from its driving data (4 m/s at the east wall) and gave it something to correct.
 2. Why August's NSCBC (0.57 to 0.58) matches this storm's radar better than anything on the port (0.51 to 0.53).
 3. Why the wind-aware wall fades. Suspected: it takes a steady pressure departure for a wave (see 2026-12-30, afternoon).
-4. Whether the findings hold in other weather: seven evaluation cases are running. With slow weather the plain wall makes nearly all of the rain and Davies a third of it: one night, not explained.
-5. The two ocean known answers used August's Davies on their own outer walls, 120 km from the small box, and moved driving files. That could favour Davies, and does favour moving. The land one used a plain wall, and Davies led there too.
+4. Why the plain wall gives about the right amount of rain in the Gulf and in the Oregon winter case (.91 and 1.01) where Davies gives .36 and .54. Over ten cases the two are the closer one in five each.
+5. The two ocean known answers used August's Davies on their own outer walls, 120 km from the small domain, and moved driving files. That could favour Davies, and does favour moving. The land one used a plain wall, and Davies led there too.
+6. What the wind-aware wall needs: it failed where the wind through a wall was near zero for hours. The direction of its slow waves is the likely cause, but a count of slow waves is no sharp criterion (entry of 2026-12-31, 02:05).
 
 ### Said during the work and withdrawn
 
@@ -91,7 +98,7 @@ Davies 5 cells at 90 s, `real_bdy_wall_flux_tau` = dx/c, driving files moved bet
 
 ### Known faults, not fixed
 
-The outlet steers toward the files' unbalanced air mass and holds the box about 0.5 hPa too high. The wind-aware wall with a zone at inflow can fail where two outflow walls meet.
+The outlet steers toward the files' unbalanced air mass and holds the domain about 0.5 hPa too high. The wind-aware wall with a zone at inflow can fail where two outflow walls meet.
 
 ### Proposed, not started
 
@@ -984,6 +991,9 @@ New England, 2009-08-23, is hurricane Bill: centre at 38.1 N 68.4 W at 00 UTC, 4
 - On the nine cases all walls finished the interval costs 29% (33% over ten); on the seven with 2 to 5 h of air crossing time 31%, walls 8.6 and 9.6%. A change of wall equals stretching the interval from 1 h by 16 to 44 min.
 - Moving the weather reaches beyond the driving columns only in December with 6-hourly data (a third of the value at a wall in the first gap) and in one 3-hourly gap of the west Gulf winter (16%). It may explain part of the miss of the files' rule in December at 6 h.
 - Rain amount: Gulf and Oregon winter .91 and 1.01 of CONUS404's with the plain wall, .36 and .54 with Davies, .25 and .59 with NSCBC; over ten cases plain and Davies are the closer one in five each.
+
+**The main runs repeated with one program** (2026-12-31, 06:46; 47 runs `run_m_*`, `erf_MX`, all finished; `c404/final.txt`, `t/recheck.py`). Against the runs of the older programs (49 scores replaced): mean change -.0001 m/s, largest .0045 (Gulf, repeat of tuned Davies), .0034 (Gulf, plain wall, 3-hourly) and .0022 (Gulf, NSCBC, 3-hourly); all others within .002.
+Expected was agreement within .002: it holds in both storms and is missed by three Gulf runs. No test, sign or order changes; rain scores move by .015 at most. Every number in the paper now comes from one program. Three numbers in the draft's text changed in the last digit: full Davies within .005 (was .004), inflow only in the Gulf .06 better than no zone (was .05), repeats within .003 (was .002).
 
 ## For the paper
 
