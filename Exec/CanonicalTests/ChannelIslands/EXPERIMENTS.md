@@ -1,24 +1,24 @@
 # Channel Islands boundary experiments: state and log
 
-## Where things stand (2026-12-30, 18:20)
+## Where things stand (2026-12-30, 19:59)
 
 **Question.** Does NSCBC really help a small box driven only at its walls, or was Davies badly set up in August?
 
-**Answer so far.** Davies was badly set up in August, and NSCBC did help in August's code. On the port, set well and tested against CONUS404 at its own 4 km spacing, **a Davies zone has the lowest wind error in all five tests**; no NSCBC form beats it, and none beats a plain wall with an outlet by .05 m/s.
-With hourly data Davies wins by the rule set beforehand (.06 to .09 m/s in two storms, noise .001). With 3-hourly data it is a tie. How often the data arrives costs 4 to 8 times more than the choice of wall.
+**Answer so far.** Davies was badly set up in August, and NSCBC did help in August's code. On the port, set well and tested against CONUS404 at its own 4 km spacing, **a Davies zone has the lowest wind error in all six tests**; no NSCBC form beats it, and none beats a plain wall with an outlet by .05 m/s.
+With hourly data Davies wins by the rule set beforehand (.06 to .09 m/s in two storms, noise .001). With 3-hourly data it is a tie. How often the data arrives costs 2.6 to 7.7 times more than the choice of wall, and moving the weather between files instead of blending it gains more than the wall does.
 
 ### The main test: 64 x 64 x 64 at 4 km against CONUS404, 12 h
 
 Wind error, m/s, middle 44 x 44 cells, mean of hours 1 to 12. Figures: `~/ERF-port-runs/figs/c404_costs.png`, `c404_wind.png`, `c404_rain.png`; scores: `c404/score_*.txt`.
 
-| Wall | December, hourly | January, hourly | Gulf, hourly | December, 3-hourly | January, 3-hourly |
-|---|---|---|---|---|---|
-| Davies, tuned | 1.204 | 1.660 | .742 | 1.487 | 2.283 |
-| Davies, full: density too, no outlet | 1.202 | 1.662 | .746 | 1.482 | 2.280 |
-| Davies, at inflow only | 1.210 | 1.658 | .773 | 1.490 | 2.295 |
-| Plain wall, outlet | 1.270 | 1.741 | .828 | 1.548 | 2.333 |
-| NSCBC, wind-aware | 1.267 | 1.746 | .784 | 1.520 | 2.335 |
-| Davies, tuned, 96 x 96 box | 1.387 | 2.024 | .798 over 11 h (64 x 64: .716), then stopped | | |
+| Wall | December, hourly | January, hourly | Gulf, hourly | December, 3-hourly | January, 3-hourly | Gulf, 3-hourly |
+|---|---|---|---|---|---|---|
+| Davies, tuned | 1.204 | 1.660 | .742 | 1.487 | 2.283 | .967 |
+| Davies, full: density too, no outlet | 1.202 | 1.662 | .746 | 1.482 | 2.280 | |
+| Davies, at inflow only | 1.210 | 1.658 | .773 | 1.490 | 2.295 | |
+| Plain wall, outlet | 1.270 | 1.741 | .828 | 1.548 | 2.333 | 1.068 |
+| NSCBC, wind-aware | 1.267 | 1.746 | .784 | 1.520 | 2.335 | 1.061 |
+| Davies, tuned, 96 x 96 box | 1.387 | 2.024 | .798 over 11 h (64 x 64: .716), then stopped | | | |
 
 Read it with this in mind: CONUS404 is both the driving data and the answer, so a wall that ties the box more tightly to it has an advantage, and the larger box is worse. It says how well a wall carries the data, not how close the forecast is to the weather. Two winter storms and one summer night.
 
