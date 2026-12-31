@@ -1084,6 +1084,25 @@ All papers in hand were read from first to last page. None answers the question 
 
 **Complex wave speeds** (`theory/complexwaves.py`). McDonald (2009) warns that strong shear makes the speeds of the modes complex. At the wall that failed (Carolina summer, west) none was complex at any hour; twelve other walls had 2 to 18 of 128 and their runs finished. So this is not the cause, and the undecided direction of the slow waves remains the likely one.
 
+### Three sets of runs asked for by the first review round (2026-12-31, 15:45; expectations written before any of them)
+
+Eight reviewers read the draft (`paper/reviews/`, not public). Four sets of doubts can be settled by runs; the author chose three.
+
+**1. The program.** The runs' own record says `0d5ac3555-dirty`, built 18:45; d709d0ada, named as the source, was committed at 19:29. `erf_RB` is built from the committed source. December, gentle zone, hourly (`run_rb_d_davies_h1`). Expected: the same scores to the last digit given.
+
+**2. The characteristic scheme with a matrix for every column.** Carolina summer was put down to the undecided direction of slow waves in weak wind. That is not the whole of it: the growth that ended the run is a smooth inward jet, 10 to 14 cells wide, where the driving wind blows inward at 1.0 to 1.3 m/s while the mean column, from which the one matrix of the boundary is made, has almost none (`theory/west_jet.py`); at 2.67 h that matrix gives about ten times the wind at the boundary that the local column's own would (`theory/local_matrix.py`). New option `erf.nscbc_modal_wind_width`: cells along the boundary averaged for the matrix of each column; 0, as before, one matrix for all. Used here: 1, the column's own driving data, so nothing is tuned. Program `erf_LM`; decks `..._loc_h1`.
+- L1. Carolina summer runs to 12 h. If not, the explanation is wrong and the other nine are not run before the author has decided.
+- L2. Over the cases that both finish, the wind error against CONUS404 changes by less than 0.05 m/s on average.
+- L3. It is still not ahead of the gentle zone on average against CONUS404.
+- L4. What it gains, it gains where the wind differs most along a boundary: the calm cases.
+
+**3. The same model drives and scores** (`c404/truth.py`). CONUS404 (WRF) drives and scores the main test, which rewards a scheme that holds ERF close to it. Here ERF on 112 x 112 columns (gentle zone, hourly moved CONUS404 data) gives the driving data and the reference of the 64 x 64 runs; December, January, Gulf; gentle, strong, specified, characteristic; every 1 and 3 h, moved fields; same score, same cells.
+- T1. 3-hourly instead of hourly data cost the gentle zone more wind error than the range of the four schemes with hourly data, in all three cases.
+- T2. The specified scheme has a larger error than the gentle zone with hourly data in at least two of three.
+- T3. The strong zone's lead over the gentle one is smaller than against CONUS404 in all three, and gone in at least one.
+- T4. The characteristic scheme is not ahead of the gentle zone by 0.05 m/s or more in any.
+All errors will be smaller than against CONUS404, since no difference between two models is in them.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
