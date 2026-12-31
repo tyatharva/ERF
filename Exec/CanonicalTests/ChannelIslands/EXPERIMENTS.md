@@ -823,22 +823,22 @@ finished. To find it: run again with output every minute from 11 h (17 min, no r
 constant advecting velocity, and showed in a linear model that neglecting vertical shear in this way makes the boundaries lose their transparency (McDonald 2009). The HIRLAM formulation has been described as 'of quality comparable to the Davies scheme' (Termonia and Voitus 2008, citing a personal communication from McDonald), without published scores. We therefore cannot
 exclude that the report contains an earlier comparison with Davies relaxation." Sources: theory/NOTES.md 41, 42.
 
-**Premise, draft 1** (2026-12-30, 19:06): `~/ERF-port-runs/paper/premise.md`. Walls or data, in a box the weather crosses in 2 to 2.5 h in the storms and 15 h in the Gulf (`theory/crossing.py`)? August is how the question came up, not evidence for it. The question was settled after most answers were seen, so the first three cases are exploratory; predictions P1 to P5 are to be confirmed on new cases chosen by a rule. Awaits the author.
+**Premise, draft 1** (2026-12-30, 19:06): `~/ERF-port-runs/paper/premise.md`. Walls or data, in a domain the weather crosses in 2 to 2.5 h in the storms and 15 h in the Gulf (`theory/crossing.py`)? August is how the question came up, not evidence for it. The question was settled after most answers were seen, so the first three cases are exploratory; predictions P1 to P5 are to be confirmed on new cases chosen by a rule. Awaits the author.
 
-**Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.
+**Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small domains. Whether a small domain beats its driving data is a separate, larger question and is left out.
 
 What can be claimed, as of 2026-12-30, 18:20, after the literature review (`lit/reports/`, "not found" is not "new"):
 
-1. **A fair test of side walls in very small boxes with real weather**: Davies in three forms, a plain wall with an outlet, a characteristic wall by modes; two data intervals, noise measured. That good schemes nearly tie and driving data dominates is known (Leps et al. 2019; Ahrens and Leps 2021), in idealized or larger domains; Leps et al. ask for tests at finer scales.
+1. **A fair test of side walls in very small domains with real weather**: Davies in three forms, a plain wall with an outlet, a characteristic wall by modes; two data intervals, noise measured. That good schemes nearly tie and driving data dominates is known (Leps et al. 2019; Ahrens and Leps 2021), in idealized or larger domains; Leps et al. ask for tests at finer scales.
 2. **What matters, in one unit**: data interval .28 to .62 m/s, choice of wall .04 to .09, form of Davies under .035.
 3. **How too strong a zone fails**: dp = rho du W / (3 tau) at outflow, and the false rain it makes. The rain is known, this cause was not found. The water budget of the column is consistent with it (zone +65, sinking air -37, rain 41 mm in the first hour); write "consistent with", not "caused by". The factor W / (3 tau) is in Davies (1976). Do not write "cannot be repaired locally": Lanzilao and Meyers (2022) repair it in LES.
 4. **Relaxation at inflow only against everywhere, all else equal**: the controlled test was not found; the idea is old.
 5. **A characteristic wall from the vertical modes in the actual wind, in a 3-D nonhydrostatic moist model with real data**: the combination was not found. Credit Davies (1983) and Pearson (1974) for modes at the wall, McDonald (2009) for sheared wind. It runs and does not win.
 6. **Moving the weather between driving files in three dimensions**, after Tudor and Termonia (2010).
 
-Not to be claimed: that NSCBC beats Davies, or is what makes a small box without nesting work. Davies does that as well.
+Not to be claimed: that NSCBC beats Davies, or is what makes a small domain without nesting work. Davies does that as well.
 
-Still missing: more storms and regions, an answer independent of the driving data, filling crossed with wall on this test's columns (running), rain over land in the small box, any run with real EDMF.
+Still missing: more storms and regions, an answer independent of the driving data, filling crossed with wall on this test's columns (running), rain over land in the small domain, any run with real EDMF.
 
 **Methods of the main test, for the paper** (from `c404/build.py`, `decks.py`, `score.py` and the input files).
 
