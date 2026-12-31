@@ -1084,11 +1084,24 @@ All papers in hand were read from first to last page. None answers the question 
 
 **Complex wave speeds** (`theory/complexwaves.py`). McDonald (2009) warns that strong shear makes the speeds of the modes complex. At the wall that failed (Carolina summer, west) none was complex at any hour; twelve other walls had 2 to 18 of 128 and their runs finished. So this is not the cause, and the undecided direction of the slow waves remains the likely one.
 
+### What the first review round found (2026-12-31, 15:00 to 15:45)
+
+Checked before it was taken over; numbers in `theory/review1.py`, `theory/big_ref.py`, `theory/edge_share.py`.
+- **The reference decides the ranking of the schemes, not the first answer.** Scored against our own 96 x 96 run instead of CONUS404 (three cases), the strong zone is last in December and January and third in the Gulf, the characteristic scheme and the gentle zone are within .035 m/s; the interval still costs 1.7 to 4.6 times the range of the schemes.
+- **The headline is clear for wind only.** Interval less range, share of the gentle zone's error: wind +15% (p .008), theta +4% (p .22), vapour +6% (p .08). In the outer ten cells the range (98%) exceeds the interval (65%), because of the strong zone: 37% without it.
+- With 2-hourly data the interval and the range are about equal in two of three cases.
+- 3-hourly data: the strong zone is .10 m/s ahead at the hours when files are given, .04 between, .16 behind in hours 1 and 2.
+- The error of the filled files correlates .97 with that of the hourly run: part of figure 4 says only that vigorous weather has larger errors.
+- Corrections to the method as written: winds are averaged from faces to centres and back; the share of filled values from beyond the driving columns is 14 and 17% at one boundary in December (6 h, first gap), not a third; the calibration held the domain's mass instead of using the outlet; water uses the classic WENO3, not WENO-Z; the sea temperature changes in the first hour only; the characteristic scheme takes its departures from driving data scaled to the start.
+- Words from now on: boundary and LBC scheme for wall, specified for plain wall, gentle zone for tuned Davies.
+
 ### Three sets of runs asked for by the first review round (2026-12-31, 15:45; expectations written before any of them)
 
 Eight reviewers read the draft (`paper/reviews/`, not public). Four sets of doubts can be settled by runs; the author chose three.
 
 **1. The program.** The runs' own record says `0d5ac3555-dirty`, built 18:45; d709d0ada, named as the source, was committed at 19:29. `erf_RB` is built from the committed source. December, gentle zone, hourly (`run_rb_d_davies_h1`). Expected: the same scores to the last digit given.
+
+**Outcome of 1** (15:47): as expected. December, gentle zone: 1.2041 m/s with the rebuilt program, 1.2039 with `erf_MX`; two runs of `erf_MX` itself differ as much (.0006 m/s rms at 1 h; the graphics card does not add in a fixed order). `theory/same.py`, `theory/rb_score.py`.
 
 **2. The characteristic scheme with a matrix for every column.** Carolina summer was put down to the undecided direction of slow waves in weak wind. That is not the whole of it: the growth that ended the run is a smooth inward jet, 10 to 14 cells wide, where the driving wind blows inward at 1.0 to 1.3 m/s while the mean column, from which the one matrix of the boundary is made, has almost none (`theory/west_jet.py`); at 2.67 h that matrix gives about ten times the wind at the boundary that the local column's own would (`theory/local_matrix.py`). New option `erf.nscbc_modal_wind_width`: cells along the boundary averaged for the matrix of each column; 0, as before, one matrix for all. Used here: 1, the column's own driving data, so nothing is tuned. Program `erf_LM`; decks `..._loc_h1`.
 - L1. Carolina summer runs to 12 h. If not, the explanation is wrong and the other nine are not run before the author has decided.
