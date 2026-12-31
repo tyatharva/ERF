@@ -1600,6 +1600,7 @@ struct SolverChoice {
     bool        nscbc_modal      = false;              // see ERF_ModalNSCBC.cpp
     amrex::Real nscbc_modal_cut  = amrex::Real(20.0);
     bool        nscbc_modal_wind = false;
+    amrex::Real nscbc_modal_wind_slow = amrex::Real(0.0);  // [m/s] waves that leave more slowly count as coming in
     amrex::Real nscbc_slow_tau   = amrex::Real(-1.0);  // [s] negative: every departure leaves as a wave
     amrex::Real nscbc_eps        = amrex::Real(0.5);
     amrex::Real nscbc_inflow_tke = amrex::Real(-1.0);  // negative: that of the first cell inside

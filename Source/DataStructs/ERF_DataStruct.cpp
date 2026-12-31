@@ -1591,6 +1591,7 @@ SolverChoice::init_params (int max_level, std::string pp_prefix)
     pp.queryAdd("nscbc_modal"     , nscbc_modal);
     pp.queryAdd("nscbc_modal_cut" , nscbc_modal_cut);
     pp.queryAdd("nscbc_modal_wind", nscbc_modal_wind);
+    pp.queryAdd("nscbc_modal_wind_slow", nscbc_modal_wind_slow);
     pp.queryAdd("nscbc_slow_tau"  , nscbc_slow_tau);
     pp.queryAdd("nscbc_inflow_tke", nscbc_inflow_tke);
     if ((nscbc || real_bdy_corner_w_clamp) && !use_real_bcs) {

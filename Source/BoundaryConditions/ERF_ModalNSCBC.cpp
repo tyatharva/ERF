@@ -138,7 +138,11 @@ ERF::nscbc_define_modes (const MultiFab& cons)
  * the outward wind u, and A made of the stability, the wind of every level and its shear.  The part
  * of s on the eigenvectors of A of positive speed leaves: P s, P = (1 + sign A)/2.  The wall and the
  * cells beyond it take the driving data plus P s of the first cell inside, so nothing of the model's
- * comes back in.  McDonald (2009, MWR) gives the principle.  sign A comes by Newton's iteration.
+ * comes back in.  McDonald (2009, Tellus A) gives the principle.  sign A comes by Newton's iteration.
+ *
+ * Where the wind through a wall is weak many waves have almost no speed, and which of them leave is a
+ * matter of chance from one renewal of the matrices to the next: such a wall can run away.  With
+ * erf.nscbc_modal_wind_slow = c > 0 the waves slower than c count as coming in, P = (1 + sign(A-c))/2.
  *
  * The pressure is taken from theta by hydrostatic balance and from its own column mean, which keeps
  * sound out of the wall's response: d(f/theta)/dp = -alpha theta'/theta^2 with f = p'/rho.
@@ -179,12 +183,13 @@ invert (Vector<double>& a, int m)
  * their part that leaves.
  *
  * @param[in]  p, th, al, u  pressure, virtual potential temperature, specific volume and outward wind
+ * @param[in]  slow          speed below which a wave does not leave
  * @param[out] nout          number of waves that leave, of 2n
  * @param[out] norm          Frobenius norm of P over sqrt(nout): 1 if the waves are orthogonal
  */
 static Vector<double>
 outgoing_matrix (const Vector<double>& p, const Vector<double>& th, const Vector<double>& al,
-                 const Vector<double>& u, double& nout, double& norm)
+                 const Vector<double>& u, double slow, double& nout, double& norm)
 {
     const int n = p.size(), m = 2*n;
     Vector<double> w(n), dp(n-1), s(n-1), uh(n-1), up(n-1), b(n-1), scale(m);
@@ -216,6 +221,7 @@ outgoing_matrix (const Vector<double>& p, const Vector<double>& th, const Vector
                                         + ((k < n-1) ? 0.5*om[k+1]*up[k  ] : 0.0);
         }
         for (int i = 0; i < m; ++i) { a[i*m+c] = y[i]*scale[i]; }
+        a[c*m+c] -= slow;
     }
 
     // sign A
@@ -319,7 +325,7 @@ ERF::nscbc_define_wind_modes ()
         }
 
         double nout, norm;
-        const Vector<double> mat = outgoing_matrix(p, th, al, u, nout, norm);
+        const Vector<double> mat = outgoing_matrix(p, th, al, u, solverChoice.nscbc_modal_wind_slow, nout, norm);
         Gpu::HostVector<Real> h(9*n*n);
         for (int i = 0; i < 9*n*n; ++i) { h[i] = static_cast<Real>(mat[i]); }
         Gpu::copy(Gpu::hostToDevice, h.begin(), h.end(), nscbc_wind_modes.begin() + iwall*9*n*n);
