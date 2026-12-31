@@ -1120,6 +1120,14 @@ Test of the first explanation, the undecided direction of slow waves (15:50, wri
 - C3. It is not ahead of the gentle zone on average over the ten cases against CONUS404, and in none by .05 m/s or more.
 In set 3 the characteristic scheme is this one (T4 stands as written).
 
+**Outcome of the hourly runs** (17:32; `c404/final.py`, `theory/facts.py`): all three as expected.
+- C1 holds: ten of ten reach 12 h. In Carolina summer the largest departure of the outermost column's wind below 2 km is 4.1 m/s over the 12 h.
+- C2 holds: over the nine cases that finished without the limit, the wind error changes by -.001 m/s on average, at most .007 in one case. So the limit takes the failure away and leaves the rest alone.
+- C3 holds: behind the gentle zone in all ten cases, by .105 m/s on average (.053 to .158); level with the specified scheme (-.012, -.051 to +.027, p .50).
+With ten complete cases the range of the four schemes is .227 m/s (17.8%), the interval .413 (32.9%), the difference .186 (.071 to .301, p .005); the interval is larger in nine of ten.
+
+**Is .5 a lucky value?** Four more runs with the limit at 1 m/s (Carolina summer) and 2 m/s (Carolina summer, December, Gulf), written at 17:40 before they are run. Expected: all reach 12 h and none changes the wind error by .03 m/s or more against the limit of .5.
+
 **3. The same model drives and scores** (`c404/truth.py`). CONUS404 (WRF) drives and scores the main test, which rewards a scheme that holds ERF close to it. Here ERF on 108 x 108 columns (gentle zone, hourly moved CONUS404 data) gives the driving data and the reference of the 64 x 64 runs; December, January, Gulf; gentle, strong, specified, characteristic; every 1 and 3 h, moved fields; same score, same cells.
 - T1. 3-hourly instead of hourly data cost the gentle zone more wind error than the range of the four schemes with hourly data, in all three cases.
 - T2. The specified scheme has a larger error than the gentle zone with hourly data in at least two of three.
