@@ -896,8 +896,8 @@ dp = rho du W / (3 tau), which is an upper bound here, since the zone lets the d
 | | Case | Date | Rain, mm | Draw |
 |---|---|---|---|---|
 | e1 | Oregon winter | 2004-01-02 | 1.29 | taken before the ERA5 filter |
-| e2 | Oregon summer | 2015-08-27 | see `pick7_2.out` | searched last |
-| e3 | west Gulf winter | 2018-01-24 | see `pick7_3.out` | |
+| e2 | Oregon summer | 2015-08-27 | 2.79 | 136th, searched last: such rain is rare there in summer |
+| e3 | west Gulf winter | 2018-01-24 | 6.33 | 12th |
 | e4 | west Gulf summer | 2003-07-02 | 3.28 | 11th |
 | e5 | Carolina winter | 2015-02-05 | 9.85 | 3rd |
 | e6 | Carolina summer | 2016-07-20 | 1.29 | 1st |
