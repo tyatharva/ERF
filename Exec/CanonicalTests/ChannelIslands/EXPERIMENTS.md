@@ -1,13 +1,13 @@
 # Channel Islands boundary experiments: state and log
 
-## Where things stand (2026-12-31, morning)
+## Where things stand (2026-12-31, 10:35)
 
 **The paper:** complete draft in `~/ERF-port-runs/paper/draft.md`, tables put in by `paper/build.py`; `paper/premise.md` (question, design, style), `paper/question.md` (prior work), `paper/finish_line.md` (when to stop).
 
 **Question.** In a domain the weather crosses in a few hours, which costs more: the choice of wall scheme, or the time between driving files? And does a characteristic wall (wind-aware NSCBC) do better than a well-set relaxation zone (tuned Davies)?
 
 **Answer.** The time between files. Over ten cases at sea, 3-hourly instead of hourly data adds .41 m/s to the wind error (33%); from the best to the worst of four walls it is .23 (18%). The strong Davies zone (10 cells, 7.5 s) is lowest in all ten with hourly data and tuned Davies (5 cells, 90 s) second; the plain wall is .12 behind tuned Davies, and so is the wind-aware NSCBC (nine cases).
-The strong zone makes less rain, and with 3-hourly data its lead shrinks in both storms and turns into a loss in the Gulf. NSCBC is level with the plain wall, and in one case, with almost no wind through a wall, its run failed.
+The strong zone makes less rain, and with 3-hourly data it is level with tuned Davies (.03 ahead, p .22; ahead in seven of ten). Measured with the strong zone the interval costs .48 (41%). NSCBC is level with the plain wall, and in one case, with almost no wind through a wall, its run failed.
 Moving the weather between files instead of blending it gains .12 on average, all of it in strong wind. August's lead of NSCBC does not carry over to the port: three quarters of it was a buoyancy fault, the rest is not explained (below).
 
 ### The main test: 64 x 64 x 64 at 4 km against CONUS404, 12 h, ten cases
@@ -27,7 +27,7 @@ Wind error, m/s, middle 44 x 44 cells, mean of hours 1 to 12. One program for al
 | Carolina summer | .729 | .820 | stopped at 2.95 h | 1.197 | .687 |
 | New England summer | 2.529 | 2.777 | 2.745 | 3.163 | 2.706 |
 
-The strong zone, hourly, in the order of the table: 1.136, 1.537, .688, 1.162, .736, 1.845, 1.017, 1.277, .663, 2.349 (entry of 2026-12-31, 08:25).
+The strong zone, hourly, in the order of the table: 1.136, 1.537, .688, 1.162, .736, 1.845, 1.017, 1.277, .663, 2.349 (entry of 2026-12-31, 08:25); 3-hourly: 1.436, 2.229, 1.021, 1.345, 1.093, 2.568, 1.332, 1.844, 1.175, 3.175 (entry of 10:35).
 
 Controls, hourly (December, January, Gulf): Davies with density too and no outlet 1.202, 1.662, .747; Davies at inflow only 1.210, 1.658, .772; tuned Davies in a 96 x 96 domain 1.388, 2.024, .826. Data every 2 and 6 h: entry of 2026-12-30, 22:21.
 
@@ -41,7 +41,7 @@ Read it with this in mind: CONUS404 is both the driving data and the answer, so 
 | Plain wall, 9.4 s outlet ("fl", "flather") | the same, `real_bdy_wall_flux_tau` = dx/c = 9.4 | 3 s | Cures that; the plain wall to use |
 | Davies, August | 10 cells, 7.5 s | 3 s | Best wind with perfect data (0.32 m/s) and in January at 11 h (0.84), but loses 37% of the rain with hourly blended data |
 | Davies, tuned | 5 cells, 90 s ("dfl" with the 9.4 s outlet) | 3 s | Second to the strong zone in wind in all ten cases, with more rain |
-| Davies, strong | 10 cells, 7.5 s, with the outlet | 3 s | Lowest wind error in all ten cases with hourly data; less rain; behind tuned Davies in the Gulf with 3-hourly data |
+| Davies, strong | 10 cells, 7.5 s, with the outlet | 3 s | Lowest wind error in all ten cases with hourly data; less rain; level with tuned Davies with 3-hourly data |
 | NSCBC, August form | `nscbc` true; copies the interior at outflow | 3 s | Dropped (needs a moisture zone and a mass controller, which August's had or lacked unseen) |
 | NSCBC, sound-wave ("char") | + `nscbc_characteristic_outflow` | 3 s | Behind the others |
 | NSCBC, ghost cells ("paper") | + `nscbc_ghost_cell` | 0.75 s | Dropped |
@@ -1052,6 +1052,27 @@ U2. In the five cases with fast flow (Oregon winter, Oregon summer, west Gulf wi
 U3. In the two calm ones (west Gulf summer, Carolina summer) it is no better than tuned Davies, as in the Gulf.
 U4. Measured with the strong zone instead of tuned Davies, the interval still costs more on average over ten cases than the range of the four walls, p under .05.
 If U2 fails, the advice "strong if the data are frequent and trusted" stands and gets firmer; if U4 fails, the first answer holds for tuned Davies only and the paper says so. No further runs follow from this, whatever it shows.
+
+**Strong zone with 3-hourly data in the seven evaluation cases: U1, U2, U4 held, U3 failed** (2026-12-31, 10:35; `strong3h.out`, `t/u1to4.txt`, `t/u_extra.txt`, `c404/final.txt`; `erf_MX`, all seven finished). Wind error, middle, mean of hours 1 to 12, m/s.
+
+| Case | Strong, 3-hourly | Tuned, 3-hourly | Strong less tuned, 3-hourly (hourly) | Interval, strong / tuned |
+|---|---|---|---|---|
+| Oregon winter | 1.345 | 1.387 | -.041 (-.095) | .184 / .130 |
+| Oregon summer | 1.093 | 1.241 | -.147 (-.086) | .358 / .419 |
+| west Gulf winter | 2.568 | 2.644 | -.076 (-.118) | .723 / .681 |
+| west Gulf summer | 1.332 | 1.263 | +.069 (-.059) | .315 / .187 |
+| Carolina winter | 1.844 | 1.853 | -.009 (-.096) | .567 / .480 |
+| Carolina summer | 1.175 | 1.197 | -.022 (-.066) | .512 / .468 |
+| New England summer | 3.175 | 3.163 | +.012 (-.180) | .826 / .634 |
+
+U1 **held**, at its limit: gain smaller than hourly in six of seven; in Oregon summer it grew.
+U2 **held**, at its limit: ahead in four of the five fast cases (New England .012 behind).
+U3 **failed**: behind in the west Gulf summer, .022 ahead in the Carolina summer.
+U4 **held**: interval (strong) less the range of the four walls +.253 (+.135 to +.372), p .0009, ten cases, more in nine (not Oregon winter); seven new +.242 (+.081 to +.402), p .010.
+Over ten cases, 3-hourly, strong less tuned -.027 (-.072 to +.019), p .22; the seven fast -.052, p .035. The interval costs the strong zone .481 (41%), 2.1 times the range, and .068 more than tuned Davies (p .012). Rain, 3-hourly: less than tuned in eight of ten, 10% less on average.
+In the paper: the first answer holds with either zone; the advice is a strong zone for frequent and trusted data, else a gentle one. Limit 5 is gone. No further runs planned.
+
+**Literature search closed** (2026-12-31; `theory/NOTES.md` 45 and 46 in the runs folder): three Scopus lists from the author, no work found that answers the question first. New in the draft: Yagi and Okamura 1978, Tian et al. 2004, Skamarock et al. 2018 (hourly and 3-hourly nearly equal in a domain five times wider with a coarser driving run) and others.
 
 ## For the paper
 
