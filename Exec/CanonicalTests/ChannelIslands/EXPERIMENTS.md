@@ -1096,6 +1096,9 @@ Eight reviewers read the draft (`paper/reviews/`, not public). Four sets of doub
 - L3. It is still not ahead of the gentle zone on average against CONUS404.
 - L4. What it gains, it gains where the wind differs most along a boundary: the calm cases.
 
+**L1 failed** (15:49, `run_m_e6_loc_h1`): with a matrix for every column Carolina summer stops at 1.54 h, sooner than with one (2.95 h), again at the western boundary at the lowest level. From column to column the matrix there lets out between 17 and 97 of the 128 waves. So the mean column is not the cause, and the other nine cases are not run with this form.
+Test of the first explanation, the undecided direction of slow waves (15:52, written before it is run): `erf.nscbc_modal_wind_slow` = 0.5 m/s counts every wave that leaves more slowly than that as coming in, so that it takes the driving data; .5 is the dead band the scheme already has for its inflow (`nscbc_eps`), not a tuned number. If slow waves are the cause, Carolina summer gets past 3 h with it, with one matrix per boundary; a larger value (1, 2) should then do as well. If it stops all the same, the cause stays open and the paper says so. Tests are not scored.
+
 **3. The same model drives and scores** (`c404/truth.py`). CONUS404 (WRF) drives and scores the main test, which rewards a scheme that holds ERF close to it. Here ERF on 112 x 112 columns (gentle zone, hourly moved CONUS404 data) gives the driving data and the reference of the 64 x 64 runs; December, January, Gulf; gentle, strong, specified, characteristic; every 1 and 3 h, moved fields; same score, same cells.
 - T1. 3-hourly instead of hourly data cost the gentle zone more wind error than the range of the four schemes with hourly data, in all three cases.
 - T2. The specified scheme has a larger error than the gentle zone with hourly data in at least two of three.
