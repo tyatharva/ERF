@@ -85,7 +85,7 @@ Davies 5 cells at 90 s, `real_bdy_wall_flux_tau` = dx/c, driving files moved bet
 
 ### Known faults, not fixed
 
-Tuned Davies in the 96 x 96 Gulf box stopped at 11.1 h, suddenly, in calm weather near the north wall; cause not known. The outlet steers toward the files' unbalanced air mass and holds the box about 0.5 hPa too high. The wind-aware wall with a zone at inflow can fail where two outflow walls meet.
+The outlet steers toward the files' unbalanced air mass and holds the box about 0.5 hPa too high. The wind-aware wall with a zone at inflow can fail where two outflow walls meet.
 
 ### Proposed, not started
 
@@ -821,6 +821,15 @@ finished. To find it: run again with output every minute from 11 h (17 min, no r
 With 1 and 3 h this gives four intervals. Time between files over time to cross the domain (2.4, 2.1, 15 h): storms 0.4, 0.8 to 1.0, 1.3 to 1.4, 2.5 to 2.9; Gulf 0.07, 0.13, 0.2, 0.4.
 Expected: (a) error grows with the interval in every case and for every wall; (b) in the storms data every 2 h already costs over 0.1 m/s against hourly, more than the choice of wall (0.06 to 0.09), and 6 h costs more than 3 h; (c) in the Gulf even 6 h costs under 0.1 m/s,
 because the ratio stays under 0.5; (d) Davies stays ahead by 0.05 or more at 2 h in both storms, and at 6 h the three walls tie (within 0.05). If (c) fails, the crossing time is not what decides, and the paper must not say so.
+
+**Why the larger Gulf domain stopped, and the fix** (2026-12-30, 19:30). A fault in MYNN 2.5 in single precision, not in a wall. `calc_Rf` puts the floor 1.2e-7 under the shear number GM; the equilibrium q of the next line used the shear without it. In unstable air
+with almost no shear the limiter then lets go and SM, normally at most 0.98, runs into a pole. The fix uses one floor in both (`Source/PBL/ERF_ComputeDiffusivityMYNN25.cpp`).
+
+- Formula alone, 2e7 random states (`theory/mynn_sm.py`): single precision up to 9.5e5; double precision 0.97; single precision with the fix 0.97.
+- In the model, following the old formula for 12 h of the Gulf (`theory/smdiag.py`, `erf_MXdiag`): 299 runaways, 29 over 10, 2 over 100, largest 218, all with GM under the floor; the fixed formula gives at most 0.82 for the same air. None of these kicked the wind.
+- Size that matters (`tools/smset.sh`, `erf_MXset`): at the cells where the old formula ran away by itself, SM set to 1e3 does nothing visible, 1e4 and 1e5 stop the model in that step.
+- How often: about 1% of the runaways over 10 pass 1000 in the formula alone, so about 0.3 per Gulf run; seen: 3 one-step spikes in 9 Gulf runs (this one, full Davies at step 13885, wind-aware NSCBC at 2802), none in the winter runs, where almost shearless unstable air is 35 to 100 times rarer (`theory/shearless.py`).
+- Ordinary weather is unchanged: after 1 h of December the fixed program differs from the old by 0.0008 m/s, as the old does from itself (`theory/same1h.py`). So earlier results stand. A run does not repeat bit for bit on the GPU, and the spike did not come back when the old program was run again: the crash itself was not reproduced, its cause was.
 
 ## For the paper
 
