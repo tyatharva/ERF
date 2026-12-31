@@ -4,23 +4,40 @@
 #include <string>
 #include <iostream>
 #include <cmath>
-#include <limits>
 
 #include <AMReX_ParmParse.H>
 #include <AMReX_Print.H>
+#include <AMReX_String.H>
 #include <AMReX_Gpu.H>
 #include <AMReX_Geometry.H>
 
-#include <ERF_Constants.H>
-#include <ERF_IndexDefines.H>
-#include <ERF_AdvStruct.H>
-#include <ERF_DampingStruct.H>
-#include <ERF_DiffStruct.H>
-#include <ERF_EBStruct.H>
-#include <ERF_SpongeStruct.H>
-#include <ERF_TurbStruct.H>
-#include <ERF_TurbPertStruct.H>
+#include "ERF_Constants.H"
+#include "ERF_IndexDefines.H"
+#include "ERF_LengthScaleCellSize.H"
+#include "ERF_AdvStruct.H"
+#include "ERF_DampingStruct.H"
+#include "ERF_DiffStruct.H"
+#include "ERF_EBStruct.H"
+#include "ERF_SpongeStruct.H"
+#include "ERF_TurbStruct.H"
+#include "ERF_TurbPertStruct.H"
+#include "ERF_RadStruct.H"
+#include "ERF_ShocTransportStruct.H"
+#include "ERF_CanopyTurbStruct.H"
+#include "ERF_MOSTUtils.H"
+#include "ERF_SaturationUtils.H"
+#include "ERF_TerrainReconstruction.H"
 
+/**
+ * Enum of possible plotfile types.
+ */
+AMREX_ENUM(PlotFileType,
+    None, Amrex, Netcdf
+);
+
+/**
+ * @brief Indices for map scale factors on mass and face grids.
+ */
 enum MapFacType {
 //  This version assumes isotropic
     m_x, u_x, v_x, num,
@@ -30,110 +47,698 @@ enum MapFacType {
 //  m_y, u_y, v_y, num
 };
 
+/**
+ * @brief Stress tensor component indices.
+ */
 enum TauType {
     tau11, tau22, tau33, tau12, tau13, tau23, tau21, tau31, tau32
 };
 
+/**
+ * @brief Initial-condition source used to populate the ERF state.
+ */
 AMREX_ENUM(InitType,
     None, Input_Sounding, NCFile, WRFInput, Metgrid, Uniform, ConstantDensity, ConstantDensityLinearTheta,
-    Isentropic, MoistBaseState, HindCast
+    Isentropic, MoistBaseState, CustomBinary
 );
 
+/**
+ * @brief Interpretation of input sounding profiles.
+ */
 AMREX_ENUM(SoundingType,
     ConstantDensity, Ideal, Isentropic, DryIsentropic
 );
 
+/**
+ * @brief Large-scale atmospheric boundary-layer driver type.
+ */
 AMREX_ENUM(ABLDriverType,
     None, PressureGradient, GeostrophicWind
 );
 
+/**
+ * @brief Multilevel coupling strategy.
+ */
 AMREX_ENUM(CouplingType,
     OneWay, TwoWay
 );
 
+/**
+ * @brief Values of the deprecated erf.substepping_type; read only to map them onto
+ *        TimesteppingType.
+ */
 AMREX_ENUM(SubsteppingType,
     None, Implicit
 );
 
+/**
+ * @brief Compressibility of the equations solved at a level.
+ *
+ * FullyCompressible solves the compressible equations with acoustic substepping.
+ * Anelastic holds the density at its base-state value and projects the velocity.
+ * PseudoIncompressible evolves the density and (rho theta) as FullyCompressible does, with the
+ * buoyancy -(rho - rho0) g, and projects the velocity to satisfy div(rho0 theta0 u) = 0 with a
+ * variable-coefficient solve; like Anelastic it never substeps acoustically.
+ */
+AMREX_ENUM(CompressibilityType,
+    FullyCompressible, Anelastic, PseudoIncompressible
+);
+
+/**
+ * @brief Horizontal pressure-gradient formulation with terrain-fitted coordinates.
+ *
+ * ChainRule:         dp/dx along the coordinate surface minus the terrain slope times dp/dz
+ * HydrostaticHybrid: as ChainRule, but the hydrostatic part of p' is carried to the height
+ *                    of the face along dp'/dz = -g rho' and only the remainder
+ *                    dp'/dz + g rho' is differenced
+ */
+AMREX_ENUM(GradpType,
+    ChainRule, HydrostaticHybrid
+);
+
+/**
+ * @brief Values of the deprecated erf.anelastic_type; read only to map them onto
+ *        TimesteppingType.
+ */
+AMREX_ENUM(AnelasticType,
+    RK2, MidPoint
+);
+
+/**
+ * @brief Time integrator used at a level.
+ *
+ * At a FullyCompressible level:
+ *   RK3_ImplicitSubstep is the three-stage RK3 with implicit acoustic substepping;
+ *   RK3_NoSubstepping is the three-stage SSP-RK3 with no acoustic substepping.
+ * At an Anelastic or PseudoIncompressible level (never any acoustic substepping):
+ *   RK2 is the SSP (Heun) scheme: both stages advance a full timestep from the old
+ *   state and the second averages the two slow sources;
+ *   MidPoint advances only a half timestep in the first stage, which makes the
+ *   vertical diffusion second order in time with an implicit solve in the first
+ *   stage alone.
+ */
+AMREX_ENUM(TimesteppingType,
+    RK3_ImplicitSubstep, RK3_NoSubstepping, RK2, MidPoint
+);
+
+/**
+ * @brief Vertical mesh representation.
+ */
 AMREX_ENUM(MeshType,
     ConstantDz, StretchedDz, VariableDz
 );
 
+/**
+ * @brief Linear solver for the anelastic or pseudo-incompressible projection on a terrain-fitted mesh.
+ *
+ * gmres_fft is GMRES with ERF's TerrainPoisson operator and an FFT preconditioner (needs the
+ * FFT build).  mlmg and gmres_mlmg use amrex::MLTerrainPoisson (AMReX-Codes/amrex#6030), the
+ * same stencil with zero flux through the Neumann faces, solved by geometric multigrid
+ * alone or as the preconditioner of GMRES; they need no FFT.
+ */
+AMREX_ENUM(TerrainPoissonSolver,
+    gmres_fft, mlmg, gmres_mlmg
+);
+
+/**
+ * @brief Terrain and immersed-boundary representation.
+ */
 AMREX_ENUM(TerrainType,
     None, StaticFittedMesh, MovingFittedMesh, EB, ImmersedForcing
 );
 
+/**
+ * @brief Building representation.
+ */
 AMREX_ENUM(BuildingsType,
     None, ImmersedForcing
 );
 
+/**
+ * @brief Moisture transport representation.
+ */
 AMREX_ENUM(MoistureModelType,
     Eulerian, Lagrangian, Undefined
 );
 
+/**
+ * @brief Moisture and microphysics model.
+ */
 AMREX_ENUM(MoistureType,
-    SAM, SAM_NoIce, SAM_NoPrecip_NoIce, Kessler, Kessler_NoRain, SatAdj, Morrison, Morrison_NoIce, WSM6, SuperDroplets, MoistNoCondensation, None
+    SAM, SAM_NoIce, SAM_NoPrecip_NoIce, Kessler, Kessler_NoRain, SatAdj, Morrison, Morrison_NoIce, WSM6, WDM6, SuperDroplets, MoistNoCondensation, SBM, None
 );
 
+/**
+ * @brief Wind-farm model.
+ */
 AMREX_ENUM(WindFarmType,
     Fitch, EWP, SimpleAD, GeneralAD, None
 );
 
+/**
+ * @brief Coordinate system used for wind-farm locations.
+ */
 AMREX_ENUM(WindFarmLocType,
     lat_lon, x_y, None
 );
 
+/**
+ * @brief Land-surface model.
+ */
 AMREX_ENUM(LandSurfaceType,
-    SLM, MM5, None, NOAHMP
+    SLM, NOAHMP, None
 );
 
+/**
+ * @brief Urban model.
+ */
+AMREX_ENUM(UrbanType,
+    None
+);
+
+/**
+ * @brief Radiation model.
+ */
 AMREX_ENUM(RadiationType,
-    None, RRTMGP
+    None, RRTMGP, Simple, TwoStream
 );
 
+/**
+ * @brief Coordinate-axis selector.
+ */
 enum struct Coord {
     x, y, z
 };
 
 // These are used as integers so must be enum not enum struct
+/**
+ * @brief Rayleigh damping profile component indices.
+ */
 enum Rayleigh {
     ubar, vbar, wbar, thetabar, nvars
 };
 
 // These are used as integers so must be enum not enum struct
+/**
+ * @brief Sponge reference-state component indices.
+ */
 enum Sponge {
     ubar_sponge, vbar_sponge, nvars_sponge
 };
 
+static const std::string BoundaryFaceName[] = {"xlo", "ylo", "zlo", "xhi", "yhi", "zhi"};
+
+/**
+ * @brief The moisture data carried by the active microphysics scheme.
+ *
+ * This struct is the single source of truth for the question "which moisture
+ * quantities does this run actually have?".  Everything downstream of the
+ * microphysics -- source terms, turbulence closures, and every output path
+ * (3D plotfiles, 2D plotfiles, subvolumes) -- answers that question by querying
+ * this struct instead of enumerating MoistureType values, so a newly added
+ * scheme only has to declare its layout once, in from_moisture_model() below.
+ *
+ * Two kinds of index live here:
+ *
+ *   1. Conserved-state components (qv ... nn).  Absolute component indices into
+ *      the conserved state array, i.e. one of RhoQ1_comp ... RhoQ11_comp.  They
+ *      name the *rho-weighted* species: state(i,j,k,qv) is rho*qv, so an output
+ *      path must divide by Rho_comp to recover the mixing ratio.
+ *
+ *   2. qmoist diagnostic slots (rain_accum ... cond_rate).  Indices into the
+ *      per-level qmoist vector that is filled from
+ *      Microphysics::Get_Qmoist_Ptr(lev,idx).  Each scheme chooses that
+ *      layout independently, so the slot numbers differ between schemes and are
+ *      recorded per scheme below.
+ *
+ * In both cases the value is `absent` when the active scheme does not carry the
+ * quantity, so `index >= 0` is the criterion for "this exists and is meaningful
+ * to write".  That is deliberately *not* the same test as "the storage is
+ * allocated": several schemes allocate a wider state than they integrate (the
+ * Morrison class always allocates eleven moist components, so Morrison_NoIce
+ * owns ice slots it never fills), and writing those slots to a plotfile would
+ * publish untouched memory as if it were data.
+ */
 struct MoistureComponentIndices {
-    int qv = -1;  // Water vapor
-    int qc = -1;  // Cloud liquid water
-    int qi = -1;  // Cloud ice
-    int qr = -1;  // Rain
-    int qs = -1;  // Snow
-    int qg = -1;  // Graupel
-    int nc = -1;  // number concentration for cloud liquid water
-    int ni = -1;  // number concentration for cloud ice
-    int nr = -1;  // number concentration for rain
-    int ns = -1;  // number concentration for snow
-    int ng = -1;  // number concentration for graupel
 
-    // Constructor for easy initialization
+    // Sentinel values shared by both kinds of index above.
+    static constexpr int absent = -1;              //!< not carried by the active scheme
+    static constexpr int computed_from_state = -2; //!< carried, but derived at output
+                                                   //!< time from the conserved state
+                                                   //!< rather than read from a qmoist slot
+
+    // ---------------------------------------------------------------------
+    // Conserved-state components: mass mixing ratios (rho-weighted)
+    // ---------------------------------------------------------------------
+    int qv = absent;  //!< water vapor
+    int qc = absent;  //!< cloud liquid water
+    int qi = absent;  //!< cloud ice
+    int qr = absent;  //!< rain
+    int qs = absent;  //!< snow
+    int qg = absent;  //!< graupel
+
+    // ---------------------------------------------------------------------
+    // Conserved-state components: number concentrations (rho-weighted)
+    // state(i,j,k,n*) is rho * (#/kg) = #/m^3; WDM6 uses this value directly
+    // as its concentration, Morrison divides by rho to get #/kg.
+    // ---------------------------------------------------------------------
+    int nc = absent;  //!< cloud liquid water number
+    int ni = absent;  //!< cloud ice number
+    int nr = absent;  //!< rain number
+    int ns = absent;  //!< snow number
+    int ng = absent;  //!< graupel number
+    // CCN / total aerosol number. Unlike every other number concentration above,
+    // this has no companion mass species: it is an aerosol reservoir that
+    // exchanges number with nc and nr through activation and evaporation rather
+    // than a hydrometeor count. Kept distinct from ni, which is cloud ice number,
+    // even though some schemes place the two in the same conserved-state slot.
+    int nn = absent;  //!< CCN / total aerosol number
+
+    // ---------------------------------------------------------------------
+    // qmoist diagnostic slots
+    //
+    // These are *not* conserved-state components; they index the qmoist vector
+    // handed out by the microphysics interface.  Slot numbers are scheme
+    // specific, which is exactly why they belong in this per-scheme map.
+    // ---------------------------------------------------------------------
+    //
+    // The accumulations are what reached the ground, in mm of liquid water:
+    // rain, snow and graupel each hold that species alone, and precip_accum
+    // holds everything that fell out -- those three plus whatever cloud water
+    // and cloud ice the scheme sediments -- so it can exceed their sum.
+    int rain_accum    = absent;  //!< accumulated surface rain
+    int snow_accum    = absent;  //!< accumulated surface snow
+    int graupel_accum = absent;  //!< accumulated surface graupel
+    int precip_accum  = absent;  //!< accumulated surface precipitation, all species
+    int rel_hum       = absent;  //!< relative humidity
+    int cond_rate     = absent;  //!< condensation rate
+
+    /**
+     * @brief Construct the conserved-state component map.
+     *
+     * Prefer from_moisture_model() for production code: it fills in the qmoist
+     * diagnostic slots as well.  This constructor exists for the callers -- unit
+     * tests and kernels exercised in isolation -- that only need the state map.
+     *
+     * @param qv_comp Water vapor component index.
+     * @param qc_comp Cloud liquid water component index.
+     * @param qi_comp Cloud ice component index.
+     * @param qr_comp Rain component index.
+     * @param qs_comp Snow component index.
+     * @param qg_comp Graupel component index.
+     * @param nc_comp Cloud liquid water number concentration component index.
+     * @param ni_comp Cloud ice number concentration component index.
+     * @param nr_comp Rain number concentration component index.
+     * @param ns_comp Snow number concentration component index.
+     * @param ng_comp Graupel number concentration component index.
+     * @param nn_comp CCN / total aerosol number concentration component index.
+     */
     MoistureComponentIndices (int qv_comp, int qc_comp,
-                              int qi_comp=-1,
-                              int qr_comp=-1,
-                              int qs_comp=-1,
-                              int qg_comp=-1,
-                              int nc_comp=-1,
-                              int ni_comp=-1,
-                              int nr_comp=-1,
-                              int ns_comp=-1,
-                              int ng_comp=-1)
+                              int qi_comp=absent,
+                              int qr_comp=absent,
+                              int qs_comp=absent,
+                              int qg_comp=absent,
+                              int nc_comp=absent,
+                              int ni_comp=absent,
+                              int nr_comp=absent,
+                              int ns_comp=absent,
+                              int ng_comp=absent,
+                              int nn_comp=absent)
         : qv(qv_comp), qc(qc_comp), qi(qi_comp), qr(qr_comp), qs(qs_comp), qg(qg_comp),
-                       nc(nc_comp), ni(ni_comp), nr(nr_comp), ns(ns_comp), ng(ng_comp) {}
+                       nc(nc_comp), ni(ni_comp), nr(nr_comp), ns(ns_comp), ng(ng_comp),
+                       nn(nn_comp) {}
 
-    // Default constructor
-    MoistureComponentIndices() = default;
+    /**
+     * @brief Construct an empty map, i.e. a dry run.
+     */
+    MoistureComponentIndices () = default;
+
+    /**
+     * @brief Build the complete index map -- conserved-state components and
+     *        qmoist diagnostic slots -- for a moisture model.
+     *
+     * This is the one place a scheme declares what it carries.  The conserved
+     * layout must match the component the scheme reads and writes in its
+     * Copy_State_to_Micro / Copy_Micro_to_State pair, and the qmoist slots must
+     * match the order the scheme installs in its MicVarMap.  A slot that a
+     * scheme allocates but never fills is left `absent` on purpose: see the
+     * class comment for why allocation is not the criterion here.
+     *
+     * @param moisture_type Active moisture/microphysics model.
+     */
+    static MoistureComponentIndices
+    from_moisture_model (const MoistureType moisture_type)
+    {
+        MoistureComponentIndices mi;
+
+        switch (moisture_type) {
+
+        case MoistureType::None:
+            // Dry: no moisture data of any kind.
+            break;
+
+        case MoistureType::MoistNoCondensation:
+        case MoistureType::SAM_NoPrecip_NoIce:
+        case MoistureType::Kessler_NoRain:
+            // Vapor plus suspended cloud water, no precipitation and no
+            // accumulation diagnostics.
+            mi.qv = RhoQ1_comp;
+            mi.qc = RhoQ2_comp;
+            break;
+
+        case MoistureType::SatAdj:
+            // As above, but relative humidity is recovered from the state at
+            // output time rather than stored: SatAdj publishes no qmoist arrays.
+            mi.qv      = RhoQ1_comp;
+            mi.qc      = RhoQ2_comp;
+            mi.rel_hum = computed_from_state;
+            break;
+
+        case MoistureType::Kessler:
+            // Warm rain in three moist components; qmoist is {rain_accum}.
+            // Rain is the only species that falls, so the precipitation total
+            // is the rain accumulation itself.
+            mi.qv           = RhoQ1_comp;
+            mi.qc           = RhoQ2_comp;
+            mi.qr           = RhoQ3_comp;
+            mi.rain_accum   = 0;
+            mi.precip_accum = 0;
+            break;
+
+        case MoistureType::SBM:
+            // SBM stores the distribution in an auxiliary state.  These two
+            // compact liquid lanes are projections for host compatibility.
+            mi.qv = RhoQ1_comp;
+            mi.qc = RhoQ2_comp;
+            mi.qr = RhoQ3_comp;
+            break;
+
+        case MoistureType::SAM_NoIce:
+            // The SAM class always allocates six moist components, so rain sits
+            // in the fourth slot even with the ice species switched off.
+            mi.qv           = RhoQ1_comp;
+            mi.qc           = RhoQ2_comp;
+            mi.qr           = RhoQ4_comp;
+            mi.rain_accum   = 0;
+            mi.precip_accum = 3;
+            break;
+
+        case MoistureType::SAM:
+        case MoistureType::WSM6:
+            // Single-moment mixed phase; qmoist is
+            // {rain_accum, snow_accum, graupel_accum, precip_accum}.
+            mi.qv            = RhoQ1_comp;
+            mi.qc            = RhoQ2_comp;
+            mi.qi            = RhoQ3_comp;
+            mi.qr            = RhoQ4_comp;
+            mi.qs            = RhoQ5_comp;
+            mi.qg            = RhoQ6_comp;
+            mi.rain_accum    = 0;
+            mi.snow_accum    = 1;
+            mi.graupel_accum = 2;
+            mi.precip_accum  = 3;
+            break;
+
+        case MoistureType::Morrison:
+            // Two-moment mixed phase: six mass species followed by five number
+            // concentrations.
+            mi.qv          = RhoQ1_comp;
+            mi.qc          = RhoQ2_comp;
+            mi.qi          = RhoQ3_comp;
+            mi.qr          = RhoQ4_comp;
+            mi.qs          = RhoQ5_comp;
+            mi.qg          = RhoQ6_comp;
+            mi.nc          = RhoQ7_comp;
+            mi.ni          = RhoQ8_comp;
+            mi.nr          = RhoQ9_comp;
+            mi.ns          = RhoQ10_comp;
+            mi.ng          = RhoQ11_comp;
+            mi.rain_accum    = 0;
+            mi.snow_accum    = 1;
+            mi.graupel_accum = 2;
+            mi.precip_accum  = 3;
+            break;
+
+        case MoistureType::Morrison_NoIce:
+            // Liquid-only Morrison: the class still allocates all eleven moist
+            // components, but only vapor, cloud water and rain -- and the cloud
+            // and rain numbers -- are integrated, so the frozen species and
+            // their numbers stay absent here.
+            mi.qv         = RhoQ1_comp;
+            mi.qc         = RhoQ2_comp;
+            mi.qr         = RhoQ4_comp;
+            mi.nc           = RhoQ7_comp;
+            mi.nr           = RhoQ9_comp;
+            mi.rain_accum   = 0;
+            mi.precip_accum = 3;
+            break;
+
+        case MoistureType::WDM6:
+            // Double-moment warm phase on top of single-moment ice: nn is the
+            // aerosol reservoir and takes the slot Morrison uses for ice number,
+            // and there are no snow or graupel numbers.
+            mi.qv          = RhoQ1_comp;
+            mi.qc          = RhoQ2_comp;
+            mi.qi          = RhoQ3_comp;
+            mi.qr          = RhoQ4_comp;
+            mi.qs          = RhoQ5_comp;
+            mi.qg          = RhoQ6_comp;
+            mi.nc          = RhoQ7_comp;
+            mi.nn          = RhoQ8_comp;
+            mi.nr          = RhoQ9_comp;
+            mi.rain_accum    = 0;
+            mi.snow_accum    = 1;
+            mi.graupel_accum = 2;
+            mi.precip_accum  = 3;
+            break;
+
+        case MoistureType::SuperDroplets:
+            // Lagrangian microphysics that still carries the six Eulerian mass
+            // species.  Its qmoist layout is its own (see the MicVarMap in
+            // SuperDropletsMoist::Init): the graupel accumulation slot exists
+            // but is never filled, so it stays absent.
+            mi.qv         = RhoQ1_comp;
+            mi.qc         = RhoQ2_comp;
+            mi.qi         = RhoQ3_comp;
+            mi.qr         = RhoQ4_comp;
+            mi.qs         = RhoQ5_comp;
+            mi.qg         = RhoQ6_comp;
+            mi.cond_rate    = 3;
+            mi.rel_hum      = 7;
+            mi.rain_accum   = 8;
+            mi.snow_accum   = 10;
+            mi.precip_accum = 11;
+            break;
+
+        default:
+            amrex::Abort("Unknown MoistureType in MoistureComponentIndices::from_moisture_model");
+        }
+
+        return mi;
+    }
+
+    /**
+     * @brief An ordered list of conserved-state components forming an aggregate
+     *        moisture output variable (qt, qn, qp, moist_density).
+     *
+     * Only the species the active scheme carries are appended, so a consumer can
+     * sum the list without first asking which ones exist.
+     */
+    struct CompList {
+        static constexpr int max_size = 6; //!< qv, qc, qi, qr, qs, qg
+        int comp[max_size] = {absent, absent, absent, absent, absent, absent};
+        int size = 0;
+
+        //! Append a component, ignoring the ones the scheme does not carry.
+        void append (int c) {
+            if ( (c >= 0) && (size < max_size) ) { comp[size++] = c; }
+        }
+        [[nodiscard]] bool empty () const { return (size == 0); }
+    };
+
+    /**
+     * @brief Components summed for total water, "qt": every mass mixing ratio.
+     *
+     * Number concentrations are excluded -- they are counts, not masses.
+     */
+    [[nodiscard]] CompList total_water_comps () const {
+        CompList list;
+        list.append(qv); list.append(qc); list.append(qi);
+        list.append(qr); list.append(qs); list.append(qg);
+        return list;
+    }
+
+    /**
+     * @brief Components summed for non-precipitating water, "qn": vapor plus the
+     *        suspended condensate.  Also the moist part of "moist_density".
+     */
+    [[nodiscard]] CompList nonprecipitating_comps () const {
+        CompList list;
+        list.append(qv); list.append(qc); list.append(qi);
+        return list;
+    }
+
+    /**
+     * @brief Components summed for precipitating water, "qp": the falling species.
+     */
+    [[nodiscard]] CompList precipitating_comps () const {
+        CompList list;
+        list.append(qr); list.append(qs); list.append(qg);
+        return list;
+    }
+
+    /**
+     * @brief Test whether a conserved-state component holds one of the moisture
+     *        variables this scheme carries.
+     *
+     * Use this rather than enumerating moisture models when deciding whether a
+     * "rhoQn" state component is meaningful for the active scheme.
+     *
+     * @param comp Absolute component index into the conserved state array.
+     */
+    [[nodiscard]] bool has_comp (int comp) const {
+        return ( (comp >= 0) &&
+                 ( (comp == qv) || (comp == qc) || (comp == qi) ||
+                   (comp == qr) || (comp == qs) || (comp == qg) ||
+                   (comp == nc) || (comp == ni) || (comp == nr) ||
+                   (comp == ns) || (comp == ng) || (comp == nn) ) );
+    }
+
+    /**
+     * @brief Test whether the active scheme carries rain, snow and graupel in the
+     *        RhoQ4/RhoQ5/RhoQ6 slots assumed by erf_derreflectivity and
+     *        erf_dermaxreflectivity.
+     *
+     * Those kernels read the precipitating species by hardcoded component, so this
+     * checks the layout and not just the presence of the species.
+     */
+    [[nodiscard]] bool has_reflectivity_species () const {
+        return ( (qr == RhoQ4_comp) && (qs == RhoQ5_comp) && (qg == RhoQ6_comp) );
+    }
+
+    /**
+     * @brief Test whether the active scheme carries any moisture at all.
+     *
+     * Every moist scheme allocates water vapor, so this is equivalent to testing
+     * moisture_type != MoistureType::None without needing the enum.
+     */
+    [[nodiscard]] bool has_moisture () const { return (qv >= 0); }
+
+    /**
+     * @brief The conserved-state component behind a single-species output name,
+     *        or `absent` if the name is not a single species or the scheme does
+     *        not carry it.
+     *
+     * An output path can use this to copy a species without repeating the
+     * name-to-component mapping.
+     *
+     * @param name Derived or plot variable name.
+     */
+    [[nodiscard]] int comp_for_var (const std::string& name) const {
+        if (name == "qv")     { return qv; }
+        if (name == "qc")     { return qc; }
+        if (name == "qi")     { return qi; }
+        if (name == "qrain")  { return qr; }
+        if (name == "qsnow")  { return qs; }
+        if (name == "qgraup") { return qg; }
+        if (name == "nc")     { return nc; }
+        if (name == "ni")     { return ni; }
+        if (name == "nr")     { return nr; }
+        if (name == "ns")     { return ns; }
+        if (name == "ng")     { return ng; }
+        if (name == "nn")     { return nn; }
+        return absent;
+    }
+
+    /**
+     * @brief The qmoist slot behind a moist diagnostic output name.
+     *
+     * Returns `absent` when the scheme does not provide the diagnostic, and
+     * `computed_from_state` when it does provide it but not through a qmoist
+     * array -- in that case the caller must derive it from the conserved state.
+     *
+     * @param name Derived or plot variable name.
+     */
+    [[nodiscard]] int qmoist_index_for_var (const std::string& name) const {
+        if (name == "rain_accum")        { return rain_accum; }
+        if (name == "snow_accum")        { return snow_accum; }
+        if (name == "graupel_accum")     { return graupel_accum; }
+        if (name == "precip_accum")      { return precip_accum; }
+        if (name == "rel_humidity")      { return rel_hum; }
+        if (name == "condensation_rate") { return cond_rate; }
+        return absent;
+    }
+
+    /**
+     * @brief Whether this map decides a variable's availability, and if so
+     *        whether the variable is available.
+     */
+    struct VarAvailability {
+        bool governed  = false; //!< the name is a moisture output variable
+        bool available = false; //!< the active scheme carries the data behind it
+    };
+
+    /**
+     * @brief Classify an output variable name against this index map.
+     *
+     * This is the one table pairing output names with the data behind them.  It
+     * is driven off the scheme's index map rather than an enumerated list of
+     * moisture models, so it stays correct as schemes are added.  Names with no
+     * moisture dependence come back not-governed, which lets a caller walk a
+     * mixed list of variable names and only defer to this map where it applies.
+     *
+     * @param name Derived or plot variable name.
+     */
+    [[nodiscard]] VarAvailability query_var (const std::string& name) const {
+
+        // Single species, taken straight from the conserved state
+        if ( (name == "qv") || (name == "qc") || (name == "qi") ||
+             (name == "qrain") || (name == "qsnow") || (name == "qgraup") ||
+             (name == "nc") || (name == "ni") || (name == "nr") ||
+             (name == "ns") || (name == "ng") || (name == "nn") ) {
+            return {true, comp_for_var(name) >= 0};
+        }
+
+        // Moist diagnostics, either from a qmoist array or derived at output time
+        if ( (name == "rain_accum") || (name == "snow_accum") ||
+             (name == "graupel_accum") || (name == "precip_accum") ||
+             (name == "rel_humidity") ||
+             (name == "condensation_rate") ) {
+            return {true, qmoist_index_for_var(name) != absent};
+        }
+
+        // Aggregates over several species
+        if (name == "qt") { return {true, !total_water_comps().empty()}; }
+        if (name == "qp") { return {true, !precipitating_comps().empty()}; }
+
+        // Non-precipitating water is vapor plus the suspended condensate, and
+        // moist density adds that same sum to the dry density
+        if ( (name == "qn") || (name == "moist_density") ) {
+            return {true, (qv >= 0) && (qc >= 0)};
+        }
+
+        // Column and thermodynamic diagnostics that read vapor only
+        if ( (name == "qsat") || (name == "precipitable") ) {
+            return {true, has_moisture()};
+        }
+
+        return {false, false};
+    }
+
+    /**
+     * @brief Test whether the moist species behind a derived/plot variable name is
+     *        carried by the active scheme.
+     *
+     * Names this map does not govern return true, so this can be used directly as
+     * a filter over a mixed list of variable names.  Use query_var() instead when
+     * the caller needs to distinguish "not a moisture variable" from "available".
+     *
+     * @param name Derived or plot variable name.
+     */
+    [[nodiscard]] bool has_derived_var (const std::string& name) const {
+        const VarAvailability status = query_var(name);
+        return (!status.governed) || status.available;
+    }
 };
 
 /**
@@ -142,959 +747,43 @@ struct MoistureComponentIndices {
 
 struct SolverChoice {
   public:
-    void init_params (int max_level, std::string pp_prefix)
-    {
-        amrex::ParmParse pp(pp_prefix);
-
-        bool bogus_bool;
-        if (pp.query("use_terrain",bogus_bool) > 0)  {
-            amrex::Error("The input use_terrain is deprecated.  Set terrain_type instead.");
-        }
-
-        if (pp.query("use_moist_background",bogus_bool) > 0)  {
-            amrex::Error("The input use_moist_background is deprecated.  Set init_type = MoistBaseState instead.");
-        }
-
-        // Do we set map scale factors to myhalf instead of 1 for testing?
-        pp.query("test_mapfactor", test_mapfactor);
-
-        // Which horizontal pressure gradient formulation to use with terrain fitted coords?
-        // 0: dp/dx with dp/dz correction (default)
-        // 1: gradient of vertically interpolated p, see Klemp 2011
-        pp.query("gradp_type", gradp_type);
-        AMREX_ALWAYS_ASSERT(gradp_type == 0 || gradp_type == 1);
-
-        // What type of moisture model to use?
-        moisture_type = MoistureType::None; // Default
-        if (pp.query("moisture_type",moisture_type) > 0) {
-            amrex::Error("The input moisture_type is deprecated.  Set moisture_model instead.");
-        }
-
-        pp.query_enum_case_insensitive("moisture_model",moisture_type);
-        if (moisture_type == MoistureType::Morrison) {
-            moisture_indices = MoistureComponentIndices(
-                RhoQ1_comp,  // water vapor
-                RhoQ2_comp,  // cloud water
-                RhoQ3_comp,  // cloud ice
-                RhoQ4_comp,  // rain
-                RhoQ5_comp,  // snow
-                RhoQ6_comp,  // graupel
-                RhoQ7_comp,  // number concentration of cloud water
-                RhoQ8_comp,  // number concentration of cloud ice
-                RhoQ9_comp,  // number concentration of rain
-                RhoQ10_comp,  // number concentration of snow
-                RhoQ11_comp  // number concentration of graupel
-            );
-        } else if ( (moisture_type == MoistureType::WSM6) ||
-                    (moisture_type == MoistureType::SAM) ) {
-            moisture_indices = MoistureComponentIndices(
-                RhoQ1_comp,  // water vapor
-                RhoQ2_comp,  // cloud water
-                RhoQ3_comp,  // cloud ice
-                RhoQ4_comp,  // rain
-                RhoQ5_comp,  // snow
-                RhoQ6_comp   // graupel
-            );
-        } else if ( (moisture_type == MoistureType::Morrison_NoIce) ||
-                    (moisture_type == MoistureType::SAM_NoIce) ) {
-            moisture_indices = MoistureComponentIndices(
-                RhoQ1_comp,  // water vapor
-                RhoQ2_comp,  // cloud water
-                -1,          // cloud ice
-                RhoQ4_comp   // rain
-            );
-        } else if ( (moisture_type == MoistureType::SAM_NoPrecip_NoIce) ||
-                    (moisture_type == MoistureType::Kessler_NoRain)     ||
-                    (moisture_type == MoistureType::SatAdj)             ||
-                    (moisture_type == MoistureType::MoistNoCondensation) ) {
-            moisture_indices = MoistureComponentIndices(
-                RhoQ1_comp,  // water vapor
-                RhoQ2_comp   // cloud water
-            );
-        } else if (moisture_type == MoistureType::Kessler) {
-            moisture_indices = MoistureComponentIndices(
-                RhoQ1_comp,  // water vapor
-                RhoQ2_comp,  // cloud water
-                -1,          // cloud ice
-                RhoQ3_comp   // rain
-            );
-        } else if (moisture_type == MoistureType::SuperDroplets) {
-            moisture_indices = MoistureComponentIndices(
-                RhoQ1_comp,  // water vapor
-                RhoQ2_comp,  // cloud water
-                -1,          // cloud ice
-                RhoQ3_comp   // rain
-            );
-        }
-
-        // Set a default for dry
-        buoyancy_type.resize(max_level+1);
-        for (int i = 0; i <= max_level; ++i) {
-            buoyancy_type[i] = 1; // uses Rhoprime
-        }
-
-        // Set a default for moist
-        if (moisture_type != MoistureType::None) {
-            if ( !(moisture_type == MoistureType::Kessler_NoRain     ||
-                   moisture_type == MoistureType::SAM                ||
-                   moisture_type == MoistureType::SAM_NoIce          ||
-                   moisture_type == MoistureType::SAM_NoPrecip_NoIce ||
-                   moisture_type == MoistureType::Morrison ||
-                   moisture_type == MoistureType::Morrison_NoIce ||
-                   moisture_type == MoistureType::WSM6 ||
-                   moisture_type == MoistureType::SatAdj) )
-            {
-                for (int i = 0; i <= max_level; ++i) {
-                    buoyancy_type[i] = 2; // uses Tprime
-                }
-            }
-
-            pp.query("moisture_tight_coupling",moisture_tight_coupling);
-        }
-
-        // Which expression (1,2/3 or 4) to use for buoyancy
-        int default_buoyancy_type = buoyancy_type[0];
-        read_int_string(max_level, "buoyancy_type", buoyancy_type, default_buoyancy_type);
-
-        // What type of land surface model to use
-        lsm_type = LandSurfaceType::None; // Default
-        pp.query_enum_case_insensitive("land_surface_model",lsm_type);
-
-        // What type of radiation model to use
-        rad_type = RadiationType::None; // Default
-        pp.query_enum_case_insensitive("radiation_model", rad_type);
-
-        // Verify that radiation model cannot be RRTMGP if ERF was not compiled with RRTMGP
-#ifndef ERF_USE_RRTMGP
-        if (rad_type == RadiationType::RRTMGP)
-        {
-            amrex::Error("ERF was not compiled with RRTMGP enabled!");
-        }
-#endif
-
-        // Is the terrain none, static or moving?
-        std::string terrain_type_temp = "";
-        pp.query("terrain_type", terrain_type_temp);
-        if (terrain_type_temp == "Moving") {
-            amrex::Warning("erf.terrain_type = Moving is deprecated; please replace Moving by MovingFittedMesh");
-            terrain_type = TerrainType::MovingFittedMesh;
-        } else if (terrain_type_temp == "Static") {
-            amrex::Warning("erf.terrain_type = Static is deprecated; please replace Static by StaticFittedMesh");
-            terrain_type = TerrainType::StaticFittedMesh;
-        } else {
-            pp.query_enum_case_insensitive("terrain_type",terrain_type);
-        }
-
-        // Get buildings type
-        std::string buildings_type_temp = "";
-        pp.query("buildings_type", buildings_type_temp);
-        if (buildings_type_temp == "ImmersedForcing") {
-            buildings_type = BuildingsType::ImmersedForcing;
-        }
-
-        //
-        // Read the init_type here to make sure we correctly set the mesh and terrain types
-        //
-        std::string init_type_temp_string;
-
-        int found = pp.query("init_type",init_type_temp_string);
-
-        if ( (init_type_temp_string == "Real") || (init_type_temp_string == "real") ) {
-            amrex::Error("erf.init_type = Real is deprecated; please replace Real by WRFInput");
-        } else if ( (init_type_temp_string == "Ideal") || (init_type_temp_string == "ideal") ) {
-            amrex::Error("erf.init_type = Ideal is deprecated; please replace Ideal by WRFInput");
-        } else {
-            pp.query_enum_case_insensitive("init_type",init_type);
-            use_real_bcs = ( (init_type == InitType::WRFInput) || (init_type == InitType::Metgrid) );
-        }
-
-        if ( (init_type == InitType::WRFInput) || (init_type == InitType::Metgrid) ) {
-            if (terrain_type != TerrainType::StaticFittedMesh) {
-                amrex::Error("Only terrain_type = StaticFittedMesh are allowed with init_type = WRFInput or Metgrid");
-            }
-        }
-
-        if (init_type == InitType::MoistBaseState) {
-            if (moisture_type == MoistureType::None) {
-                amrex::Error("Makes no sense to have moist base state with no moisture model");
-            }
-        }
-
-        if (init_type == InitType::WRFInput) {
-            if (moisture_type == MoistureType::None) {
-                amrex::Error("Can't have moisture_type = None with init_type = WRFInput");
-            }
-
-            // NetCDF wrfbdy lateral boundary file
-            std::string nc_bdy_file_temp_string;
-            bool has_bdy = pp.query("nc_bdy_file", nc_bdy_file_temp_string);
-            if (!has_bdy) use_real_bcs = false;
-
-            bool use_real_bcs_temp = use_real_bcs;
-            pp.query("use_real_bcs", use_real_bcs_temp);
-            if (use_real_bcs && !use_real_bcs_temp) {
-                use_real_bcs = false;
-            }
-        }
-
-        if (found == 0 || init_type == InitType::None) {
-            amrex::Print() << "init_type must now be set.  The options are " << std::endl;
-            amrex::Print() << " Input_Sounding, NCFile, WRFInput, Metgrid, Uniform, " << std::endl;
-            amrex::Print() << " ConstantDensity, Isentropic, MoistBaseState, or HindCast " << std::endl;
-            amrex::Error("Please add a string for init_type to your inputs file or command line");
-        }
-
-        // How to interpret input_sounding
-        if (init_type == InitType::Input_Sounding) {
-            pp.query_enum_case_insensitive("sounding_type",sounding_type);
-        }
-
-        if (terrain_type == TerrainType::StaticFittedMesh ||
-            terrain_type == TerrainType::MovingFittedMesh) {
-            mesh_type = MeshType::VariableDz;
-        }
-
-        if ( (moisture_type == MoistureType::SAM                ||
-              moisture_type == MoistureType::SAM_NoIce          ||
-              moisture_type == MoistureType::SAM_NoPrecip_NoIce   ) &&
-             (mesh_type == MeshType::VariableDz) )
-        {
-            amrex::Abort("SAM is not correct with variable dz -- choose another moisture model");
-        }
-
-        pp.query("grid_stretching_ratio", grid_stretching_ratio);
-        if (grid_stretching_ratio != 0) {
-            AMREX_ASSERT_WITH_MESSAGE((grid_stretching_ratio >= one),
-                                      "The grid stretching ratio must be greater than 1");
-        }
-        if (grid_stretching_ratio >= 1) {
-            if (terrain_type == TerrainType::None) {
-                terrain_type = TerrainType::StaticFittedMesh;
-            }
-            if (mesh_type == MeshType::ConstantDz) {
-                mesh_type = MeshType::StretchedDz;
-            }
-            pp.query("zsurface", zsurf);
-            if (zsurf != zero) {
-                amrex::Print() << "Nominal zsurface height != 0, may result in unexpected behavior"
-                    << std::endl;
-            }
-            pp.get("initial_dz", dz0);
-        }
-
-        int n_zlevels = pp.countval("terrain_z_levels");
-        if (n_zlevels > 0)
-        {
-            if (terrain_type == TerrainType::None) {
-                terrain_type = TerrainType::StaticFittedMesh;
-            }
-            if (mesh_type == MeshType::ConstantDz) {
-                mesh_type = MeshType::StretchedDz;
-            }
-        }
-
-        // Use lagged_delta_rt in the fast integrator?
-        pp.query("use_lagged_delta_rt", use_lagged_delta_rt);
-
-        // These default to true but are used for unit testing
-        pp.query("use_gravity", use_gravity);
-        gravity = use_gravity? CONST_GRAV: zero;
-
-        pp.query("c_p", c_p);
-        rdOcp = R_d / c_p;
-
-        // *******************************************************************************
-        // Read anelastic etc and over-ride if necessary
-        // *******************************************************************************
-
-        read_int_string(max_level, "anelastic", anelastic, 0);
-        read_int_string(max_level, "fixed_density", fixed_density, 0);
-        read_int_string(max_level, "project_initial_velocity", project_initial_velocity, 0);
-
-        for (int i = 0; i <= max_level; ++i) {
-            if (anelastic[i] == 1) {
-                project_initial_velocity[i] = 1;
-                fixed_density[i]            = 1; // We default to true but are allowed to override below
-                buoyancy_type[i]            = 3; // (This isn't actually used when anelastic is set)
-            }
-        }
-
-
-        // *******************************************************************************
-        // Read substepping_type and allow for different values at each level
-        // *******************************************************************************
-        substepping_type.resize(max_level+1);
-
-        for (int i = 0; i <= max_level; i++) {
-            substepping_type[i] = SubsteppingType::Implicit;
-        }
-
-        for (int i = 0; i <= max_level; i++) {
-            query_one_or_per_level_enum_case_insensitive(
-                pp, "substepping_type", substepping_type[i], i, max_level);
-        }
-
-        pp.query("substepping_diag", substepping_diag);
-
-        pp.query("beta_s", beta_s);
-
-
-
-        // *******************************************************************************
-        // Error check on deprecated input
-        // *******************************************************************************
-        int nvals_old = pp.countval("no_substepping");
-        if (nvals_old > 0) {
-            amrex::Error("The no_substepping flag is deprecated -- set substepping_type instead");
-        }
-
-        // *******************************************************************************
-
-        pp.query("ncorr", ncorr);
-        pp.query("poisson_abstol", poisson_abstol);
-        pp.query("poisson_reltol", poisson_reltol);
-#ifdef AMREX_USE_FLOAT
-        // Single-precision iterative Poisson solves (MLMG on terrain-following
-        // grids) cannot drive the relative residual down to 1e-6; the achievable
-        // floor is O(sqrt(machine epsilon)) ~ 3.4e-4. Clamp the tolerances to that
-        // floor so the solver converges at its best attainable accuracy instead
-        // of running to max_iter and aborting. Double precision keeps 1e-8.
-        const amrex::Real sp_poisson_tol_floor =
-            std::sqrt(std::numeric_limits<amrex::Real>::epsilon());
-        poisson_abstol = amrex::max(poisson_abstol, sp_poisson_tol_floor);
-        poisson_reltol = amrex::max(poisson_reltol, sp_poisson_tol_floor);
-#endif
-        for (int lev = 0; lev <= max_level; lev++) {
-            if (anelastic[lev] != 0)
-            {
-                substepping_type[lev] = SubsteppingType::None;
-            }
-        }
-
-        pp.query("force_stage1_single_substep", force_stage1_single_substep);
-
-        // Include Coriolis forcing?
-        pp.query("use_coriolis", use_coriolis);
-        pp.query("variable_coriolis", variable_coriolis);
-
-        // Include four stream radiation approximation
-        pp.query("four_stream_radiation", four_stream_radiation);
-
-        // flags for whether to apply other source terms in substep only
-        pp.query("immersed_forcing_substep", immersed_forcing_substep); // apply immersed forcing source terms in substep only
-        pp.query("forest_substep", forest_substep);                     // apply canopy-related source terms in substep only
-
-        // immersed forcing parameters
-        pp.query("if_Cd_scalar", if_Cd_scalar);
-        pp.query("if_Cd_momentum", if_Cd_momentum);
-        pp.query("if_z0", if_z0);
-        pp.query("if_surf_temp_flux", if_surf_temp_flux);
-        pp.query("if_init_surf_temp", if_init_surf_temp);
-
-        pp.query("if_surf_heating_rate", if_surf_heating_rate);
-
-        // Modify rate to be in units of K / s rather than K / hr
-        if_surf_heating_rate /= amrex::Real(3600.0);        // [K/s]
-
-        pp.query("if_Olen", if_Olen_in);
-        pp.query("if_use_most",if_use_most);
-
-        if ((if_init_surf_temp > zero        && if_surf_temp_flux != amrex::Real(1e-8)) ||
-            (if_init_surf_temp > zero        && if_Olen_in        != amrex::Real(1e-8)) ||
-            (if_Olen_in != amrex::Real(1e-8) && if_surf_temp_flux != amrex::Real(1e-8)))
-        {
-            amrex::Error("Can only specify one of init_surf_temp, surf_temp_flux, or Olen");
-        }
-
-        if (if_use_most && buildings_type == BuildingsType::ImmersedForcing)
-        {
-            amrex::Error("MOST wall-model with immersed forcing for buildings is not currently supported");
-        }
-
-        if (if_surf_temp_flux != amrex::Real(1e-8) && buildings_type == BuildingsType::ImmersedForcing)
-        {
-            amrex::Error("Specifying surf_temp_flux with immersed forcing for buildings is not currently supported");
-        }
-
-        if (if_Olen_in != amrex::Real(1e-8) && buildings_type == BuildingsType::ImmersedForcing)
-        {
-            amrex::Error("Specifying Olen with immersed forcing for buildings is not currently supported");
-        }
-
-        // Flag to do MOST rotations with terrain
-        pp.query("use_rotate_surface_flux",use_rotate_surface_flux);
-        if (use_rotate_surface_flux) {
-            AMREX_ASSERT_WITH_MESSAGE(terrain_type != TerrainType::None,"MOST stress rotations are only valid with terrain!");
-        }
-
-        // Which external forcings?
-        abl_driver_type = ABLDriverType::None; // Default: no ABL driver for simulating classical fluid dynamics problems
-        pp.query_enum_case_insensitive("abl_driver_type",abl_driver_type);
-        pp.query("const_massflux_u", const_massflux_u);
-        pp.query("const_massflux_v", const_massflux_v);
-        pp.query("const_massflux_tau", const_massflux_tau);
-        pp.query("const_massflux_layer_lo", const_massflux_layer_lo);
-        pp.query("const_massflux_layer_hi", const_massflux_layer_hi);
-
-        // Which type of inflow turbulent generation
-        pert_type.resize(max_level+1);
-        for (int lev = 0; lev <= max_level; ++lev) {
-            pert_type[lev] = PerturbationType::None; // Default
-            query_one_or_per_level_enum_case_insensitive(
-                pp, "perturbation_type", pert_type[lev], lev, max_level);
-        }
-
-        amrex::Vector<amrex::Real> abl_pressure_grad_in = {zero, zero, zero};
-        pp.queryarr("abl_pressure_grad",abl_pressure_grad_in);
-        for(int i = 0; i < AMREX_SPACEDIM; ++i) abl_pressure_grad[i] = abl_pressure_grad_in[i];
-
-        amrex::Vector<amrex::Real> abl_geo_forcing_in = {zero, zero, zero};
-        if(pp.queryarr("abl_geo_forcing",abl_geo_forcing_in)) {
-            amrex::Print() << "Specified abl_geo_forcing: (";
-            for (int i = 0; i < AMREX_SPACEDIM; ++i) {
-                abl_geo_forcing[i] = abl_geo_forcing_in[i];
-                amrex::Print() << abl_geo_forcing[i] << " ";
-            }
-            amrex::Print() << ")" << std::endl;
-        }
-
-        if (use_coriolis)
-        {
-            build_coriolis_forcings_const_lat(pp_prefix);
-        }
-
-        pp.query("add_custom_rhotheta_forcing", custom_rhotheta_forcing);
-        pp.query("add_custom_moisture_forcing", custom_moisture_forcing);
-        pp.query("add_custom_w_subsidence", custom_w_subsidence);
-        pp.query("add_do_theta_advection", do_theta_advection);  // If true, apply custom subsidence to (rho*theta) when add_custom_w_subsidence is used
-        pp.query("add_do_mom_advection", do_mom_advection);      // If true, apply custom subsidence to momentum when add_custom_w_subsidence is used
-        pp.query("add_custom_geostrophic_profile", custom_geostrophic_profile);
-        pp.query("custom_forcing_uses_primitive_vars", custom_forcing_prim_vars);
-        pp.query("spatial_rhotheta_forcing", spatial_rhotheta_forcing);
-        pp.query("spatial_moisture_forcing", spatial_moisture_forcing);
-
-        pp.query("nudging_from_input_sounding", nudging_from_input_sounding);
-
-        have_geo_wind_profile = (!abl_geo_wind_table.empty() || custom_geostrophic_profile);
-        AMREX_ALWAYS_ASSERT_WITH_MESSAGE(!(!abl_geo_wind_table.empty() && custom_geostrophic_profile),
-            "Should not have both abl_geo_wind_table and custom_geostrophic_profile set.");
-
-        pp.query("Ave_Plane", ave_plane);
-
-        // Use numerical diffusion?
-        pp.query("num_diff_coeff",num_diff_coeff);
-        AMREX_ASSERT_WITH_MESSAGE(( (num_diff_coeff >= zero) && (num_diff_coeff <= one) ),
-                                  "Numerical diffusion coefficient must be between 0 & one");
-        use_num_diff = (num_diff_coeff > 0);
-        if (use_num_diff) {
-            amrex::Print() << "6th-order numerical diffusion turned on with coefficient = "
-                << num_diff_coeff << std::endl;
-            num_diff_coeff *= amrex::Math::powi<-6>(two);
-        }
-
-            advChoice.init_params(pp_prefix);
-           diffChoice.init_params(pp_prefix);
-        dampingChoice.init_params(pp_prefix);
-         spongeChoice.init_params(pp_prefix);
-             ebChoice.init_params(pp_prefix);
-
-        turbChoice.resize(max_level+1);
-        for (int lev = 0; lev <= max_level; lev++) {
-            turbChoice[lev].init_params(lev,max_level,pp_prefix);
-        }
-
-        // YSU PBL: use consistent coriolis frequency
-        for (int lev = 0; lev <= max_level; lev++) {
-            if (turbChoice[lev].pbl_ysu_use_consistent_coriolis) {
-                if (use_coriolis) {
-                    turbChoice[lev].pbl_ysu_coriolis_freq = coriolis_factor * sinphi;
-                    if (lev == 0) {
-                        amrex::Print() << "YSU PBL using ERF coriolis frequency: " << turbChoice[lev].pbl_ysu_coriolis_freq << std::endl;
-                    }
-                } else {
-                    amrex::Error("YSU cannot use ERF coriolis frequency if not using coriolis");
-                }
-            }
-        }
-        // MRF
-        for (int lev = 0; lev <= max_level; lev++) {
-            if (turbChoice[lev].pbl_ysu_use_consistent_coriolis) {
-                if (use_coriolis) {
-                    turbChoice[lev].pbl_ysu_coriolis_freq = coriolis_factor * sinphi;
-                    if (lev == 0) {
-                        amrex::Print() << "MRF PBL using ERF coriolis frequency: " << turbChoice[lev].pbl_ysu_coriolis_freq << std::endl;
-                    }
-                } else {
-                    amrex::Error("MRF cannot use ERF coriolis frequency if not using coriolis");
-                }
-            }
-        }
-
-        // What's the strength of the bdy nudging?
-        pp.query("bdy_nudge_factor",bdy_nudge_factor);
-
-        // Are me transporting the scalar component?
-        pp.query("transport_scalar",transport_scalar);
-
-        // Are we using SHOC? (test on compilation done in turb struct)
-        if (turbChoice[0].pbl_type == PBLType::SHOC) { use_shoc = true; }
-
-        // Implicit vertical diffusion (not available with Shoc)
-        if (!use_shoc) {
-            // This controls the time-centering of the vertical differences in the diffusive term
-             bool do_vert_implicit = false;
-             if (pp.query("vert_implicit", do_vert_implicit) && do_vert_implicit) {
-                 // set to default here
-                 vert_implicit_fac[0] = one;
-                 vert_implicit_fac[1] = one;
-                 vert_implicit_fac[2] = zero;
-             }
-
-             // This may be one value for all RK stages or a different value in each stage
-             int n_impfac = pp.countval("vert_implicit_fac");
-             AMREX_ALWAYS_ASSERT(n_impfac == 0 || n_impfac == 1 || n_impfac==3);
-             if (n_impfac > 0 && do_vert_implicit) {
-                 amrex::Print() << "Overriding defaults with specified implicit factor(s)" << std::endl;
-             }
-
-             if (n_impfac == 1) {
-                 amrex::Real fac_in;
-                 pp.get("vert_implicit_fac", fac_in);
-                 for (int i=0; i<3; ++i) { vert_implicit_fac[i] = fac_in; }
-             } else if (n_impfac == 3) {
-                 pp.getarr("vert_implicit_fac", vert_implicit_fac);
-             }
-
-             // If true (default), include implicit contributions to vertical
-             // thermal diffusion
-             pp.query("implicit_thermal_diffusion", implicit_thermal_diffusion);
-
-             // If true (default), include implicit contributions to vertical
-             // moisture diffusion
-             pp.query("implicit_moisture_diffusion", implicit_moisture_diffusion);
-
-             // If true (default), include implicit contributions in tau13, tau23,
-             // (and if ERF_IMPLICIT_W is set, tau33) to correct u, v, (and w).
-             pp.query("implicit_momentum_diffusion", implicit_momentum_diffusion);
-
-             if (!implicit_thermal_diffusion &&
-                 !implicit_moisture_diffusion &&
-                 !implicit_momentum_diffusion) {
-                 amrex::Print() << "Thermal and momentum diffusion are both turned off -- turning off vertical implicit solve" << std::endl;
-                 vert_implicit_fac[0] = zero;
-                 vert_implicit_fac[1] = zero;
-                 vert_implicit_fac[2] = zero;
-             }
-
-             // This controls when the vertical implicit solve for the diffusive terms will happen relative to
-             //      the acoustic substepping (if it happens, i.e. if any of the implicit_fac > zero)
-             // The default is true (i.e. that it happens before the acoustic substepping).
-             pp.query("implicit_before_substep", implicit_before_substep);
-         }
-
-        // Which type of multilevel coupling
-        coupling_type = CouplingType::TwoWay; // Default
-        pp.query_enum_case_insensitive("coupling_type",coupling_type);
-
-        // Test for hybrid (compressible + anelastic) -- in this case we must use one-way coupling
-        bool any_anelastic = false;
-        bool any_compress  = false;
-        for (int lev = 0; lev <= max_level; lev++) {
-            if (anelastic[lev] == 0) {
-                any_compress = true;
-            } else {
-                any_anelastic = true;
-            }
-        }
-        if (any_anelastic && any_compress) {
-            coupling_type = CouplingType::OneWay;
-        }
-
-        // Which type of windfarm model
-        windfarm_type = WindFarmType::None; // Default
-        pp.query_enum_case_insensitive("windfarm_type",windfarm_type);
-
-        windfarm_loc_type = WindFarmLocType::None;
-        pp.query_enum_case_insensitive("windfarm_loc_type",windfarm_loc_type);
-
-        pp.query("windfarm_loc_table",  windfarm_loc_table);
-        pp.query("windfarm_spec_table", windfarm_spec_table);
-        pp.query("windfarm_blade_table", windfarm_blade_table);
-        pp.query("windfarm_airfoil_tables", windfarm_airfoil_tables);
-        pp.query("windfarm_spec_table_extra", windfarm_spec_table_extra);
-
-        // Sampling distance upstream of the turbine to find the
-        // incoming free stream velocity as a factor of the diameter of the
-        // turbine. ie. the sampling distance will be this number multiplied
-        // by the diameter of the turbine
-        pp.query("sampling_distance_by_D", sampling_distance_by_D);
-        pp.query("turb_disk_angle_from_x", turb_disk_angle);
-
-        pp.query("windfarm_x_shift",windfarm_x_shift);
-        pp.query("windfarm_y_shift",windfarm_y_shift);
-        // Test if time averaged data is to be output
-        pp.query("time_avg_vel",time_avg_vel);
-
-        pp.query("hindcast_lateral_forcing", hindcast_lateral_forcing);
-
-        if (hindcast_lateral_forcing) {
-            pp.query("hindcast_boundary_data_dir", hindcast_boundary_data_dir);
-
-            if(hindcast_boundary_data_dir.empty()) {
-                amrex::Error("ERROR: Missing input parameter 'erf.hindcast_boundary_data_dir' for boundary data for lateral forcing");
-            }
-            pp.query("hindcast_data_interval_in_hrs", hindcast_data_interval_in_hrs);
-            if(hindcast_data_interval_in_hrs < zero) {
-                amrex::Error("ERROR: Input parameter 'erf.hindcast_data_interval_in_hrs' which is the time interval between the "
-                             "data files is either missing or set to less than zero");
-            }
-            pp.query("hindcast_lateral_sponge_strength", hindcast_lateral_sponge_strength);
-            pp.query("hindcast_lateral_sponge_length", hindcast_lateral_sponge_length);
-
-            // Opt-in: drive the real-BC specified/relaxation machinery
-            // (fill_from_realbdy + realbdy_compute_interior_ghost_rhs) from
-            // the interpolated hindcast frames instead of wrfbdy/met_em
-            // files. This is the WRF-style inflow treatment the sponge-only
-            // pathway lacks (measured: momentum-only sponge + foextrap
-            // Outflow faces let global mass reach 2.35x initial in 9 h).
-            if (init_type == InitType::HindCast) {
-                pp.query("use_real_bcs", use_real_bcs);
-            }
-
-            pp.query("hindcast_zhi_sponge_length", hindcast_zhi_sponge_length);
-            pp.query("hindcast_zhi_sponge_strength", hindcast_zhi_sponge_strength);
-
-            pp.query("hindcast_zhi_sponge_damping", hindcast_zhi_sponge_damping);
-
-            if (hindcast_lateral_forcing and hindcast_lateral_sponge_strength < zero) {
-                amrex::Error("ERROR: Missing input parameter 'erf.hindcast_lateral_sponge_strength' or it is specified to be less than zero");
-            }
-
-            if (hindcast_lateral_forcing and hindcast_lateral_sponge_length < zero) {
-                amrex::Error("ERROR: Missing input parameter 'erf.hindcast_lateral_sponge_length' or it is specified to be less than zero");
-            }
-
-            if (hindcast_zhi_sponge_damping and hindcast_zhi_sponge_strength < zero) {
-                amrex::Error("ERROR: Missing input parameter 'erf.hindcast_zhi_sponge_strength' or it is specified to be less than zero");
-            }
-
-            if (hindcast_zhi_sponge_damping and hindcast_zhi_sponge_strength < zero) {
-                amrex::Error("ERROR: Missing input parameter 'erf.hindcast_zhi_sponge_strength' or it is specified to be less than zero");
-            }
-        }
-
-        pp.query("hindcast_surface_bcs", hindcast_surface_bcs);
-        if(hindcast_surface_bcs) {
-            pp.query("hindcast_surface_data_dir", hindcast_surface_data_dir);
-        }
-
-        pp.query("io_hurricane_eye_tracker", io_hurricane_eye_tracker);
-        if (io_hurricane_eye_tracker) {
-            pp.query("hurricane_eye_latitude", hurricane_eye_latitude);
-            pp.query("hurricane_eye_longitude", hurricane_eye_longitude);
-            if(hurricane_eye_latitude == amrex::Real(-1e10) or hurricane_eye_longitude == amrex::Real(-1e10)) {
-                amrex::Error("ERROR: You are using 'erf.io_hurricane_eye_tracker' to write out the files that track the eye of the hurricane"
-                              " but have not provided the initial location of the eye of the hurricane to be tracked. There has to be two"
-                              " options in the inputs - erf.hurricane_eye_latitude and erf.hurricane_eye_longitude that gives an approximate"
-                              " location of the eye in the initial condition");
-            }
-        }
-
-        pp.query("is_init_for_ensemble", is_init_for_ensemble);
-        if(is_init_for_ensemble) {
-            amrex::ParmParse pp_ens("ensemble");
-            pp_ens.query("n_members", n_ensemble);
-            pp_ens.query("coarse_bckgnd_data_file", coarse_bckgnd_data_file);
-            pp_ens.query("ens_pert_amplitude", ens_pert_amplitude);
-            pp_ens.query("ens_pert_correlated_radius", ens_pert_correlated_radius);
-            if (n_ensemble < 0) {
-                amrex::Abort("You are running an ensemble simulation, There needs to be an entry in the inputs "
-                             "ensemble.n_ensemble which is the number of ensemble members, and should be greater than 0.");
-            }
-            if (coarse_bckgnd_data_file.empty()) {
-                amrex::Abort("coarse_bckgnd_data_file is empty! For ensmeble simulations, there needs to be a coarse background file which "
-                             "contains the data which will be interpolated onto the fine mesh. There has to a entry ensemble.coarse_bckgnd_data_file "
-                             "which contains the filename in the inputs.");
-            }
-            if(ens_pert_amplitude <= 0.0) {
-                amrex::Error("You are using initialization for ensemble simulations using the inputs option "
-                             "ensemble.is_init_for_ensemble=true. In this case, there has to be an option "
-                             "ensemble.ens_pert_amplitude which is the value of the amplitude of the perturbation  "
-                             "to be added to the background state and has to be greater than 0.0");
-            }
-            if(ens_pert_correlated_radius <= 0.0) {
-                amrex::Error("You are using initialization with spatially correlated perturbations using the inputs option "
-                             "ensemble.is_init_for_ensemble=true. In this case, there has to be an option "
-                             "ensemble.ens_pert_correlated_radius which is the value of the the spatial correlation radius, "
-                             "and has to be greater than 0.0");
-            }
-        }
-    }
-
-    void check_params (int max_level, const amrex::Vector<amrex::Geometry>& geom_vect, amrex::GpuArray<ERF_BC, AMREX_SPACEDIM*2> phys_bc_type)
-    {
-#if 0
-        // Warn for PBL models and moisture - these may not yet be compatible
-        for (int lev = 0; lev <= max_level; lev++) {
-            if ((moisture_type != MoistureType::None) && (turbChoice[lev].pbl_type != PBLType::None)) {
-                amrex::Warning("\n*** WARNING: Moisture may not yet be compatible with PBL models, \n    proceed with caution ***");
-            }
-        }
-#endif
-        //
-        // Buoyancy type check
-        //
-        for (int lev = 0; lev <= max_level; lev++) {
-            if (buoyancy_type[lev] != 1 && buoyancy_type[lev] != 2 && buoyancy_type[lev] != 3 && buoyancy_type[lev] != 4) {
-                amrex::Error("buoyancy_type must be 1, 2, 3 or 4");
-            }
-        }
-
-        if (!use_lagged_delta_rt && !(terrain_type == TerrainType::MovingFittedMesh)) {
-            amrex::Error("Can't turn off lagged_delta_rt when terrain not moving");
-        }
-
-        //
-        // Wind farm checks
-        //
-        if (windfarm_type==WindFarmType::SimpleAD and sampling_distance_by_D < zero) {
-             amrex::Error("To use simplified actuator disks, you need to provide a variable"
-                           " erf.sampling_distance_by_D in the inputs which specifies the upstream"
-                           " distance as a factor of the turbine diameter at which the incoming free stream"
-                           " velocity will be computed at.");
-        }
-        if ( (windfarm_type==WindFarmType::SimpleAD ||
-              windfarm_type==WindFarmType::GeneralAD ) && turb_disk_angle < zero) {
-            amrex::Error("To use simplified actuator disks, you need to provide a variable"
-                          " erf.turb_disk_angle_from_x in the inputs which is the angle of the face of the"
-                          " turbine disk from the x-axis. A turbine facing an oncoming flow in the x-direction"
-                          " will have turb_disk_angle value of 90 deg.");
-        }
-        if (windfarm_loc_type == WindFarmLocType::lat_lon and (windfarm_x_shift < zero or windfarm_y_shift < zero)) {
-            amrex::Error("You are using windfarms with latitude-logitude option to position the turbines."
-                         " For this you should provide the inputs erf.windfarm_x_shift and"
-                         " erf.windfarm_y_shift which are the values by which the bounding box of the"
-                         " windfarm is shifted from the x and the y axes.");
-        }
-
-
-        if ( (const_massflux_u != 0) && !(geom_vect[0].isPeriodic(0)) ) {
-            amrex::Error("Constant mass flux (in x) should be used with periodic boundaries");
-        }
-
-        if ( (const_massflux_v != 0) && !(geom_vect[0].isPeriodic(1)) ) {
-            amrex::Error("Constant mass flux (in y) should be used with periodic boundaries");
-        }
-
-        // Mesoscale diffusion -- test if LES appropriate with this dx,dy
-        for (int lev = 0; lev <= max_level; lev++) {
-            if ((geom_vect[lev].CellSize(0) > amrex::Real(2000.)) || (geom_vect[lev].CellSize(1) > amrex::Real(2000.)))
-            {
-                if ( (turbChoice[lev].les_type == LESType::Smagorinsky) && !turbChoice[lev].smag2d ) {
-                    amrex::Warning("Should use 2-D Smagorinsky for mesoscale resolution");
-                } else if (turbChoice[lev].les_type == LESType::Deardorff) {
-                    amrex::Warning("Should not use Deardorff LES for mesoscale resolution");
-                }
-            }
-        }
-
-        // Turn off implicit solve if we have no diffusion
-        bool l_use_kturb = turbChoice[0].use_kturb;
-        for (int lev = 1; lev <= max_level; lev++) {
-            l_use_kturb = (l_use_kturb || turbChoice[lev].use_kturb);
-        }
-        bool l_use_diff    = ( (diffChoice.molec_diff_type != MolecDiffType::None) || l_use_kturb );
-        bool l_implicit_diff = (vert_implicit_fac[0] > 0 ||
-                                vert_implicit_fac[1] > 0 ||
-                                vert_implicit_fac[2] > 0);
-        if (l_implicit_diff && !l_use_diff) {
-            amrex:: Print() << "No molecular or turbulent diffusion, turning off implicit solve" << std::endl;
-            vert_implicit_fac[0] = 0;
-            vert_implicit_fac[1] = 0;
-            vert_implicit_fac[2] = 0;
-        }
-
-        for (int lev = 0; lev <= max_level; lev++) {
-            turbChoice[lev].check_params(phys_bc_type);
-        }
-    }
-
-    void display (int max_level, std::string pp_prefix)
-    {
-        amrex::Print() << "SOLVER CHOICE: " << std::endl;
-        for (int lev = 0; lev <= max_level; lev++) {
-            amrex::Print() << "At level " << lev << " : " << std::endl;
-            if (anelastic[lev]) {
-                amrex::Print() << "   anelastic with no substepping" << std::endl;
-            } else {
-               if (substepping_type[lev] == SubsteppingType::None) {
-                   amrex::Print() << "   compressible with no substepping" << std::endl;
-               } else if (substepping_type[lev] == SubsteppingType::Implicit) {
-                   amrex::Print() << "   compressible with implicit substepping" << std::endl;
-               }
-           }
-           if (fixed_density[lev]) {
-               amrex::Print() << "   and fixed density" << std::endl;
-           }
-        }
-
-        amrex::Print() << "vert_implicit_fac           : " << vert_implicit_fac[0] << " "
-                                                           << vert_implicit_fac[1] << " "
-                                                           << vert_implicit_fac[2];
-        if (vert_implicit_fac[0] > 0 ||
-            vert_implicit_fac[0] > 1 ||
-            vert_implicit_fac[0] > 2)
-        {
-            amrex::Print() << " (theta="    << implicit_thermal_diffusion
-                           << ", moisture=" << implicit_moisture_diffusion
-                           << ", momenta="  << implicit_momentum_diffusion;
-#ifdef ERF_IMPLICIT_W
-            amrex::Print() << ", including w";
-#endif
-            amrex::Print() << ")";
-        }
-        amrex::Print() << std::endl;
-        amrex::Print() << "use_coriolis                : " << use_coriolis << std::endl;
-        amrex::Print() << "use_gravity                 : " << use_gravity << std::endl;
-
-        if (moisture_type == MoistureType::SAM) {
-            amrex::Print() << "Moisture Model: SAM" << std::endl;
-        } else if (moisture_type == MoistureType::SAM_NoIce) {
-            amrex::Print() << "Moisture Model: SAM No Ice" << std::endl;
-        } else if (moisture_type == MoistureType::SAM_NoPrecip_NoIce) {
-            amrex::Print() << "Moisture Model: SAM No Precip No Ice" << std::endl;
-        } else if (moisture_type == MoistureType::Morrison) {
-            amrex::Print() << "Moisture Model: Morrison" << std::endl;
-        } else if (moisture_type == MoistureType::Morrison_NoIce) {
-            amrex::Print() << "Moisture Model: Morrison_NoIce" << std::endl;
-        } else if (moisture_type == MoistureType::WSM6) {
-            amrex::Print() << "Moisture Model: WSM6" << std::endl;
-        } else if (moisture_type == MoistureType::Kessler) {
-            amrex::Print() << "Moisture Model: Kessler" << std::endl;
-        } else if (moisture_type == MoistureType::Kessler_NoRain) {
-            amrex::Print() << "Moisture Model: Kessler No Rain" << std::endl;
-        } else if (moisture_type == MoistureType::SatAdj) {
-            amrex::Print() << "Moisture Model: Saturation Adjustment" << std::endl;
-        } else {
-            amrex::Print() << "Moisture Model: None" << std::endl;
-        }
-
-        if (terrain_type == TerrainType::StaticFittedMesh) {
-            amrex::Print() << "Terrain Type: StaticFittedMesh" << std::endl;
-        } else if (terrain_type == TerrainType::MovingFittedMesh) {
-            amrex::Print() << "Terrain Type: MovingFittedMesh" << std::endl;
-        } else if (terrain_type == TerrainType::EB) {
-            amrex::Print() << "Terrain Type: EB" << std::endl;
-            ebChoice.display();
-        } else if (terrain_type == TerrainType::ImmersedForcing) {
-            amrex::Print() << "Terrain Type: ImmersedForcing" << std::endl;
-        } else {
-            amrex::Print() << "Terrain Type: None" << std::endl;
-        }
-
-        if (buildings_type == BuildingsType::ImmersedForcing) {
-            amrex::Print() << "Buildings Type: ImmersedForcing" << std::endl;
-        } else {
-            amrex::Print() << "Buildings Type: None" << std::endl;
-        }
-
-        if (mesh_type == MeshType::ConstantDz) {
-            amrex::Print() << "   Mesh Type: ConstantDz" << std::endl;
-        } else if (mesh_type == MeshType::StretchedDz) {
-            amrex::Print() << "   Mesh Type: StretchedDz" << std::endl;
-        } else if (mesh_type == MeshType::VariableDz) {
-            amrex::Print() << "   Mesh Type: VariableDz" << std::endl;
-        } else {
-            amrex::Error("No mesh_type set!");
-        }
-
-        amrex::Print() << "ABL Driver Type: " << std::endl;
-        if (abl_driver_type == ABLDriverType::None) {
-            amrex::Print() << "    None" << std::endl;
-        } else if (abl_driver_type == ABLDriverType::PressureGradient) {
-            amrex::Print() << "    Pressure Gradient "
-                           << amrex::RealVect(abl_pressure_grad[0],abl_pressure_grad[1],abl_pressure_grad[2])
-                           << std::endl;
-        } else if (abl_driver_type == ABLDriverType::GeostrophicWind) {
-            amrex::Print() << "    Geostrophic Wind "
-                           << amrex::RealVect(abl_geo_forcing[0],abl_geo_forcing[1],abl_geo_forcing[2])
-                           << std::endl;
-        }
-
-        if (max_level > 0) {
-            amrex::Print() << "Coupling Type: " << std::endl;
-            if (coupling_type == CouplingType::TwoWay) {
-                amrex::Print() << "    Two-way" << std::endl;
-            } else if (coupling_type == CouplingType::OneWay) {
-                amrex::Print() << "    One-way" << std::endl;
-            }
-        }
-
-        if (rad_type == RadiationType::RRTMGP) {
-            amrex::Print() << "Radiation Model: RRTMGP" << std::endl;
-        } else {
-            amrex::Print() << "Radiation Model: None" << std::endl;
-        }
-
-        amrex::Print() << "Gradp_type                  : " << gradp_type << std::endl;
-
-        for (int lev = 0; lev <= max_level; lev++) {
-            amrex::Print() << "Buoyancy_type at level " << lev << " : " << buoyancy_type[lev] << std::endl;
-        }
-
-            advChoice.display(pp_prefix);
-           diffChoice.display();
-         spongeChoice.display();
-        dampingChoice.display();
-
-        for (int lev = 0; lev <= max_level; lev++) {
-            turbChoice[lev].display(lev);
-        }
-    }
-
-    void build_coriolis_forcings_const_lat (std::string pp_prefix)
-    {
-        amrex::ParmParse pp(pp_prefix);
-
-        // Read the rotational time period (in seconds)
-        amrex::Real rot_time_period = amrex::Real(86400.0);
-        pp.query("rotational_time_period", rot_time_period);
-
-        coriolis_factor = two * two * PI / rot_time_period;
-
-        amrex::Real latitude = amrex::Real(90.0);
-        pp.query("latitude", latitude);
-
-        pp.query("coriolis_3d", coriolis_3d);
-
-        // Convert to radians
-        latitude *= (PI/amrex::Real(180.));
-        sinphi = std::sin(latitude);
-        if (coriolis_3d) {
-            cosphi = std::cos(latitude);
-        }
-
-        amrex::Print() << "Coriolis frequency, f = " << coriolis_factor * sinphi << " 1/s" << std::endl;
-
-        if (abl_driver_type == ABLDriverType::GeostrophicWind) {
-            // Read in the geostrophic wind -- we only use this to construct
-            //     the forcing term so no need to keep it
-            amrex::Vector<amrex::Real> abl_geo_wind(3);
-            pp.queryarr("abl_geo_wind",abl_geo_wind);
-
-            if(!pp.query("abl_geo_wind_table",abl_geo_wind_table)) {
-                abl_geo_forcing = {
-                    -coriolis_factor * (abl_geo_wind[1]*sinphi - abl_geo_wind[2]*cosphi),
-                     coriolis_factor *  abl_geo_wind[0]*sinphi,
-                    -coriolis_factor *  abl_geo_wind[0]*cosphi
-                };
-            } else {
-                amrex::Print() << "NOTE: abl_geo_wind_table provided, ignoring input abl_geo_wind" << std::endl;
-            }
-        }
-    }
-
-    void read_int_string (int max_level, const char* string_to_read,
+    /**
+     * @brief Read solver-wide algorithmic options from the input parameter database.
+     * @param max_level Maximum AMR level configured for the run.
+     * @param pp_prefix ParmParse prefix for the ERF input namespace.
+     */
+    void init_params (int max_level, std::string pp_prefix);
+
+    /**
+     * @brief Validate solver options after geometry and boundary conditions are known.
+     * @param max_level Maximum AMR level configured for the run.
+     * @param geom_vect Geometry for each AMR level.
+     * @param phys_bc_type Physical boundary-condition types.
+     */
+    void check_params (int max_level, const amrex::Vector<amrex::Geometry>& geom_vect, amrex::GpuArray<ERF_BC, AMREX_SPACEDIM*2> phys_bc_type);
+
+    /**
+     * @brief Print the configured solver, physics, and transport options.
+     * @param max_level Maximum AMR level configured for the run.
+     * @param pp_prefix ParmParse prefix used to display nested choices.
+     */
+    void display (int max_level, std::string pp_prefix);
+
+    /**
+     * @brief Build constant-latitude Coriolis forcing parameters.
+     * @param pp_prefix ParmParse prefix for the ERF input namespace.
+     */
+    void build_coriolis_forcings_const_lat (std::string pp_prefix);
+
+    /**
+     * @brief Read one integer value or one value per AMR level.
+     * @param max_level Maximum AMR level configured for the run.
+     * @param string_to_read ParmParse key to read.
+     * @param vec_to_fill Destination vector with one entry per level.
+     * @param default_int Default value used when the key is absent.
+     * @return True if the key was present in the inputs.
+     */
+    bool read_int_string (int max_level, const char* string_to_read,
                           amrex::Vector<int>& vec_to_fill, int default_int)
     {
         amrex::ParmParse pp("erf");
@@ -1114,6 +803,7 @@ struct SolverChoice {
         } else {
             for (int i = 0; i <= max_level; ++i) vec_to_fill[i] = temp[i];
         }
+        return (nvals > 0);
     }
 
     inline static
@@ -1126,7 +816,18 @@ struct SolverChoice {
     TerrainType terrain_type = TerrainType::None;
 
     inline static
+    bool flat_terrain = false;
+
+    inline static
     BuildingsType buildings_type = BuildingsType::None;
+
+    inline static
+    bool buildings_fc_factories = false;
+
+    inline static
+    bool buildings_fc_factories_set = false;
+
+    amrex::Vector<int> building_if_lev_active;
 
     inline static
     bool use_real_bcs = false;
@@ -1134,6 +835,20 @@ struct SolverChoice {
     inline static
     MeshType mesh_type = MeshType::ConstantDz;
 
+    // Saturation vapor pressure correlation (erf.saturation_method). Static so
+    // that code without a SolverChoice in scope can read it on the host; copy it
+    // to a local before capturing it in a GPU kernel.
+    inline static
+    SatMethod saturation_method = SatMethod::Flatau;
+
+    // Let saturation_method replace the native Morrison/WSM6/WDM6 correlations
+    inline static
+    bool override_native_saturation = false;
+
+    /**
+     * @brief Override the globally selected mesh type.
+     * @param new_mesh_type Mesh type to store.
+     */
     static
     void set_mesh_type (MeshType new_mesh_type)
     {
@@ -1146,14 +861,21 @@ struct SolverChoice {
     SpongeChoice  spongeChoice;
     amrex::Vector<TurbChoice>  turbChoice;
     EBChoice      ebChoice;
+    RadChoice     radChoice;
+    RRTMGPSolarChoice rrtmgpSolarChoice;
+    TopographicShadingChoice topographicChoice;
 
     int         force_stage1_single_substep = 1;
 
-    amrex::Vector<SubsteppingType> substepping_type;
-    amrex::Vector<int> anelastic;
+    // half kicks of the x- and y-momenta at the start and end of each RK stage of the substeps
+    bool        substep_verlet = false;
+
+    amrex::Vector<CompressibilityType> compressibility_type;
+    amrex::Vector<TimesteppingType> timestepping_type;
     amrex::Vector<int> fixed_density;
     amrex::Vector<int> project_initial_velocity;
     amrex::Vector<int> buoyancy_type;
+    amrex::Vector<int> is_land;
 
     // do some extra CFL diagnostics for compressible with substepping
     bool substepping_diag = false;
@@ -1161,19 +883,43 @@ struct SolverChoice {
     // time off-centering coefficient, > 0 for forward weighting (i.e., bias
     // towards the future time step)
     amrex::Real beta_s = amrex::Real(0.1);
+    // erf.beta_s as given, before any raise to the stability limit of the terrain
+    amrex::Real beta_s_input = amrex::Real(0.1);
+    int face_sync_int = 1;
+
+    // if true, beta_s varies on the w-faces
+    // and beta_s itself is not used (implicit substepping only)
+    bool use_variable_beta_s = false;
+    // true if erf.use_variable_beta_s is not given in the inputs, so that the constant beta_s
+    // is raised where it is below the stability limit of the terrain
+    bool auto_raise_beta_s = true;
+    // target maximum acoustic amplification factor per substep of the variable beta_s and of
+    // the raised constant beta_s, in [0.8, 1]
+    amrex::Real beta_s_lambda = amrex::Real(0.98);
+
+    // divergence damping coefficient: how far (rho theta) is projected forward
+    // in the horizontal momentum equations of the acoustic substepping
+    amrex::Real beta_d = amrex::Real(0.1);
 
     // This controls the time-centering of the *vertical* differences in the diffusive term for
-    // theta, u, v (and w if ERF_IMPLICIT_W is set)
+    // theta, u and v
     // 0: fully explicit
     // 1: fully implicit
-    amrex::Vector<amrex::Real> vert_implicit_fac = {zero, zero, zero}; // one value per RK stage
+    amrex::Vector<amrex::Vector<amrex::Real>> vert_implicit_fac; // one value per RK stage
+
     // if any vert_implicit_fac > 0, then the following apply:
     bool implicit_thermal_diffusion  = true;
     bool implicit_moisture_diffusion = true;
+    bool implicit_ke_diffusion       = true;
     bool implicit_momentum_diffusion = true;
     bool implicit_before_substep     = true;
+    // On a terrain-fitted mesh, also treat the compact terrain-metric part of the vertical
+    // diffusion (K_h M d2/dz2, ERF_TerrainImplicitMetric.H) implicitly, in every implicit solve
+    bool implicit_terrain_metric     = false;
 
     int         ncorr               = 1;
+    std::string wall_dist_type      = "poisson";
+    TerrainPoissonSolver  terrain_poisson_solver  = TerrainPoissonSolver::gmres_fft;
 #ifdef AMREX_USE_FLOAT
     amrex::Real poisson_abstol      = amrex::Real(1e-6);
     amrex::Real poisson_reltol      = amrex::Real(1e-6);
@@ -1182,14 +928,26 @@ struct SolverChoice {
     amrex::Real poisson_reltol      = amrex::Real(1e-8);
 #endif
 
-    bool        test_mapfactor         = false;
+    // Pseudo-incompressible: the constraint is div(rho0 theta0 u) = Q + c (rho theta - rho0 theta0) / dt,
+    // with Q the non-advective tendency of (rho theta) and c this factor (0 for no drift correction)
+    amrex::Real pi_drift_factor     = myhalf;
 
-    int         gradp_type             = 0;
+    bool        test_mapfactor         = false;
+    amrex::Real test_mapfactor_amp     = amrex::Real(0);
+
+    GradpType   gradp_type             = GradpType::ChainRule;
+
+    bool        gradp_2nd_order_bndry  = false;
+
+    bool        use_pert_pres_gradient = true;
 
     // Specify what additional physics/forcing modules we use
     bool        use_gravity            = false;
     bool        use_coriolis           = false;
     bool        coriolis_3d            = true;
+    // Constant site latitude [degrees], used by Coriolis and as SLM's
+    // hemisphere fallback when no per-column latitude field is available.
+    amrex::Real latitude               = amrex::Real(90.0);
 
     bool        four_stream_radiation  = false;
 
@@ -1198,18 +956,46 @@ struct SolverChoice {
     bool        forest_substep            = false;
 
     // immersed forcing parameters
+    amrex::Real if_Cd_momentum        = amrex::Real(50.0);
+    amrex::Real if_momentum_ramp_delay = zero;
+    amrex::Real if_momentum_ramp_duration = zero;
     amrex::Real if_Cd_scalar          = amrex::Real(10.0);
-    amrex::Real if_Cd_momentum        = amrex::Real(10.0);
+    // Use a point-implicit (linearly-implicit) formulation of the immersed-forcing
+    // drag. Defaults to false (explicit forward-Euler source).
+    bool        if_implicit_drag      = false;
+    bool        if_implicit_projection = false;  // erf.if_implicit_projection: solid drag (terrain or buildings) inside the projection of an Anelastic or PseudoIncompressible level
     // immersed forcing MOST parameters.
-    amrex::Real if_z0                 = amrex::Real(0.1);   // [m]
-    amrex::Real if_surf_temp_flux     = amrex::Real(1e-8);  // [K m/s]
-    amrex::Real if_init_surf_temp     = zero;               // [K]
-    amrex::Real if_surf_heating_rate  = zero;               // [K/hr]
-    amrex::Real if_Olen_in            = amrex::Real(1e-8);  // [m]
-    bool        if_use_most           = false;
+    amrex::Real if_z0                    = amrex::Real(0.1);   // [m]
+    amrex::Real if_surf_temp_flux        = amrex::Real(1e-8);  // [K m/s]
+    amrex::Real if_init_surf_temp        = zero;               // [K]
+    amrex::Real if_surf_heating_rate     = zero;               // [K/hr]
+    amrex::Real if_Olen_in               = amrex::Real(1e-8);  // [m]
+    // Surface moisture condition of the fraction-stress wall law: a given kinematic moisture flux
+    // (erf.if_surf_moist_flux, 0 = none) or a given surface mixing ratio (erf.if_surf_moist, < 0 = none)
+    amrex::Real if_surf_moist_flux       = zero;               // [kg/kg m/s]
+    amrex::Real if_surf_moist            = amrex::Real(-1.0);  // [kg/kg]
+    bool        if_use_most              = false;
+    bool        if_snap_partial_cells    = false;
+    bool        if_stability_correction  = false;
+    similarity_funs most_sfuns;                    // erf.most.stable_functions: the similarity functions of the immersed wall laws
+    bool        if_fraction_stress       = false;  // erf.if_wall_form = fraction_stress
+    int         if_wall_face_spacing     = 2;      // erf.if_wall_face_spacing: 0 grid, 1 physical, 2 log (default)
+    bool        if_wall_tke              = false;  // erf.if_wall_tke: wall value of the k-eqn TKE in the wall cell
+    amrex::Real if_wall_tke_time_factor  = amrex::Real(1.0); // erf.if_wall_tke_time_factor: 1 pins, > 1 relaxes over that many steps
+    bool        if_flat_wall_dissipation = false;  // erf.if_flat_wall_dissipation (default: = if_fraction_stress)
+    amrex::Real if_ws_floor              = 0.001;  // [m/s]
+    amrex::Real if_damp_alpha            = 0.5;    // [-]
+    amrex::Real if_stability_wind_floor  = amrex::Real(0.0);  // [m/s]
+    amrex::Real if_psi_cap_factor        = amrex::Real(1.0);  // [-]
+    amrex::Real if_small_volfrac         = amrex::Real(0.005);  // [-] eb2.small_volfrac
+    std::string if_average_down          = "plain";  // or fluid_mass
+    amrex::Real if_cf_mismatch_warning   = amrex::Real(0.75); // erf.if_cf_mismatch_warning: c/f surface mismatch threshold
+    int         if_building_edge_ncells = 0; // fine cells excluded at lateral immersed-building patch edges
+    bool        cf_loglaw_fill           = false;    // erf.cf_loglaw_fill: log-law share of the wall coarse face's flux
+    amrex::Real cf_loglaw_z0             = amrex::Real(-1.0); // erf.cf_loglaw_z0 [m]; < 0: resolved from if_z0 / most.z0
 
     // This defaults to true but can be set to false for moving terrain cases only
-    bool        use_lagged_delta_rt    = true;
+    bool        use_lagged_delta_rt   = true;
 
     // Constants
     amrex::Real gravity;
@@ -1218,8 +1004,7 @@ struct SolverChoice {
 
     // Staggered z levels for vertical grid stretching
     amrex::Real grid_stretching_ratio   = 0;
-    amrex::Real zsurf                   = zero;
-    amrex::Real dz0;
+    amrex::Real dz0                     = zero;
 
     // Coriolis forcing
     amrex::Real coriolis_factor = zero;
@@ -1228,7 +1013,10 @@ struct SolverChoice {
 
     // User-specified forcings in problem definition
     bool custom_rhotheta_forcing  = false;
+    bool custom_rhotheta_forcing_after_step = false; // Apply it after the dycore at fixed rho, not each substep
     bool custom_moisture_forcing  = false;
+    bool custom_scalar_forcing    = false;
+    bool custom_momentum_forcing  = false;
     bool custom_w_subsidence      = false;
     bool do_theta_advection       = true;   // Apply custom vertical subsidence to (rho*theta) equation when using custom w subsidence
     bool do_mom_advection         = true;  // Apply custom vertical subsidence to momentum equations when using custom w subsidence
@@ -1241,50 +1029,441 @@ struct SolverChoice {
     //    the time-varying data provided in input sounding files?
     bool nudging_from_input_sounding = false;
 
+    // Do we nudge the solution towards observations at stations (met masts,
+    //    lidars)?  See ERF_ObsNudging.H.
+    bool nudging_from_observations = false;
+
+    amrex::Real nudging_u_z1 = amrex::Real(-1.0e36);
+    amrex::Real nudging_u_z2 = amrex::Real(1.0e36);
+    amrex::Real nudging_t_z1 = zero;
+    amrex::Real nudging_t_z2 = amrex::Real(10000.0);
+    amrex::Real nudging_q_z1 = zero;
+    amrex::Real nudging_q_z2 = amrex::Real(10000.0); // TODO: reasonable defaults here?
+
+    bool nudging_u = true;      // Nudge u,v when nudging_from_input_sounding is true
+    bool nudging_t = true;      // Nudge potential temperature when nudging_from_input_sounding is true
+    bool nudging_q = true;      // Nudge water vapor when nudging_from_input_sounding is true
+
+    bool large_scale_forcing = false;
+    std::string lsf_file = "";
+    amrex::Real lsf_timescale = zero;
+
     // MOST stress rotations
     bool use_rotate_surface_flux = false;
 
     // Should we use SHOC?
-    bool use_shoc = false;
+    bool use_native_shoc = false;
+    bool use_pbl_column_mixing = false; // some level's PBL scheme mixes vertically itself
+
+    // Native shoc transport mode
+    ShocTransportMode     shoc_transport_mode     = ShocTransportMode::StateUpdate;
+    ShocMomentumTransport shoc_momentum_transport = ShocMomentumTransport::StateUpdate;
 
     // Transport the passive scalar?
     bool transport_scalar = true;
 
+    // Advect and diffuse the slow scalars with one combined flux per face, where supported?
+    bool combine_scalar_fluxes = true;
+
     // User wishes to output time averaged velocity fields
     bool time_avg_vel = false;
 
+    // User wishes to output interval means and resolved turbulent moments
+    bool compute_mean_vars = false;
+
+    // Reset interval means after each plotfile or once at a requested time
+    std::string mean_vars_reset_mode = "plotfile";
+    amrex::Real mean_vars_reset_time = -one;
+
+    /**
+     * True when the drag of the immersed solid is applied inside the projection on this
+     * level (erf.if_implicit_projection on a level that is not FullyCompressible). A
+     * FullyCompressible level has no projection, so it keeps the drag in the momentum source.
+     */
+    [[nodiscard]] bool if_drag_in_projection (int lev) const noexcept
+    {
+        return if_implicit_projection &&
+               (compressibility_type[lev] != CompressibilityType::FullyCompressible);
+    }
+
+    // Whether this resolution is eligible to supply and represent immersed buildings. Building
+    // input is deliberately independent of the per-level forcing switch: an inactive WRFInput
+    // level can still supply building_heights to an active finer level.
+    [[nodiscard]] bool building_immersed_forcing_resolution (const amrex::Geometry& geom) const noexcept
+    {
+        const auto len = LengthScaleCellSize(geom);
+        return buildings_type == BuildingsType::ImmersedForcing &&
+               std::sqrt(len[0] * len[1]) <=
+                   amrex::Real(50.0) * (one + amrex::Real(1.e-6));
+    }
+
+    // Building forcing, blanking, landmask changes and IBSEB use the same per-level decision.
+    [[nodiscard]] bool use_building_immersed_forcing (int lev,
+                                                       const amrex::Geometry& geom) const noexcept
+    {
+        const bool level_enabled = building_if_lev_active.empty() ||
+            (lev < static_cast<int>(building_if_lev_active.size()) &&
+             building_if_lev_active[lev] != 0);
+        return level_enabled && building_immersed_forcing_resolution(geom);
+    }
+
+    // Whether a level takes acoustic substeps.  Anelastic, pseudo-incompressible and
+    // RK3_NoSubstepping levels do not, so a source term that is asked to be applied in
+    // the substeps only is applied on the slow step there instead.
+    [[nodiscard]] bool level_substeps (int lev) const noexcept
+    {
+        return timestepping_type[lev] == TimesteppingType::RK3_ImplicitSubstep;
+    }
+
+    // Rayleigh damping of u, v and (rho theta) in the substeps (FastExplicit, FastImplicit)
+    [[nodiscard]] bool rayleigh_fast_uvT (int lev) const noexcept
+    {
+        return level_substeps(lev) &&
+               (dampingChoice.rayleigh_damping_type == RayleighDampingType::FastExplicit ||
+                dampingChoice.rayleigh_damping_type == RayleighDampingType::FastImplicit);
+    }
+
+    // Explicit Rayleigh damping of w in the substeps (FastExplicit only)
+    [[nodiscard]] bool rayleigh_fast_w (int lev) const noexcept
+    {
+        return level_substeps(lev) &&
+               dampingChoice.rayleigh_damping_type == RayleighDampingType::FastExplicit;
+    }
+
+    // Whether the mesh is one on which a fine level advances the normal momentum on its x- and y-
+    // coarse/fine faces itself (ERF_CFFineMomentum.cpp): flat, of constant or stretched dz, without EB
+    [[nodiscard]] static bool cf_fine_momentum_mesh () noexcept
+    {
+        return mesh_type != MeshType::VariableDz &&
+               terrain_type != TerrainType::EB &&
+               terrain_type != TerrainType::MovingFittedMesh;
+    }
+
+    // Whether level lev (> 0) advances the normal momentum on its x- and y- coarse/fine faces
+    // itself, with the composite pressure gradient (ERF_CFFineMomentum.cpp): under two-way
+    // coupling, on such a mesh, with the level and the one under it fully compressible.  Under
+    // one-way coupling there is no composite solution, and the fine level takes the coarse
+    // fluxes on those faces (ERF_CFFluxHistory.cpp)
+    [[nodiscard]] bool cf_fine_momentum (int lev) const noexcept
+    {
+        return lev > 0 && lev < static_cast<int>(compressibility_type.size()) &&
+               coupling_type == CouplingType::TwoWay &&
+               cf_fine_momentum_mesh() &&
+               compressibility_type[lev  ] == CompressibilityType::FullyCompressible &&
+               compressibility_type[lev-1] == CompressibilityType::FullyCompressible;
+    }
+
+    // Whether the vertical pressure gradient on level lev, in the slow and the fast terms, uses
+    // the distance between the cell centers z_phys_cc rather than dz.  Always on a mesh other
+    // than ConstantDz; on a ConstantDz mesh only where the base state is nested
+    // (ERF::build_nested_base_state sets zcc_vertical_metric_lev), since its cell centers are
+    // then placed to hold the base state in balance and are no longer dz apart.
+    [[nodiscard]] bool zcc_vertical_metric (int lev) const noexcept
+    {
+        if (mesh_type != MeshType::ConstantDz) { return true; }
+        return lev >= 0 && lev < static_cast<int>(zcc_vertical_metric_lev.size()) &&
+               zcc_vertical_metric_lev[lev] != 0;
+    }
+    amrex::Vector<int> zcc_vertical_metric_lev;
+
+    // Implicit Rayleigh damping of w in the substeps (FastImplicit with erf.rayleigh_damp_W).
+    // It replaces the explicit w damping, which is then applied on neither step.
+    [[nodiscard]] bool rayleigh_implicit_w (int lev) const noexcept
+    {
+        return level_substeps(lev) && dampingChoice.rayleigh_damp_W &&
+               dampingChoice.rayleigh_damping_type == RayleighDampingType::FastImplicit;
+    }
+
+    // Implicit Rayleigh damping of w on the slow step (with erf.rayleigh_damp_W), on a level without
+    // acoustic substeps: with SlowImplicit, and by default (erf.rayleigh_damping_type not given) on
+    // an anelastic or pseudo-incompressible level, whose dt is not limited by the sound speed.  It
+    // replaces the explicit w damping of SlowExplicit, which is unstable once
+    // rayleigh_dampcoef * dt reaches 2 (RK2) or 2.5 (RK3).
+    [[nodiscard]] bool rayleigh_slow_implicit_w (int lev) const noexcept
+    {
+        if (level_substeps(lev) || !dampingChoice.rayleigh_damp_W) { return false; }
+        if (dampingChoice.rayleigh_damping_type == RayleighDampingType::SlowImplicit) { return true; }
+        return !dampingChoice.rayleigh_damping_type_given &&
+               compressibility_type[lev] != CompressibilityType::FullyCompressible;
+    }
+
+    // Canopy drag in the substeps (erf.forest_substep)
+    [[nodiscard]] bool forest_fast (int lev) const noexcept
+    {
+        return level_substeps(lev) && forest_substep;
+    }
+
+    // Immersed forcing in the substeps (erf.immersed_forcing_substep)
+    [[nodiscard]] bool immersed_forcing_fast (int lev) const noexcept
+    {
+        return level_substeps(lev) && immersed_forcing_substep;
+    }
+
+    /**
+     * @brief Query whether any turbulent perturbation mode is enabled on a level.
+     * @param lev AMR level index.
+     * @return True if source, direct, CPM, or CPM_W perturbations are enabled.
+     */
     bool use_perturbation (int lev) const
     {
         return pert_type[lev] == PerturbationType::Source ||
                pert_type[lev] == PerturbationType::Direct ||
-               pert_type[lev] == PerturbationType::CPM;
+               pert_type[lev] == PerturbationType::CPM ||
+               pert_type[lev] == PerturbationType::CPM_W;
     }
 
+    /**
+     * @brief Query whether direct turbulent perturbations are enabled on a level.
+     * @param lev AMR level index.
+     * @return True if direct, CPM, or CPM_W perturbations are enabled.
+     */
     bool use_direct_perturbation (int lev) const
     {
         return pert_type[lev] == PerturbationType::Direct ||
-               pert_type[lev] == PerturbationType::CPM;
+               pert_type[lev] == PerturbationType::CPM ||
+               pert_type[lev] == PerturbationType::CPM_W;
     }
 
+    /**
+     * @brief Query whether source-term turbulent perturbations are enabled on a level.
+     * @param lev AMR level index.
+     * @return True if source perturbations are enabled.
+     */
     bool use_source_perturbation (int lev) const
     {
         return pert_type[lev] == PerturbationType::Source;
     }
 
+    /**
+     * @brief Query whether vertical-velocity CPM perturbations are enabled on a level.
+     * @param lev AMR level index.
+     * @return True if CPM_W perturbations are enabled.
+     */
+    bool use_wvel_perturbation (int lev) const
+    {
+        return pert_type[lev] == PerturbationType::CPM_W;
+    }
+
+    /**
+     * @brief Query whether any SHOC-family PBL scheme is active.
+     * @return True if native SHOC is active.
+     */
+    bool uses_shoc_family () const noexcept
+    {
+        return use_native_shoc;
+    }
+
+    /**
+     * @brief Query whether a SHOC-family PBL scheme is active on a specific level.
+     * @param lev AMR level index. Falls back to the global query only when @c turbChoice is empty.
+     * @return True if a SHOC-family PBL scheme is active on level @p lev.
+     */
+    bool uses_shoc_family (int lev) const
+    {
+        if (turbChoice.empty()) {
+            return uses_shoc_family();
+        }
+        AMREX_ALWAYS_ASSERT_WITH_MESSAGE(
+            lev >= 0 && lev < static_cast<int>(turbChoice.size()),
+            "SolverChoice::uses_shoc_family(lev): level index out of range");
+        return turbChoice[lev].uses_shoc_family();
+    }
+
+    /**
+     * @brief Whether the dycore treats z as periodic on a level, with no walls at the bottom
+     *        and top faces.  Only a level on a flat mesh with uniform dz, without EB or immersed
+     *        buildings, that is anelastic, or fully compressible without acoustic substeps, does;
+     *        any other run that is periodic in z keeps its walls there.  (The acoustic substeps' implicit
+     *        vertical solve cannot be periodic, and init_phys_bcs stops a fully compressible
+     *        run that is periodic in z and uses them.)
+     * @param z_is_periodic Whether the level's geometry is periodic in z.
+     * @param lev The level.
+     */
+    bool dycore_periodic_z (bool z_is_periodic, int lev) const noexcept
+    {
+        // The geometric conditions come first: the per-level vectors are read only for a mesh
+        //    that can be periodic in z (a SolverChoice built in a unit test may leave them empty)
+        if (!z_is_periodic || !periodic_z_mesh()) { return false; }
+        if (compressibility_type[lev] == CompressibilityType::Anelastic) { return true; }
+        return compressibility_type[lev] == CompressibilityType::FullyCompressible &&
+               timestepping_type[lev] == TimesteppingType::RK3_NoSubstepping;
+    }
+
+    /**
+     * @brief Whether the mesh allows the dycore to treat z as periodic: flat, with uniform dz,
+     *        and without immersed buildings (see dycore_periodic_z).
+     */
+    bool periodic_z_mesh () const noexcept
+    {
+        return terrain_type == TerrainType::None &&
+               mesh_type == MeshType::ConstantDz &&
+               buildings_type == BuildingsType::None;
+    }
+
+    /**
+     * @brief Test whether the host owns momentum diffusion on every level.
+     * @return True if ERF dycore does vertical diffusion of momentum on every level.
+     */
+    bool host_owns_vertical_momentum_diffusion () const noexcept
+    {
+        if (!turbChoice.empty()) {
+            for (const auto& tc : turbChoice) {
+                const bool host_owns = tc.uses_native_shoc()
+                                     ? shoc_disables_momentum_transport(shoc_momentum_transport)
+                                     : !tc.pbl_owns_vertical_mixing();
+                if (!host_owns) { return false; }
+            }
+            return true;
+        }
+        // MYNN-EDMF's column solve (use_pbl_column_mixing without SHOC) always mixes momentum
+        if (!use_native_shoc) { return !use_pbl_column_mixing; }
+        return shoc_disables_momentum_transport(shoc_momentum_transport);
+    }
+
+    /**
+     * @brief Test whether the host owns vertical momentum diffusion on a specific level.
+     * @param lev AMR level index. Falls back to the global query only when @c turbChoice is empty.
+     * @return True if ERF dycore does vertical diffusion of momentum on level @p lev.
+     */
+    bool host_owns_vertical_momentum_diffusion (int lev) const
+    {
+        if (turbChoice.empty()) {
+            return host_owns_vertical_momentum_diffusion();
+        }
+        AMREX_ALWAYS_ASSERT_WITH_MESSAGE(
+            lev >= 0 && lev < static_cast<int>(turbChoice.size()),
+            "SolverChoice::host_owns_vertical_momentum_diffusion(lev): level index out of range");
+        if (turbChoice[lev].uses_native_shoc()) {
+            return shoc_disables_momentum_transport(shoc_momentum_transport);
+        }
+        return !turbChoice[lev].pbl_owns_vertical_mixing();
+    }
+
+    /**
+     * @brief Test whether the host owns scalar diffusion on every level.
+     * @return True if ERF dycore does vertical diffusion of scalars on every level.
+     */
+    bool host_owns_vertical_scalar_diffusion () const noexcept
+    {
+        if (!turbChoice.empty()) {
+            for (const auto& tc : turbChoice) {
+                if (tc.pbl_owns_vertical_mixing()) { return false; }
+            }
+            return true;
+        }
+        if (!use_native_shoc && !use_pbl_column_mixing) { return true; }
+        return false;
+    }
+
+    /**
+     * @brief Test whether the host owns vertical scalar diffusion on a specific level.
+     * @param lev AMR level index. Falls back to the global query only when @c turbChoice is empty.
+     * @return True if ERF dycore does vertical diffusion of scalars on level @p lev.
+     */
+    bool host_owns_vertical_scalar_diffusion (int lev) const
+    {
+        if (turbChoice.empty()) {
+            return host_owns_vertical_scalar_diffusion();
+        }
+        AMREX_ALWAYS_ASSERT_WITH_MESSAGE(
+            lev >= 0 && lev < static_cast<int>(turbChoice.size()),
+            "SolverChoice::host_owns_vertical_scalar_diffusion(lev): level index out of range");
+        return !turbChoice[lev].pbl_owns_vertical_mixing();
+    }
+
+    /**
+     * @brief Query whether vertical thermal diffusion is solved implicitly on level @p lev.
+     */
+    bool do_implicit_thermal_diffusion (int lev) const
+    {
+        return implicit_thermal_diffusion && host_owns_vertical_scalar_diffusion(lev);
+    }
+
+    /**
+     * @brief Query whether vertical moisture diffusion is solved implicitly on level @p lev.
+     */
+    bool do_implicit_moisture_diffusion (int lev) const
+    {
+        return implicit_moisture_diffusion && host_owns_vertical_scalar_diffusion(lev);
+    }
+
+    /**
+     * @brief Query whether vertical TKE/KE diffusion is solved implicitly on level @p lev.
+     */
+    bool do_implicit_ke_diffusion (int lev) const
+    {
+        return implicit_ke_diffusion && host_owns_vertical_scalar_diffusion(lev);
+    }
+
+    /**
+     * @brief Query whether vertical momentum diffusion is solved implicitly on level @p lev.
+     */
+    bool do_implicit_momentum_diffusion (int lev) const
+    {
+        return implicit_momentum_diffusion && host_owns_vertical_momentum_diffusion(lev);
+    }
+
+    /**
+     * @brief Query whether the active PBL scheme suppresses microphysics condensation.
+     * @return True when the active PBL scheme owns condensation handling.
+     */
+    bool pbl_suppresses_microphysics_condensation () const noexcept
+    {
+        return uses_shoc_family();
+    }
+
+    /**
+     * @brief Query whether the PBL scheme on a specific level suppresses microphysics condensation.
+     * @param lev AMR level index. Falls back to the global query only when @c turbChoice is empty.
+     * @return True when the PBL scheme on level @p lev owns condensation handling.
+     */
+    bool pbl_suppresses_microphysics_condensation (int lev) const
+    {
+        if (turbChoice.empty()) {
+            return pbl_suppresses_microphysics_condensation();
+        }
+        AMREX_ALWAYS_ASSERT_WITH_MESSAGE(
+            lev >= 0 && lev < static_cast<int>(turbChoice.size()),
+            "SolverChoice::pbl_suppresses_microphysics_condensation(lev): level index out of range");
+        return turbChoice[lev].pbl_suppresses_microphysics_condensation();
+    }
+
+    /**
+     * @brief Query whether any level uses a turbulent perturbation mode.
+     * @return True if at least one configured level has source, direct, CPM, or CPM_W perturbations.
+     */
     bool any_perturbation () const
     {
         for (const auto& type : pert_type) {
             if (type == PerturbationType::Source ||
                 type == PerturbationType::Direct ||
-                type == PerturbationType::CPM) {
+                type == PerturbationType::CPM ||
+                type == PerturbationType::CPM_W) {
                 return true;
             }
         }
         return false;
     }
 
+    // Prefer a PBL scheme's height even when the immediate parent is LES.
+    // An all-LES hierarchy instead uses the nearest LES surface-layer diagnostic.
+    int perturbation_pblh_level (int lev) const
+    {
+        for (int source = lev-1; source >= 0; --source) {
+            if (turbChoice[source].pbl_type != PBLType::None) { return source; }
+        }
+        for (int source = lev-1; source >= 0; --source) {
+            const auto& tc = turbChoice[source];
+            if (tc.les_type != LESType::None && !tc.smag2d) { return source; }
+        }
+        return -1;
+    }
+
     // Type of perturbation
     amrex::Vector<PerturbationType> pert_type;
+    bool perturbation_auto{false};
+    amrex::Real perturbation_auto_period{amrex::Real(600.0)}; // seconds between parent-based updates
+    amrex::Real perturbation_auto_pbl_fraction{amrex::Real(0.9)};
 
     // Numerical diffusion
     bool use_num_diff{false};
@@ -1292,10 +1471,76 @@ struct SolverChoice {
 
     CouplingType coupling_type;
     MoistureType moisture_type;
+    int sbm_nbins{4};
+    int sbm_moment_mode{1};
+    int sbm_cloud_rain_split{-1};
+    bool sbm_amr_qualification_test{false};
+    bool sbm_amr_qualification_expect_zero_flow{false};
+    bool sbm_amr_qualification_expect_split{false};
+    bool sbm_amr_qualification_expect_empty_fine_rank{false};
+    bool sbm_amr_qualification_unique_profile{false};
+    bool sbm_amr_qualification_parent_store_fault{false};
+    bool sbm_amr_qualification_regrid{false};
+    bool sbm_amr_qualification_regrid_reject_fault{false};
+    bool sbm_amr_qualification_uniform_ratio{false};
+    bool sbm_test_native_qc_write_fault{false};
+    bool sbm_test_donor_cfl_fault{false};
+    bool sbm_budget_check{false};
+    amrex::Vector<amrex::Real> sbm_edges;
+    amrex::Vector<amrex::Real> sbm_pivots;
+    amrex::Vector<amrex::Real> sbm_fixture_initial_state;
+    // The fixture state of cells whose center lies in the upper half of the x domain
+    amrex::Vector<amrex::Real> sbm_fixture_initial_state_xhi;
+    std::string sbm_particle_mixing{"None"};
+    amrex::Real sbm_particle_mixing_kh{0};
+    amrex::Real sbm_particle_mixing_kv{0};
+    // Qualification only: particle mixing on a terrain-fitted mesh, which has
+    // not passed its release gates.
+    bool sbm_particle_mixing_terrain_qualification{false};
     WindFarmType windfarm_type;
     WindFarmLocType windfarm_loc_type;
     LandSurfaceType lsm_type;
+    UrbanType urban_type;
+    amrex::Vector<int> urban_enabled_lev;
     RadiationType rad_type;
+
+    /** @brief True for the models that run through the IRadiation interface
+     *  (RRTMGP, Simple); the two-stream model has its own class. */
+    [[nodiscard]] bool rad_uses_interface () const {
+        return (rad_type == RadiationType::RRTMGP) || (rad_type == RadiationType::Simple);
+    }
+
+    /**
+     * The topographic correction (erf.topo_shading, erf.slope_rad) shades the force-restore
+     * ground (erf.radiation.seb_*) rather than a land-surface model's forcing: the ground is
+     * on and no land-surface model takes the radiation. With SLM or Noah-MP the land model gets
+     * the corrected forcing (rad_feeds_lsm()); a force-restore ground beside it on the
+     * two-stream sweep's shortwave (seb_use_radiation_fluxes) is not corrected.
+     */
+    [[nodiscard]] bool topo_shades_seb_ground () const {
+        return topographicChoice.active() && lsm_type == LandSurfaceType::None &&
+               radChoice.seb_radiation_selected() && radChoice.seb_enable;
+    }
+
+    /** @brief True when the radiation model's outputs feed the land model
+     *  (downwelling shortwave, downwelling longwave, solar zenith angle). RRTMGP
+     *  writes them for any land model through lsm_output_ptrs; the two-stream
+     *  model writes broadband forcing for Noah-MP and partitions its direct and
+     *  diffuse shortwave into visible / near-infrared forcing for SLM. Both register
+     *  the outputs in ERF::init_stuff and write them in ERF::advance_radiation;
+     *  every site that encodes that rule must use this predicate so wiring
+     *  another model in (e.g. Simple, which already runs through the interface)
+     *  is one edit. */
+    [[nodiscard]] bool rad_feeds_lsm () const {
+        return (rad_type == RadiationType::RRTMGP) ||
+               (rad_type == RadiationType::TwoStream &&
+                (lsm_type == LandSurfaceType::NOAHMP || lsm_type == LandSurfaceType::SLM));
+    }
+
+    // Does an external ocean coupler supply SST? See the query in init_params.
+    bool use_coupled_sst = false;
+    // Does an external ocean coupler supply the surface current? See the query in init_params.
+    bool use_coupled_currents = false;
 
     ABLDriverType abl_driver_type;
     amrex::GpuArray<amrex::Real, AMREX_SPACEDIM> abl_pressure_grad;
@@ -1311,36 +1556,67 @@ struct SolverChoice {
     MoistureComponentIndices moisture_indices;
 
     bool moisture_tight_coupling {false};
+    bool lagged_mp_heating {false};
 
     std::string windfarm_loc_table, windfarm_spec_table, windfarm_spec_table_extra;
     std::string windfarm_blade_table, windfarm_airfoil_tables;
     amrex::Real sampling_distance_by_D = -one;
-    amrex::Real turb_disk_angle = -one;
+    amrex::Real turb_disk_angle  = -one;
     amrex::Real windfarm_x_shift = -one;
     amrex::Real windfarm_y_shift = -one;
 
     // Nudging factor for bdy sponging : F1 = 1/(nudge_factor * dt)
     amrex::Real bdy_nudge_factor = amrex::Real(10.0);
 
+    // Use density reconstructed from standard WRF lateral boundary data.
+    bool use_wrf_bdy_density = true;
+
+    // Density-specific Davies factor; non-positive means use bdy_nudge_factor.
+    amrex::Real bdy_rho_nudge_factor = amrex::Real(-1.0);
+
+    // Which approach to nudging the moist variables in the boundary region?
+    int bdy_moist_nudge_type = 1;
+
+    // Average the input z-face heights onto the nodes, or reconstruct the surface (and how)?
+    NodalTerrainReconstruction terrain_reconstruction {NodalTerrainReconstruction::Lim4};
+
+    // When the ERF mesh is reconstructed rather than taken from the file
+    // (terrain_reconstruction != Average), build zlevels_stag from the domain-mean
+    // layer-thickness profile of the wrfinput file.  Set false to recover the older
+    // construction: a single geometric stretch whose first layer is the thickest first
+    // layer in the file and whose ratio is solved for so the column reaches z_top.
+    bool wrfinput_zlevels_from_file {true};
+
+    // Interpolate atmospheric state from coarse when creating finer level at later time?
+    bool interp_atmos_from_coarse {false};
+
     // Use forest canopy model?
     bool do_forest_drag {false};
+
+    // Fixed-leaf-temperature canopy heat exchange (disabled by default)
+    bool        forest_biophysics       {false};
+    bool        forest_biophysics_heat  {false};
+    amrex::Real forest_leaf_theta_fixed {-one};
+    // Canopy terms of the k-eqn RANS model (ERF_CanopyTurbStruct.H)
+    CanopyTurbulence canopyTurb;
 
     // Enforce constant mass flux?
     amrex::Real const_massflux_u = zero;
     amrex::Real const_massflux_v = zero;
     amrex::Real const_massflux_tau = one;
-    amrex::Real const_massflux_layer_lo = amrex::Real(-1e34);
-    amrex::Real const_massflux_layer_hi = amrex::Real( 1e34);
+    amrex::Real const_massflux_layer_lo = amrex::Real(-bogus_large_value);
+    amrex::Real const_massflux_layer_hi = amrex::Real( bogus_large_value);
     int massflux_klo {0}; // these are updated in ERF.cpp
     int massflux_khi {0};
 
-    std::string hindcast_boundary_data_dir, hindcast_surface_data_dir;
-    amrex::Real hindcast_data_interval_in_hrs = -one;
-    bool hindcast_lateral_forcing = false;
-    bool hindcast_surface_bcs = false;
-    amrex::Real hindcast_lateral_sponge_strength = -one, hindcast_lateral_sponge_length = -one;
-    amrex::Real hindcast_zhi_sponge_strength = -one, hindcast_zhi_sponge_length = -one;
-    bool hindcast_zhi_sponge_damping = false;
+    std::string custom_binary_boundary_data_dir, custom_binary_surface_data_dir;
+    amrex::Real custom_binary_data_interval_in_hrs = -one;
+    bool custom_binary_lateral_forcing = false;
+    bool custom_binary_surface_forcing = false;
+    amrex::Real custom_binary_lateral_sponge_strength = -one, custom_binary_lateral_sponge_length = -one;
+    amrex::Real custom_binary_zhi_sponge_strength = -one, custom_binary_zhi_sponge_length = -one;
+    bool custom_binary_zhi_sponge_damping = false;
+    std::string custom_binary_mask_check = "abort";
 
     bool io_hurricane_eye_tracker = false;
     amrex::Real hurricane_eye_latitude = -1e10, hurricane_eye_longitude = -1e10;
@@ -1351,4 +1627,375 @@ struct SolverChoice {
     amrex::Real ens_pert_amplitude = -1.0;
     std::string coarse_bckgnd_data_file;
 };
+
+/**
+ * @var SolverChoice::init_type
+ * @brief Initial-condition source selected for the run.
+ * @var SolverChoice::sounding_type
+ * @brief Interpretation used for input sounding profiles.
+ * @var SolverChoice::terrain_type
+ * @brief Terrain or immersed-boundary representation.
+ * @var SolverChoice::flat_terrain
+ * @brief Permit fixed-index planar averages after validating a flat fitted mesh.
+ * @var SolverChoice::buildings_type
+ * @brief Building representation.
+ * @var SolverChoice::buildings_fc_factories
+ * @brief Use native face-centered EB factories for immersed buildings with no terrain or a static fitted mesh.
+ * @var SolverChoice::building_if_lev_active
+ * @brief Per-level switches for immersed-building blanking, forcing and surface energy balance.
+ * @var SolverChoice::use_real_bcs
+ * @brief Whether real-data lateral boundary conditions are used.
+ * @var SolverChoice::mesh_type
+ * @brief Vertical mesh representation.
+ * @var SolverChoice::advChoice
+ * @brief Advection-related options.
+ * @var SolverChoice::diffChoice
+ * @brief Diffusion-related options.
+ * @var SolverChoice::dampingChoice
+ * @brief Damping-related options.
+ * @var SolverChoice::spongeChoice
+ * @brief Sponge-layer options.
+ * @var SolverChoice::turbChoice
+ * @brief Turbulence options for each AMR level.
+ * @var SolverChoice::ebChoice
+ * @brief Embedded-boundary options.
+ * @var SolverChoice::force_stage1_single_substep
+ * @brief Flag forcing a single substep in the first RK stage.
+ * @var SolverChoice::substep_verlet
+ * @brief Whether the substeps open and close each RK stage with a half kick of the x- and y-momenta (velocity Verlet).
+ * @var SolverChoice::compressibility_type
+ * @brief Per-level compressibility (FullyCompressible, Anelastic or PseudoIncompressible).
+ * @var SolverChoice::timestepping_type
+ * @brief Per-level time integrator (RK3_ImplicitSubstep, RK3_NoSubstepping, RK2 or MidPoint).
+ * @var SolverChoice::fixed_density
+ * @brief Per-level flag selecting fixed-density treatment; always 1 at an anelastic level and 0 at a pseudo-incompressible level.
+ * @var SolverChoice::project_initial_velocity
+ * @brief Per-level flag for projecting the initial velocity.
+ * @var SolverChoice::buoyancy_type
+ * @brief Per-level buoyancy formulation selector.
+ * @var SolverChoice::is_land
+ * @brief Per-level land/water selector.
+ * @var SolverChoice::substepping_diag
+ * @brief Whether to emit extra CFL diagnostics for compressible substepping.
+ * @var SolverChoice::beta_s
+ * @brief Time off-centering coefficient for forward weighting.
+ * @var SolverChoice::beta_s_input
+ * @brief erf.beta_s as given in the inputs, before any raise to the terrain's stability limit.
+ * @var SolverChoice::use_variable_beta_s
+ * @brief Whether beta_s varies on the w-faces with the terrain slope and acoustic Courant number.
+ * @var SolverChoice::auto_raise_beta_s
+ * @brief Whether beta_s may be raised to the terrain's stability limit (erf.use_variable_beta_s is not set in the inputs).
+ * @var SolverChoice::beta_s_lambda
+ * @brief Target maximum acoustic amplification factor per substep of the variable and raised beta_s.
+ * @var SolverChoice::beta_d
+ * @brief Divergence damping coefficient used in the acoustic substepping.
+ * @var SolverChoice::vert_implicit_fac
+ * @brief Per-level, per-stage implicit vertical diffusion factors.
+ * @var SolverChoice::implicit_thermal_diffusion
+ * @brief Whether implicit vertical thermal diffusion is included.
+ * @var SolverChoice::implicit_moisture_diffusion
+ * @brief Whether implicit vertical moisture diffusion is included.
+ * @var SolverChoice::implicit_ke_diffusion
+ * @brief Whether implicit vertical TKE diffusion is included.
+ * @var SolverChoice::implicit_momentum_diffusion
+ * @brief Whether implicit vertical momentum diffusion is included.
+ * @var SolverChoice::implicit_before_substep
+ * @brief Whether implicit diffusion is applied before acoustic substepping.
+ * @var SolverChoice::implicit_terrain_metric
+ * @brief Whether the compact terrain-metric part of the vertical diffusion is solved implicitly.
+ * @var SolverChoice::ncorr
+ * @brief Number of projection correction iterations.
+ * @var SolverChoice::terrain_poisson_solver
+ * @brief Projection solver on a terrain-fitted mesh: gmres_fft (default), mlmg or gmres_mlmg.
+ * @var SolverChoice::poisson_abstol
+ * @brief Absolute tolerance for the Poisson solve.
+ * @var SolverChoice::poisson_reltol
+ * @brief Relative tolerance for the Poisson solve.
+ * @var SolverChoice::test_mapfactor
+ * @brief Whether to use test map scale factors.
+ * @var SolverChoice::test_mapfactor_amp
+ * @brief Amplitude of the spatially varying test map scale factors on level 0 (0: not used).
+ * @var SolverChoice::gradp_type
+ * @brief Terrain-fitted horizontal pressure-gradient formulation.
+ * @var SolverChoice::gradp_2nd_order_bndry
+ * @brief Whether ChainRule takes dp/dz at the bottom and top from a second-order one-sided difference.
+ * @var SolverChoice::use_pert_pres_gradient
+ * @brief Whether momentum equations use perturbational pressure gradients.
+ * @var SolverChoice::use_gravity
+ * @brief Whether gravitational forcing is enabled.
+ * @var SolverChoice::use_coriolis
+ * @brief Whether Coriolis forcing is enabled.
+ * @var SolverChoice::coriolis_3d
+ * @brief Whether the three-dimensional Coriolis terms are included.
+ * @var SolverChoice::four_stream_radiation
+ * @brief Whether the four-stream radiation approximation is enabled.
+ * @var SolverChoice::immersed_forcing_substep
+ * @brief Whether immersed-forcing source terms are applied only during substeps.
+ * @var SolverChoice::forest_substep
+ * @brief Whether canopy source terms are applied only during substeps.
+ * @var SolverChoice::if_Cd_momentum
+ * @brief Immersed-forcing drag coefficient for momentum.
+ * @var SolverChoice::if_Cd_scalar
+ * @brief Immersed-forcing drag coefficient for scalars.
+ * @var SolverChoice::if_z0
+ * @brief Immersed-forcing roughness length [m].
+ * @var SolverChoice::if_surf_temp_flux
+ * @brief Immersed-forcing surface temperature flux [K m/s].
+ * @var SolverChoice::if_init_surf_temp
+ * @brief Initial immersed-forcing surface temperature [K].
+ * @var SolverChoice::if_fraction_stress
+ * @brief erf.if_wall_form = fraction_stress: the wall stress of ERF_ImmersedWallCell.H in the wall
+ *        cell of each column, with the wall face closed to diffusion; false is the legacy MOST
+ *        relaxation at fixed 0.5/1.5 dz (the default, unchanged).
+ * @var SolverChoice::if_wall_face_spacing
+ * @brief Spacing the face above the fraction-stress wall cell differences over: 0 the cell
+ *        height, 1 the centroid spacing, 2 (default) the log spacing (ib_wall::face_above_factor).
+ * @var SolverChoice::if_wall_tke
+ * @brief Hold the k-eqn TKE of the fraction-stress wall cell at its flat-ground wall value
+ *        (ib_wall::wall_tke), as erf.dirichlet_k does over flat ground.
+ * @var SolverChoice::if_wall_tke_time_factor
+ * @brief 1 (the default) pins the wall cell after every stage and in the implicit TKE solve;
+ *        a larger value relaxes toward the wall value as a source over that many steps.
+ * @var SolverChoice::if_flat_wall_dissipation
+ * @brief Partial fraction-stress wall cells dissipate TKE with the length scale of flat ground's
+ *        first cell; on by default with the fraction-stress law.
+ * @var SolverChoice::if_surf_heating_rate
+ * @brief Immersed-forcing surface heating rate [K/hr].
+ * @var SolverChoice::if_Olen_in
+ * @brief Input Obukhov length for immersed-forcing MOST [m].
+ * @var SolverChoice::if_use_most
+ * @brief Whether immersed-forcing MOST is enabled.
+ * @var SolverChoice::if_average_down
+ * @brief Cell average down over immersed-forcing levels: "plain" (the default, the plain cell
+ *        average) or "fluid_mass" (the fine cells weighted by their fluid mass, coarse cells solid
+ *        on their own level kept; see if_average_down in ERF_Utils.H).
+ * @var SolverChoice::if_cf_mismatch_warning
+ * @brief Spread of the fine solid fractions under a coarse cell along a lateral coarse/fine face
+ *        at or above which the start-up warning counts the cell (the levels describe the surface
+ *        differently there); 0 turns the check off.
+ * @var SolverChoice::if_building_edge_ncells
+ * @brief Number of fine cells at immersed-building patch lateral edges where blanking is zero;
+ *        0 disables the buffer. Applies to coarse/fine and nonperiodic physical edges.
+ * @var SolverChoice::cf_loglaw_fill
+ * @brief Share the flux of the first coarse face above a wall among its fine sub-faces at the
+ *        lateral coarse/fine faces by ln(1 + z/z0) at their heights above the wall, instead of the
+ *        linear interpolation; the immersed surface or a surface-layer bottom, constant dz.
+ * @var SolverChoice::cf_loglaw_z0
+ * @brief Roughness length [m] of that share; by default erf.if_z0 with immersed forcing, else
+ *        the inputs' erf.most.z0 or erf.zlo.most.z0 (0.1 m when neither is given).
+ * @var SolverChoice::if_small_volfrac
+ * @brief Immersed-forcing solid fraction below which a cell or face counts as fluid; read from
+ *        eb2.small_volfrac (default 0.005), the same value the EB build uses.
+ * @var SolverChoice::if_snap_partial_cells
+ * When true, the immersed forcing reads the blanking snapped to solid (1) or
+ * fluid (0) at half, so a building from a height map becomes the same
+ * staircase of whole cells an exact box is: the wall law (and the thermal
+ * conditions) sit on the boundary solid cells, roofs included, the drag on
+ * the interior cells, and nothing on the sliver cells of the reader's
+ * one-cell ramp (1-20 percent solid at the corners), on which the raw
+ * fractions make the wall law and the drag disagree and grow a vertical
+ * checkerboard over hours. The staircase puts full-strength forcing on every
+ * wall face, so the switch also selects the point-implicit drag form
+ * (if_implicit_drag), without which the explicit rate at rims and corners
+ * drives the density negative within seconds. The momentum kernels take the
+ * blanking of a face from the two cells it joins (solid if either is), so
+ * the staircase is the same with and without the face-centered blanking of
+ * the build; a face between a solid and a fluid cell is wall-normal and gets
+ * the interior drag toward zero (no penetration) whichever row it lies in,
+ * and a face between two solid cells the roof or wall law of its row (with
+ * the full log-law target; the partial-cell weight of the target is not
+ * applied) or the interior drag. Buildings only (erf.buildings_type = ImmersedForcing): the
+ * terrain kernels keep the raw fractions, whose wall law is weighted by the
+ * fluid fraction of the face. Default false, the raw fractions, for backward
+ * compatibility (on an exact box a boundary cell then carries the wall law
+ * and the interior drag together, and the roof only the drag); set it for
+ * height-map buildings.
+ * @var SolverChoice::if_stability_correction
+ * @brief Whether the immersed-forcing wall law applies the MOST similarity functions, in the momentum and the
+ * temperature kernels alike (off: the log law; a prescribed flux or Obukhov length still sets theta*).
+ * @var SolverChoice::if_ws_floor
+ * @brief Wind-speed floor [m/s] in the per-step change limit of the building wall-law forcing.
+ * @var SolverChoice::if_damp_alpha
+ * @brief Immersed-forcing damping coefficient.
+ * @var SolverChoice::if_stability_wind_floor
+ * @brief Wind-speed floor [m/s] behind the friction velocity of the wall law's stability estimate (0: none).
+ * @var SolverChoice::if_psi_cap_factor
+ * @brief Cap on psi_m in the immersed momentum wall law as a fraction of ln(z/z0) (1: none).
+ * @var SolverChoice::use_lagged_delta_rt
+ * @brief Whether to use lagged delta terms for moving terrain.
+ * @var SolverChoice::gravity
+ * @brief Effective gravitational acceleration.
+ * @var SolverChoice::c_p
+ * @brief Specific heat at constant pressure for dry air [J/(kg-K)].
+ * @var SolverChoice::rdOcp
+ * @brief Ratio of dry-air gas constant to c_p.
+ * @var SolverChoice::grid_stretching_ratio
+ * @brief Vertical grid stretching ratio.
+ * @var SolverChoice::dz0
+ * @brief Initial vertical grid spacing for stretched-grid setup.
+ * @var SolverChoice::coriolis_factor
+ * @brief Twice the planetary rotation rate used for Coriolis forcing.
+ * @var SolverChoice::cosphi
+ * @brief Cosine of the latitude used for Coriolis forcing.
+ * @var SolverChoice::sinphi
+ * @brief Sine of the latitude used for Coriolis forcing.
+ * @var SolverChoice::custom_rhotheta_forcing
+ * @brief Whether custom rho-theta forcing is enabled.
+ * @var SolverChoice::custom_rhotheta_forcing_after_step
+ * @brief Whether the custom rho-theta forcing is applied once after the dycore, at fixed rho.
+ * @var SolverChoice::custom_moisture_forcing
+ * @brief Whether custom moisture forcing is enabled.
+ * @var SolverChoice::custom_w_subsidence
+ * @brief Whether custom vertical subsidence is enabled.
+ * @var SolverChoice::do_theta_advection
+ * @brief Whether custom vertical subsidence is applied to rho-theta.
+ * @var SolverChoice::do_mom_advection
+ * @brief Whether custom vertical subsidence is applied to momentum.
+ * @var SolverChoice::custom_geostrophic_profile
+ * @brief Whether a custom geostrophic wind profile is used.
+ * @var SolverChoice::custom_forcing_prim_vars
+ * @brief Whether custom forcing operates on primitive variables.
+ * @var SolverChoice::spatial_rhotheta_forcing
+ * @brief Whether spatially varying rho-theta forcing is enabled.
+ * @var SolverChoice::spatial_moisture_forcing
+ * @brief Whether spatially varying moisture forcing is enabled.
+ * @var SolverChoice::nudging_from_input_sounding
+ * @brief Whether solution fields are nudged toward input sounding data.
+ * @var SolverChoice::nudging_from_observations
+ * @brief Whether solution fields are nudged toward observations at stations.
+ * @var SolverChoice::use_rotate_surface_flux
+ * @brief Whether MOST surface fluxes are rotated with terrain.
+ * @var SolverChoice::use_native_shoc
+ * @brief Whether any level uses the native SHOC PBL scheme.
+ * @var SolverChoice::transport_scalar
+ * @brief Whether the passive scalar component is transported.
+ * @var SolverChoice::combine_scalar_fluxes
+ * @brief Whether the slow scalars are advected and diffused with one combined flux per face.
+ * @var SolverChoice::time_avg_vel
+ * @brief Whether time-averaged velocity fields are output.
+ * @var SolverChoice::pert_type
+ * @brief Turbulent perturbation type for each AMR level.
+ * @var SolverChoice::perturbation_auto
+ * @brief Select LES nests, using parent winds and a PBL ancestor's height,
+ * or the nearest LES ancestor's diagnostic when no PBL scheme is present.
+ * Defaults to true for WRFInput and Metgrid initialization, false otherwise.
+ * @var SolverChoice::perturbation_auto_period
+ * @brief Seconds between automatic parent-wind and PBL-height updates.
+ * @var SolverChoice::perturbation_auto_pbl_fraction
+ * @brief Fraction of the selected ancestor's PBL height occupied by perturbations.
+ * @var SolverChoice::use_num_diff
+ * @brief Whether sixth-order numerical diffusion is enabled.
+ * @var SolverChoice::num_diff_coeff
+ * @brief Numerical diffusion coefficient after input scaling.
+ * @var SolverChoice::coupling_type
+ * @brief Multilevel coupling strategy.
+ * @var SolverChoice::moisture_type
+ * @brief Moisture or microphysics model.
+ * @var SolverChoice::windfarm_type
+ * @brief Wind-farm model.
+ * @var SolverChoice::windfarm_loc_type
+ * @brief Coordinate system for wind-farm turbine locations.
+ * @var SolverChoice::lsm_type
+ * @brief Land-surface model.
+ * @var SolverChoice::rad_type
+ * @brief Radiation model.
+ * @var SolverChoice::abl_driver_type
+ * @brief Atmospheric boundary-layer driver type.
+ * @var SolverChoice::abl_pressure_grad
+ * @brief Applied ABL pressure-gradient forcing vector.
+ * @var SolverChoice::abl_geo_forcing
+ * @brief Applied geostrophic-wind forcing vector.
+ * @var SolverChoice::abl_geo_wind_table
+ * @brief Path to a time-varying geostrophic wind table.
+ * @var SolverChoice::have_geo_wind_profile
+ * @brief Whether a geostrophic wind profile has been configured.
+ * @var SolverChoice::variable_coriolis
+ * @brief Whether spatially varying Coriolis forcing is enabled.
+ * @var SolverChoice::ave_plane
+ * @brief Averaging plane index used by diagnostics.
+ * @var SolverChoice::moisture_indices
+ * @brief Index map of the moisture data carried by the active scheme: conserved-state
+ *        components for the species and qmoist slots for the moist diagnostics.
+ * @var SolverChoice::moisture_tight_coupling
+ * @brief Whether moisture updates use tight coupling.
+ * @var SolverChoice::lagged_mp_heating
+ * @brief Whether the last step's microphysical heating is applied through the RK stages and
+ *        acoustic substeps and removed again before the microphysics (WRF's h_diabatic).
+ * @var SolverChoice::windfarm_loc_table
+ * @brief Wind-farm location table path.
+ * @var SolverChoice::windfarm_spec_table
+ * @brief Wind-farm turbine specification table path.
+ * @var SolverChoice::windfarm_spec_table_extra
+ * @brief Additional wind-farm turbine specification table path.
+ * @var SolverChoice::windfarm_blade_table
+ * @brief Wind-farm blade table path.
+ * @var SolverChoice::windfarm_airfoil_tables
+ * @brief Wind-farm airfoil table paths.
+ * @var SolverChoice::sampling_distance_by_D
+ * @brief Turbine inflow sampling distance normalized by rotor diameter.
+ * @var SolverChoice::turb_disk_angle
+ * @brief Turbine disk angle from the x axis [deg].
+ * @var SolverChoice::windfarm_x_shift
+ * @brief Wind-farm x-coordinate shift.
+ * @var SolverChoice::windfarm_y_shift
+ * @brief Wind-farm y-coordinate shift.
+ * @var SolverChoice::bdy_nudge_factor
+ * @brief Boundary sponge nudging factor.
+ * @var SolverChoice::bdy_moist_nudge_type
+ * @brief Moist-variable nudging strategy in boundary regions.
+ * @var SolverChoice::do_forest_drag
+ * @brief Whether forest canopy drag is enabled.
+ * @var SolverChoice::const_massflux_u
+ * @brief Target constant mass flux in the x direction.
+ * @var SolverChoice::const_massflux_v
+ * @brief Target constant mass flux in the y direction.
+ * @var SolverChoice::const_massflux_tau
+ * @brief Relaxation time scale for constant-mass-flux forcing.
+ * @var SolverChoice::const_massflux_layer_lo
+ * @brief Lower height of the constant-mass-flux forcing layer.
+ * @var SolverChoice::const_massflux_layer_hi
+ * @brief Upper height of the constant-mass-flux forcing layer.
+ * @var SolverChoice::massflux_klo
+ * @brief Lower vertical index for constant-mass-flux forcing.
+ * @var SolverChoice::massflux_khi
+ * @brief Upper vertical index for constant-mass-flux forcing.
+ * @var SolverChoice::custom_binary_boundary_data_dir
+ * @brief Directory containing lateral-forcing data (custom binary files).
+ * @var SolverChoice::custom_binary_surface_data_dir
+ * @brief Directory containing surface data (custom binary files).
+ * @var SolverChoice::custom_binary_data_interval_in_hrs
+ * @brief Time interval between custom binary data files [hr].
+ * @var SolverChoice::custom_binary_lateral_forcing
+ * @brief Whether lateral forcing from custom binary files is enabled.
+ * @var SolverChoice::custom_binary_surface_forcing
+ * @brief Whether the surface layer takes the SST and land mask of the custom binary surface files.
+ * @var SolverChoice::custom_binary_lateral_sponge_strength
+ * @brief Strength of the lateral sponge toward the custom binary data.
+ * @var SolverChoice::custom_binary_lateral_sponge_length
+ * @brief Length of the lateral sponge toward the custom binary data.
+ * @var SolverChoice::custom_binary_zhi_sponge_strength
+ * @brief Strength of the upper sponge of custom binary forcing.
+ * @var SolverChoice::custom_binary_zhi_sponge_length
+ * @brief Length of the upper sponge of custom binary forcing.
+ * @var SolverChoice::custom_binary_zhi_sponge_damping
+ * @brief Whether upper sponge damping of custom binary forcing is enabled.
+ * @var SolverChoice::custom_binary_mask_check
+ * @brief What a disagreement between the run's own land mask and the custom binary surface files' does: abort, warn or off.
+ * @var SolverChoice::io_hurricane_eye_tracker
+ * @brief Whether hurricane-eye tracking output is enabled.
+ * @var SolverChoice::hurricane_eye_latitude
+ * @brief Initial hurricane-eye latitude.
+ * @var SolverChoice::hurricane_eye_longitude
+ * @brief Initial hurricane-eye longitude.
+ * @var SolverChoice::is_init_for_ensemble
+ * @brief Whether initialization is for an ensemble simulation.
+ * @var SolverChoice::n_ensemble
+ * @brief Number of ensemble members.
+ * @var SolverChoice::ens_pert_correlated_radius
+ * @brief Spatial correlation radius for ensemble perturbations.
+ * @var SolverChoice::ens_pert_amplitude
+ * @brief Amplitude of ensemble initialization perturbations.
+ * @var SolverChoice::coarse_bckgnd_data_file
+ * @brief Coarse background data file used for ensemble initialization.
+ */
 #endif

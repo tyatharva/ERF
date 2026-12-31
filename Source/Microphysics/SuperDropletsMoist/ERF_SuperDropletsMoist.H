@@ -3,12 +3,14 @@
 
 #ifdef ERF_USE_PARTICLES
 
+#include <fstream>
 #include <limits>
 #include <string>
 #include <AMReX_Enum.H>
 #include <AMReX_Geometry.H>
 #include <AMReX_iMultiFab.H>
 #include <AMReX_MultiFabUtil.H>
+#include "ERF_EOS.H"
 #include "ERF_NullMoistLagrangian.H"
 #include "ERF_SuperDropletPC.H"
 
@@ -18,13 +20,20 @@ namespace MicVar_SD {
         theta,       /*!< Potential temperature */
         temperature, /*!< Temperature */
         pressure,    /*!< Pressure */
-        q_t,         /*!< Total (vapour + cloud) */
-        q_v,         /*!< Water vapour */
-        q_c,         /*!< Cloud condensate */
-        dqcdt,       /*!< Condensation rate */
+        q_t,         /*!< Total (vapor + cloud) */
+        q_v,         /*!< Water vapor */
+        q_c,         /*!< Liquid water */
+        q_i,         /*!< Ice */
         q_r,         /*!< Rain */
-        rh,          /*!< relative humidity */
+        q_s,         /*!< Snow */
+        q_g,         /*!< Graupel */
+        dqcdt,       /*!< Condensation rate */
+        rh_w,        /*!< relative humidity (water) */
+        rh_i,        /*!< relative humidity (ice) */
         rain_accum,  /*!< rain accumulation (mm) */
+        graupel_accum,  /*!< graupel accumulation (mm) */
+        snow_accum,  /*!< snow accumulation (mm) */
+        precip_accum,  /*!< precipitation accumulation, liquid and ice (mm of liquid water) */
         NumVars
     };
 }
@@ -32,7 +41,7 @@ namespace MicVar_SD {
 namespace MicVar_SD_Species {
     enum {
         q_t = 0,    /*!< Total density ratio */
-        q_v,        /*!< Vapour density ratio */
+        q_v,        /*!< Vapor density ratio */
         q_c,        /*!< Condensate density ratio */
         sr,         /*!< Saturation ratio */
         accum,      /*!< Ground accumulation */
@@ -48,66 +57,75 @@ namespace MicVar_SD_Aerosols {
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-static int s_qt_idx (const int a_i /*!< species index */ )
+amrex::Real sdm_theta_per_temperature (amrex::Real theta, amrex::Real temperature,
+                                      amrex::Real pressure, amrex::Real rdOcp,
+                                      bool use_base) noexcept
 {
-    AMREX_ALWAYS_ASSERT(a_i > 0);
+    // Theta changes between processes, but temperature is lagged within a substep.
+    return use_base ? getThgivenTandP(amrex::Real(1), pressure, rdOcp)
+                    : theta / temperature;
+}
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+static int s_qt_idx (const int a_i, /*!< species index */
+                     const int a_is /*!< Index of first non-water/ice species */ )
+{
+    AMREX_ALWAYS_ASSERT(a_i >= a_is);
     return      MicVar_SD::NumVars
-            +   (a_i-1)*MicVar_SD_Species::NumVars
+            +   (a_i-a_is)*MicVar_SD_Species::NumVars
             +   MicVar_SD_Species::q_t;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-static int s_qv_idx (const int a_i /*!< species index */ )
+static int s_qv_idx (const int a_i, /*!< Species index */
+                     const int a_is /*!< Index of first non-water/ice species */ )
 {
-    AMREX_ALWAYS_ASSERT(a_i > 0);
+    AMREX_ALWAYS_ASSERT(a_i >= a_is);
     return      MicVar_SD::NumVars
-            +   (a_i-1)*MicVar_SD_Species::NumVars
+            +   (a_i-a_is)*MicVar_SD_Species::NumVars
             +   MicVar_SD_Species::q_v;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-static int s_qc_idx (const int a_i /*!< species index */ )
+static int s_qc_idx (const int a_i, /*!< Species index */
+                     const int a_is /*!< Index of first non-water/ice species */ )
 {
-    AMREX_ALWAYS_ASSERT(a_i > 0);
+    AMREX_ALWAYS_ASSERT(a_i >= a_is);
     return      MicVar_SD::NumVars
-            +   (a_i-1)*MicVar_SD_Species::NumVars
+            +   (a_i-a_is)*MicVar_SD_Species::NumVars
             +   MicVar_SD_Species::q_c;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-static int s_sr_idx (const int a_i /*!< species index */ )
+static int s_sr_idx (const int a_i, /*!< Species index */
+                     const int a_is /*!< Index of first non-water/ice species */ )
 {
-    AMREX_ALWAYS_ASSERT(a_i > 0);
+    AMREX_ALWAYS_ASSERT(a_i >= a_is);
     return      MicVar_SD::NumVars
-            +   (a_i-1)*MicVar_SD_Species::NumVars
+            +   (a_i-a_is)*MicVar_SD_Species::NumVars
             +   MicVar_SD_Species::sr;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-static int s_accum_idx (const int a_i /*!< species index */ )
+static int s_accum_idx (const int a_i, /*!< Species index */
+                     const int a_is /*!< Index of first non-water/ice species */ )
 {
-    AMREX_ALWAYS_ASSERT(a_i > 0);
+    AMREX_ALWAYS_ASSERT(a_i >= a_is);
     return      MicVar_SD::NumVars
-            +   (a_i-1)*MicVar_SD_Species::NumVars
+            +   (a_i-a_is)*MicVar_SD_Species::NumVars
             +   MicVar_SD_Species::accum;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-static int a_accum_idx (const int a_ns, /*!< number of species */
+static int a_accum_idx (const int a_ns, /*!< number of nonmoist species */
                         const int a_i /*!< aerosol index */ )
 {
     AMREX_ALWAYS_ASSERT(a_i >= 0);
     return      MicVar_SD::NumVars
-            +   (a_ns-1)*MicVar_SD_Species::NumVars
-            +   a_i*MicVar_SD_Aerosols::NumVars
+            +   a_ns * MicVar_SD_Species::NumVars
+            +   a_i * MicVar_SD_Aerosols::NumVars
             +   MicVar_SD_Aerosols::accum;
 }
-
-/*! \brief List of super-droplet moisture model initializations */
-AMREX_ENUM(SDMoistInit,
-    uniform,
-    condensate_density
-);
 
 AMREX_ENUM(SDMSimulationDim,
     one_d_z, two_d_xz, two_d_yz, three_d
@@ -122,20 +140,22 @@ class SuperDropletsMoist : public NullMoistLagrangian {
     public:
 
         /*! \brief Constructor */
-        SuperDropletsMoist()
+        SuperDropletsMoist ()
         {
-            m_qmoist_size = 7;
-            m_qstate_moist_size = 3; // qv, qc, qr
-            m_qstate_nonmoist_size = -1; // intentional
+            m_qmoist_size = 12;
+            m_qstate_moist_size = 6; // qv, qc, qi, qrain, qsnow, qgraup
+            m_qstate_nonmoist_size = -1; // sentinel; readInputs() sets the actual count before construction returns
             m_name = "super_droplets_moisture";
             m_idx_w = -1;
+            m_idx_i = -1;
+            m_super_droplets = nullptr;
             m_num_species = 0;
             m_num_aerosols = 0;
             readInputs();
         }
 
         /*! \brief Destructor */
-        virtual ~SuperDropletsMoist() = default;
+        virtual ~SuperDropletsMoist () = default;
 
         /*! \brief Define super-droplet moisture model parameters */
         virtual void Define (SolverChoice&) override;
@@ -155,9 +175,18 @@ class SuperDropletsMoist : public NullMoistLagrangian {
         virtual void RestartParticles ( amrex::ParGDBBase*, const std::string& ) override;
 
         /*! \brief finish initializations */
-        virtual void FinishInit(const int&,
-                                amrex::MultiFab&,
-                                const amrex::Vector<MFPtr>&) override;
+        virtual void FinishInit (const int&,
+                                 amrex::MultiFab&,
+                                 const amrex::Vector<MFPtr>&) override;
+
+        /*! \brief diagnostics of the state of all levels at a step; files at multiples of the interval */
+        virtual void Diagnostics (const int&,
+                                  const amrex::Real&,
+                                  const amrex::Vector<MFPtr>&,
+                                  const int) override;
+
+        /*! Sample owned particles across levels (public for CUDA extended lambdas). */
+        void sampleDSDProbes (int step, amrex::Real time, const amrex::Vector<MFPtr>& z_nd);
 
         void Advance ( const amrex::Real&, const SolverChoice& ) override
         {
@@ -165,7 +194,11 @@ class SuperDropletsMoist : public NullMoistLagrangian {
         }
 
         /*! \brief Set the current AMR level being processed */
-        void SetCurrentLevel (const int& a_lev) override { m_current_lev = a_lev; }
+        void SetCurrentLevel (const int& a_lev) override
+        {
+            NullMoist::SetCurrentLevel(a_lev);
+            m_current_lev = a_lev;
+        }
 
         /*! \brief Get the diagnostics interval */
         int getDiagnosticsInterval () const override { return m_diagnostics_iter; }
@@ -178,6 +211,9 @@ class SuperDropletsMoist : public NullMoistLagrangian {
 
         /*! \brief Initialize m_mic_fab_vars for a non-zero AMR level */
         void InitLevel (const int a_lev, const amrex::MultiFab& a_cons_vars) override;
+
+        /*! \brief Drop the fields of a level that a regrid removes */
+        void ClearLevel (const int a_lev) override;
 
         /*! \brief Advance for one timestep
          * \param[in] dt Timestep
@@ -194,10 +230,15 @@ class SuperDropletsMoist : public NullMoistLagrangian {
                               const amrex::Vector<MFPtr>& mf_array,
                               const BCTypeArr& bc_arr) override;
 
+        using NullMoist::Update_Micro_Vars;
+
         /*! \brief Update microphysics variables
          * \param[in] a_cons_vars Conservative variables multifab
          */
         virtual void Update_Micro_Vars (amrex::MultiFab& a_cons_vars) override;
+
+        void Update_Micro_Vars (amrex::MultiFab& a_cons_vars,
+                               const amrex::MultiFab* base_state) override;
 
         /*! \brief Update state variables from microphysics variables
          * \param[in,out] a_cons_vars Conservative variables multifab to update
@@ -213,6 +254,9 @@ class SuperDropletsMoist : public NullMoistLagrangian {
          * \param[in] a_state State multifab to copy from
          */
         virtual void Copy_State_to_Micro (const amrex::MultiFab& a_state) override;
+
+        void Copy_State_to_Micro (const amrex::MultiFab& a_state,
+                                  const amrex::MultiFab* base_state);
 
         /*! \brief Copy moisture model vars to state from member multifabs
          * \param[out] a_state State multifab to copy to
@@ -237,6 +281,28 @@ class SuperDropletsMoist : public NullMoistLagrangian {
             return m_qmoist_size;
         }
 
+        /*! \brief returns the surface rain accumulation (mm, i.e. kg/m^2 of liquid water) */
+        SurfacePrecipAccumulationSources
+        Get_Surface_Precip_Accumulation_Ptrs (const int& a_lev) const override
+        {
+            SurfacePrecipAccumulationSources sources;
+            if (a_lev >= 0 && a_lev < static_cast<int>(m_mic_fab_vars.size()) && !m_mic_fab_vars[a_lev].empty()) {
+                sources.rain = { m_mic_fab_vars[a_lev][MicVar_SD::rain_accum].get(),
+                                 amrex::Real(1.0) };
+            }
+            return sources;
+        }
+
+        /*! \brief qmoist indices and names of the accumulators a restart or regrid keeps */
+        void Qmoist_Restart_Vars (const SolverChoice& a_sc,
+                                  std::vector<int>& a_idx,
+                                  std::vector<std::string>& a_names) const override
+        {
+            const auto& mi = a_sc.moisture_indices;
+            a_idx   = {mi.rain_accum, mi.snow_accum, mi.precip_accum};
+            a_names = {"RainAccum", "SnowAccum", "PrecipAccum"};
+        }
+
         /*! \brief returns number of moist conserved variables */
         inline virtual int Qstate_Moist_Size () override
         {
@@ -256,24 +322,37 @@ class SuperDropletsMoist : public NullMoistLagrangian {
             return m_qstate_nonmoist_size;
         }
 
+        bool Qstate_Is_Diagnostic (int q) const override
+        {
+            // Water slots participate in the existing total-water handoff.
+            // Appended condensate, unlike appended vapor, is deposited from particles.
+            // This Q-relative pairing matches q_qv_idx/q_qc_idx below.
+            return q >= m_qstate_moist_size && (q - m_qstate_moist_size) % 2 == 1;
+        }
+
+        void Update_Diagnostic_State (amrex::MultiFab&, const amrex::MultiFab&) override;
+
         /*! \brief returns pointer to super-droplets particle container */
-        inline virtual ERFPC* getParticleContainer() override
+        inline virtual ERFPC* getParticleContainer () override
         {
             return m_super_droplets;
         }
 
-        inline virtual const std::string& getName() const override
+        inline virtual const std::string& getName () const override
         {
             return m_name;
         }
 
-        /*! \brief compute cloud/rain mixing ratio */
+        /*! \brief compute cloud/rain mixing ratios */
         virtual void computeQcQrWater (const amrex::MultiFab& a_z_phys_nd);
+
+        /*! \brief compute ice/graupel/snow mixing ratios */
+        virtual void computeQiQgQsWater (const amrex::MultiFab& a_z_phys_nd);
 
         /*! \brief compute condensate for all non-water species */
         virtual void computeQcSpecies (const amrex::MultiFab& a_z_phys_nd)
         {
-            for (int is = 1; is < m_num_species; is++) { computeQcSpecies(is, a_z_phys_nd); }
+            for (int is = m_istart_sp; is < m_num_species; is++) { computeQcSpecies(is, a_z_phys_nd); }
         }
 
         /*! \brief compute condensate mixing ratio for a non-water species */
@@ -282,8 +361,9 @@ class SuperDropletsMoist : public NullMoistLagrangian {
         /*! \brief compute condensate mixing ratio for a species */
         virtual void computeQc (const int a_i, const amrex::MultiFab& a_z_phys_nd)
         {
-            if (a_i == m_idx_w) { computeQcQrWater(a_z_phys_nd); }
-            else                { computeQcSpecies(a_i, a_z_phys_nd); }
+            if      (a_i == m_idx_w) { computeQcQrWater(a_z_phys_nd); }
+            else if (a_i == m_idx_i) { computeQiQgQsWater(a_z_phys_nd); }
+            else                     { computeQcSpecies(a_i, a_z_phys_nd); }
         }
 
         /*! \brief compute total water mixing ratio */
@@ -292,21 +372,17 @@ class SuperDropletsMoist : public NullMoistLagrangian {
         /*! \brief compute qt (total) for all non-water species */
         virtual void computeQtSpecies ()
         {
-            for (int is = 1; is < m_num_species; is++) { computeQtSpecies(is); }
+            for (int is = m_istart_sp; is < m_num_species; is++) { computeQtSpecies(is); }
         }
 
         /*! \brief compute qt (total) for a non-water species */
         virtual void computeQtSpecies (const  int a_i);
 
-        /*! \brief compute qt (total) for a species */
-        virtual void computeQt (const  int a_i)
-        {
-            if (a_i == m_idx_w) { computeQtWater(); }
-            else                { computeQtSpecies(a_i); }
-        }
-
         /*! \brief Compute rain accumulation */
         virtual void rainAccumulation (const amrex::MultiFab& a_z_phys_nd);
+
+        /*! \brief Compute rain accumulation */
+        virtual void snowAccumulation (const amrex::MultiFab& a_z_phys_nd);
 
         /*! \brief Compute non-water species accumulation */
         virtual void speciesAccumulation (const amrex::MultiFab& a_z_phys_nd);
@@ -319,7 +395,7 @@ class SuperDropletsMoist : public NullMoistLagrangian {
         /*! \brief Convert a multifab containing the mixing ratio of something to its density */
         void ratioToDensity ( amrex::MultiFab&, const int a_comp = 0 );
 
-        /*! \brief Compute phase changes (vapour <--> cloud water)
+        /*! \brief Compute phase changes
          * \param[in] a_dt Timestep for phase change calculation
          * \param[in] a_z Array of terrain heights
          * \param[in] a_lev AMR level
@@ -328,9 +404,25 @@ class SuperDropletsMoist : public NullMoistLagrangian {
                                     const amrex::Vector<MFPtr>& a_z,
                                     const int a_lev);
 
+        /*! \brief Evaporation/condensation for water */
+        virtual void phaseChange_LV_w (const amrex::Real&, const amrex::Vector<MFPtr>&, const int,
+                                       const amrex::iMultiFab&);
+
+        /*! \brief Evaporation/condensation for other species */
+        virtual void phaseChange_LV_s (const int, const amrex::Real&, const amrex::Vector<MFPtr>&, const int,
+                                       const amrex::iMultiFab&);
+
+        /*! \brief Freezing/melting for water */
+        virtual void phaseChange_SL_w (const amrex::Real&, const amrex::Vector<MFPtr>&, const int,
+                                       const amrex::iMultiFab&);
+
+        /*! \brief Deposition/sublimation for ice */
+        virtual void phaseChange_SV_i (const amrex::Real&, const amrex::Vector<MFPtr>&, const int,
+                                       const amrex::iMultiFab&);
+
         virtual void GetPlotVarNames (amrex::Vector<std::string>& a_names) const override
         {
-            for (int v = 1; v < m_num_species; v++) {
+            for (int v = m_istart_sp; v < m_num_species; v++) {
                 a_names.push_back("qv_"+amrex::getEnumNameString(m_species[v]));
                 a_names.push_back("qc_"+amrex::getEnumNameString(m_species[v]));
                 a_names.push_back("qt_"+amrex::getEnumNameString(m_species[v]));
@@ -378,13 +470,13 @@ class SuperDropletsMoist : public NullMoistLagrangian {
             };
 
             // Species variables
-            for (int v = 1; v < m_num_species; v++) {
+            for (int v = m_istart_sp; v < m_num_species; v++) {
                 std::string sp_name = amrex::getEnumNameString(m_species[v]);
-                if (try_copy("qv_" + sp_name, s_qv_idx(v)) ||
-                    try_copy("qc_" + sp_name, s_qc_idx(v)) ||
-                    try_copy("qt_" + sp_name, s_qt_idx(v)) ||
-                    try_copy("sat_ratio_" + sp_name, s_sr_idx(v)) ||
-                    try_copy("accum_" + sp_name, s_accum_idx(v))) {
+                if (try_copy("qv_" + sp_name, s_qv_idx(v, m_istart_sp)) ||
+                    try_copy("qc_" + sp_name, s_qc_idx(v, m_istart_sp)) ||
+                    try_copy("qt_" + sp_name, s_qt_idx(v, m_istart_sp)) ||
+                    try_copy("sat_ratio_" + sp_name, s_sr_idx(v, m_istart_sp)) ||
+                    try_copy("accum_" + sp_name, s_accum_idx(v, m_istart_sp))) {
                     return;
                 }
             }
@@ -392,45 +484,71 @@ class SuperDropletsMoist : public NullMoistLagrangian {
             // Aerosol variables
             for (int v = 0; v < m_num_aerosols; v++) {
                 std::string ae_name = amrex::getEnumNameString(m_aerosols[v]);
-                if (try_copy("accum_" + ae_name, a_accum_idx(m_num_species, v))) { return; }
+                if (try_copy("accum_" + ae_name, a_accum_idx(m_num_nonmoist_sp, v))) { return; }
             }
 
             amrex::Abort("SuperDropletsMoist::GetPlotVar() called with invalid name");
         }
 
         AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-        int q_qv_idx (const int a_i /*!< species index */ )
+        int q_qv_idx (const int a_i, /*!< species index */
+                      const int a_is /*!< index of first non-water/ice species */ )
         {
-            AMREX_ALWAYS_ASSERT(a_i > 0);
-            return RhoQ1_comp + m_qstate_moist_size + 2*(a_i-1) + 0;
+            AMREX_ALWAYS_ASSERT(a_i >= a_is);
+            return RhoQ1_comp + m_qstate_moist_size + 2*(a_i-a_is) + 0;
         }
 
         AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-        int q_qc_idx (const int a_i /*!< species index */ )
+        int q_qc_idx (const int a_i, /*!< species index */
+                      const int a_is /*!< index of first non-water/ice species */ )
         {
-            AMREX_ALWAYS_ASSERT(a_i > 0);
-            return RhoQ1_comp + m_qstate_moist_size + 2*(a_i-1) + 1;
+            AMREX_ALWAYS_ASSERT(a_i >= a_is);
+            return RhoQ1_comp + m_qstate_moist_size + 2*(a_i-a_is) + 1;
         }
 
     protected:
 
-        bool m_flag_phase_change;   /*!< Enable/disable phase change */
+        bool uses_anelastic_reference_pressure (int lev) const
+        {
+            AMREX_ALWAYS_ASSERT_WITH_MESSAGE(
+                lev >= 0 && lev < static_cast<int>(m_compressibility_type.size()),
+                "SDM thermodynamics requires a configured AMR level");
+            return m_compressibility_type[lev] != CompressibilityType::FullyCompressible;
+        }
+
+        bool m_flag_phase_change;   /*!< Enable/disable phase changes */
         bool m_flag_advection;      /*!< Enable/disable advection */
         bool m_flag_coalescence;    /*!< Enable/disable coalescence */
 
         amrex::Real m_Cp; /*!< specific heat at constant pressure for dry air */
-
+        amrex::Real m_rdOcp;
+        amrex::Vector<CompressibilityType> m_compressibility_type;
+        bool m_variable_dz = false; /*!< cells differ in physical thickness (stretched or terrain-fitted mesh) */
         amrex::Real m_r_rain; /*!< minimum radius to be considered rain */
+        amrex::Real m_rime_ratio; /*!< rime mass ratio to be considered graupel */
 
         /*! let initial superdroplets "relax" to a physically-appropriate size? */
         bool m_init_phase_change;
+        bool m_restarted_particles = false;
         /*! time (in seconds) of initial relaxation */
         amrex::Real m_init_phase_change_time;
 
         int m_diagnostics_iter; /*!< number of iterations between computing diagnostics */
 
-        /*! initialization type */
-        SDMoistInit m_init_type;
+        struct DSDProbe {
+            std::string name;
+            bool by_cell = false;
+            amrex::IntVect cell{0}; // level 0
+            amrex::GpuArray<amrex::Real,3> lo{}, hi{}; // physical meters
+            amrex::Vector<double> edges; // liquid-water-equivalent radii, meters
+            bool write_mass = false;
+            amrex::Gpu::DeviceVector<double> device_edges, histogram;
+            amrex::Vector<double> sums;
+            std::ofstream output; // only opened on the I/O rank
+        };
+        amrex::Vector<DSDProbe> m_dsd_probes;
+        int m_dsd_probe_interval = 1;
+        void readDSDProbes ();
 
         /*! name of model and its particle container */
         std::string m_name;
@@ -456,7 +574,7 @@ class SuperDropletsMoist : public NullMoistLagrangian {
         /*! current AMR level being processed */
         mutable int m_current_lev = 0;
 
-        /*! names of vapour/condensate species */
+        /*! names of vapor/condensate species */
         std::vector<Species::Name> m_species;
         int m_num_species;
 
@@ -479,16 +597,36 @@ class SuperDropletsMoist : public NullMoistLagrangian {
         /*! species index of water */
         int m_idx_w;
 
+        /*! species index of ice; -1 without cold processes */
+        int m_idx_i;
+
+        /*! starting index of non-moisture species */
+        int m_istart_sp;
+
+        /*! number of non-moisture species */
+        int m_num_nonmoist_sp;
+
+        /*! include cold processes? */
+        bool m_with_ice;
+
         /*! particle container for super-droplets
          *  Owned by ERF::particleData which deletes it during teardown;
          *  raw pointer here to avoid double-free. */
         SuperDropletPC* m_super_droplets;
 
         /*! \brief read inputs */
-        virtual void readInputs();
+        virtual void readInputs ();
 
     private:
 
+        /*! \brief Index of the ground layer of a level, as the accumulations take it */
+        int groundK (const int a_lev) const;
+
+        /*! \brief Refinement ratio between a level and the next coarser one */
+        amrex::IntVect refRatioBelow (const int a_lev) const;
+
+        /*! \brief Field indices of the species and aerosol ground accumulations (masses per cell) */
+        std::vector<int> groundMassAccumIdx () const;
 };
 
 #endif

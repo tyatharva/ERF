@@ -10,10 +10,13 @@
 #include <AMReX_MultiFabUtil.H>
 
 #include "ERF_Constants.H"
+#include "ERF_MicrophysicsConstants.H"
 #include "ERF_DataStruct.H"
 #include "ERF_IndexDefines.H"
+#include "ERF_MicrophysicsColumns.H"
 #include "ERF_MicrophysicsUtils.H"
 #include "ERF_NullMoist.H"
+#include "ERF_SurfacePrecipitation.H"
 
 namespace MicVar_WSM6 {
    enum {
@@ -27,24 +30,115 @@ namespace MicVar_WSM6 {
       qr,
       qs,
       qg,
-      rain_accum,
-      snow_accum,
-      graup_accum,
+      rain_accum,    // rain alone
+      snow_accum,    // snow alone
+      graupel_accum, // graupel alone
+      precip_accum,  // everything that fell, cloud ice included
       NumVars
    };
+}
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+void wsm6_copy_state_to_micro_cell (
+    const amrex::Array4<const amrex::Real>& states,
+    const amrex::Array4<const amrex::Real>& base,
+    const amrex::Array4<amrex::Real>& rho,
+    const amrex::Array4<amrex::Real>& theta,
+    const amrex::Array4<amrex::Real>& tabs,
+    const amrex::Array4<amrex::Real>& pres,
+    const amrex::Array4<amrex::Real>& qv,
+    const amrex::Array4<amrex::Real>& qc,
+    const amrex::Array4<amrex::Real>& qi,
+    const amrex::Array4<amrex::Real>& qr,
+    const amrex::Array4<amrex::Real>& qs,
+    const amrex::Array4<amrex::Real>& qg,
+    const amrex::Real rdOcp,
+    const bool use_anelastic_reference_pressure,
+    const int i, const int j, const int k) noexcept
+{
+    const amrex::Real rho_value = states(i,j,k,Rho_comp);
+    const amrex::Real rho_theta = states(i,j,k,RhoTheta_comp);
+    rho(i,j,k) = rho_value;
+    theta(i,j,k) = rho_theta / rho_value;
+    qv(i,j,k) = amrex::max(amrex::Real(0.0), states(i,j,k,RhoQ1_comp) / rho_value);
+    qc(i,j,k) = amrex::max(amrex::Real(0.0), states(i,j,k,RhoQ2_comp) / rho_value);
+    qi(i,j,k) = amrex::max(amrex::Real(0.0), states(i,j,k,RhoQ3_comp) / rho_value);
+    qr(i,j,k) = amrex::max(amrex::Real(0.0), states(i,j,k,RhoQ4_comp) / rho_value);
+    qs(i,j,k) = amrex::max(amrex::Real(0.0), states(i,j,k,RhoQ5_comp) / rho_value);
+    qg(i,j,k) = amrex::max(amrex::Real(0.0), states(i,j,k,RhoQ6_comp) / rho_value);
+
+    const amrex::Real p0 = use_anelastic_reference_pressure
+        ? base(i,j,k,BaseState::p0_comp) : amrex::Real(0.0);
+    const MicrophysicsThermoState thermo = diagnose_microphysics_thermo_state(
+        rho_value, rho_theta, qv(i,j,k), rdOcp,
+        use_anelastic_reference_pressure, p0);
+    tabs(i,j,k) = thermo.temperature;
+    pres(i,j,k) = thermo.pressure_pa;
+}
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+amrex::Real wsm6_theta_from_temperature_and_pressure (
+    const amrex::Real rho,
+    const amrex::Real temperature,
+    const amrex::Real pressure,
+    const amrex::Real qv,
+    const amrex::Real configured_rdOcp,
+    const bool use_anelastic_reference_pressure) noexcept
+{
+    return use_anelastic_reference_pressure
+        ? getThgivenTandP(temperature, pressure, configured_rdOcp)
+        : getThgivenRandT(rho, temperature, RdoCp, qv);
+}
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+void wsm6_copy_micro_to_state_cell (
+    const amrex::Array4<amrex::Real>& states,
+    const amrex::Array4<amrex::Real>& theta,
+    const amrex::Array4<const amrex::Real>& rho,
+    const amrex::Array4<const amrex::Real>& tabs,
+    const amrex::Array4<const amrex::Real>& pres,
+    const amrex::Array4<const amrex::Real>& qv,
+    const amrex::Array4<const amrex::Real>& qc,
+    const amrex::Array4<const amrex::Real>& qi,
+    const amrex::Array4<const amrex::Real>& qr,
+    const amrex::Array4<const amrex::Real>& qs,
+    const amrex::Array4<const amrex::Real>& qg,
+    const bool use_anelastic_reference_pressure,
+    const amrex::Real rdOcp,
+    const int i, const int j, const int k) noexcept
+{
+    const amrex::Real theta_value = wsm6_theta_from_temperature_and_pressure(
+        rho(i,j,k), tabs(i,j,k), pres(i,j,k), qv(i,j,k), rdOcp,
+        use_anelastic_reference_pressure);
+    theta(i,j,k) = theta_value;
+    states(i,j,k,RhoTheta_comp) = rho(i,j,k) * theta_value;
+    states(i,j,k,RhoQ1_comp) = rho(i,j,k) * amrex::max(amrex::Real(0), qv(i,j,k));
+    states(i,j,k,RhoQ2_comp) = rho(i,j,k) * amrex::max(amrex::Real(0), qc(i,j,k));
+    states(i,j,k,RhoQ3_comp) = rho(i,j,k) * amrex::max(amrex::Real(0), qi(i,j,k));
+    states(i,j,k,RhoQ4_comp) = rho(i,j,k) * amrex::max(amrex::Real(0), qr(i,j,k));
+    states(i,j,k,RhoQ5_comp) = rho(i,j,k) * amrex::max(amrex::Real(0), qs(i,j,k));
+    states(i,j,k,RhoQ6_comp) = rho(i,j,k) * amrex::max(amrex::Real(0), qg(i,j,k));
+}
+
+// Components of WSM6's sedimentation face fluxes (m_sed), with the state they carry
+namespace WSM6Sed {
+    enum { qi = 0 /* rhoQ3 */, qr /* rhoQ4 */, qs /* rhoQ5 */, qg /* rhoQ6 */, NumComps };
 }
 
 class WSM6 : public NullMoist {
     using FabPtr = std::shared_ptr<amrex::MultiFab>;
 
 public:
-    WSM6() {}
-    virtual ~WSM6() = default;
+    WSM6 () {}
+    virtual ~WSM6 () = default;
 
-    void Define(SolverChoice& sc) override
+    void Define (SolverChoice& sc) override
     {
+        m_moisture_type = sc.moisture_type;
+        m_rdOcp = sc.rdOcp;
+        set_anelastic_reference_pressure_mode(sc);
         m_axis = sc.ave_plane;
-        m_do_cond = (!sc.use_shoc);
+        m_do_cond = (!sc.pbl_suppresses_microphysics_condensation(m_level));
     }
 
     // WSM6 module parameter constants (Fortran: parameter, private)
@@ -72,52 +166,77 @@ public:
     static constexpr amrex::Real n0s        = amrex::Real(2.0e6);
     static constexpr amrex::Real alpha_wsm6 = amrex::Real(0.12);
 
-    void Init(const amrex::MultiFab& cons_in,
-              const amrex::BoxArray& grids,
-              const amrex::Geometry& geom,
-              const amrex::Real& dt_advance,
-              std::unique_ptr<amrex::MultiFab>& z_phys_nd,
-              std::unique_ptr<amrex::MultiFab>& detJ_cc) override;
+    void Init (const amrex::MultiFab& cons_in,
+               const amrex::BoxArray& grids,
+               const amrex::Geometry& geom,
+               const amrex::Real& dt_advance,
+               std::unique_ptr<amrex::MultiFab>& z_phys_nd,
+               std::unique_ptr<amrex::MultiFab>& detJ_cc) override;
 
-    void Set_dzmin(const amrex::Real dz_min) override { m_dzmin = dz_min; }
+    void Set_dzmin (const amrex::Real dz_min) override { m_dzmin = dz_min; }
 
-    void Copy_State_to_Micro(const amrex::MultiFab& cons_in) override;
-    void Copy_Micro_to_State(amrex::MultiFab& cons_in) override;
+    void Copy_State_to_Micro (const amrex::MultiFab& cons_in) override;
+    void Copy_State_to_Micro (const amrex::MultiFab& cons_in,
+                              const amrex::MultiFab* base_state);
+    void Copy_Micro_to_State (amrex::MultiFab& cons_in) override;
 
-    void Update_Micro_Vars(amrex::MultiFab& cons_in) override
+    void Update_Micro_Vars (amrex::MultiFab& cons_in,
+                            const amrex::MultiFab* base_state) override;
+
+    void Update_Micro_Vars (amrex::MultiFab& cons_in) override
     {
         Copy_State_to_Micro(cons_in);
     }
 
-    void Update_State_Vars(amrex::MultiFab& cons_in,
-                           const amrex::MultiFab& /*z_phys_nd*/) override
+    void Update_State_Vars (amrex::MultiFab& cons_in,
+                            const amrex::MultiFab& /*z_phys_nd*/) override
     {
         Copy_Micro_to_State(cons_in);
     }
 
-    void Advance(const amrex::Real& dt_advance,
-                 const SolverChoice& solverChoice) override;
+    void Advance (const amrex::Real& dt_advance,
+                  const SolverChoice& solverChoice) override;
 
-    amrex::MultiFab* Qmoist_Ptr(const int& varIdx) override
+    const SedimentationFlux* Sed_Flux () const override { return &m_sed; }
+
+    amrex::MultiFab* Qmoist_Ptr (const int& varIdx) override
     {
         AMREX_ALWAYS_ASSERT(varIdx < m_qmoist_size);
         return mic_fab_vars[MicVarMap[varIdx]].get();
     }
 
-    int Qmoist_Size() override { return m_qmoist_size; }
-    int Qstate_Moist_Size() override { return n_qstate_moist_size; }
+    int Qmoist_Size () override { return m_qmoist_size; }
+    int Qstate_Moist_Size () override { return n_qstate_moist_size; }
     int Qstate_Moist_NumConc_Size () override { return n_qstate_moist_numconc_size; }
 
-    void Qmoist_Restart_Vars(const SolverChoice&,
-                             std::vector<int>& a_idx,
-                             std::vector<std::string>& a_names) const override
+    void Qmoist_Restart_Vars (const SolverChoice&,
+                              std::vector<int>& a_idx,
+                              std::vector<std::string>& a_names) const override
     {
-        a_idx = {0, 1, 2};
-        a_names = {"RainAccum", "SnowAccum", "GraupAccum"};
+        a_idx = {0, 1, 2, 3};
+        a_names = {"RainAccum", "SnowAccum", "GraupAccum", "PrecipAccum"};
     }
 
+    SurfacePrecipAccumulationSources
+    Get_Surface_Precip_Accumulation_Ptrs (const int&) const override
+    {
+        SurfacePrecipAccumulationSources sources;
+        sources.total   = {mic_fab_vars[MicVar_WSM6::precip_accum].get(), rhoh2o / amrex::Real(1000.0)};
+        sources.rain    = {mic_fab_vars[MicVar_WSM6::rain_accum].get(), rhoh2o / amrex::Real(1000.0)};
+        sources.snow    = {mic_fab_vars[MicVar_WSM6::snow_accum].get(), rhoh2o / amrex::Real(1000.0)};
+        sources.graupel = {mic_fab_vars[MicVar_WSM6::graupel_accum].get(), rhoh2o / amrex::Real(1000.0)};
+        // The total also holds the cloud ice that fell out, and nothing else beyond the species
+        sources.rest_is_frozen = true;
+        return sources;
+    }
+
+    // The body of Advance, run on grids in which no column is split between boxes.
+    // Public because nvcc rejects extended __device__ lambdas in private or protected members.
+    void AdvanceColumns (const amrex::Real& dt_advance,
+                         const SolverChoice& sc);
+
 private:
-    int m_qmoist_size = 3;
+    int m_qmoist_size = 4;
     int n_qstate_moist_size = 6;
     int n_qstate_moist_numconc_size = 0;
 
@@ -129,18 +248,26 @@ private:
     int nlev{0}, zlo{0}, zhi{0};
     int m_axis{2};
     bool m_do_cond{true};
+    amrex::Real m_rdOcp{RdoCp};
+    MoistureType m_moisture_type{MoistureType::None};
 
     amrex::MultiFab* m_z_phys_nd{nullptr};
     amrex::MultiFab* m_detJ_cc{nullptr};
 
     amrex::Array<FabPtr, MicVar_WSM6::NumVars> mic_fab_vars;
 
+    // Full-column layout of this level's grids (see ERF_MicrophysicsColumns.H)
+    MicrophysicsColumns m_columns;
+
+    // Sedimentation face fluxes of the most recent Advance, in the order of WSM6Sed
+    SedimentationFlux m_sed;
+
     // ---- WSM6 init coefficients (from mp_wsm6_init save variables) ----
     // hail_opt-dependent (set in Initialize() based on m_hail_opt)
     bool m_hail_opt{false};
     amrex::Real m_n0g{0}, m_deng{0}, m_avtg{0}, m_bvtg{0}, m_lamdagmax{0};
 
-    void initialize_coeffs();
+    void initialize_coeffs ();
 
     // Derived coefficients (computed in initialize_coeffs(), called from Init())
     amrex::Real m_pi_wsm6{0}, m_xlv1{0};

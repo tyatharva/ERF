@@ -1,5 +1,8 @@
 #include "ERF_WSM6.H"
 #include "ERF_WSM6_Fortran_Interface.H"
+#include "ERF_MicrophysicsConstants.H"
+#include "ERF_WSMIceNumber.H"
+#include "ERF_Constants.H"
 #include <AMReX_Reduce.H>
 #include <algorithm>
 #include <array>
@@ -437,12 +440,20 @@ void wsm6_nislfv_rain_plm_scratch (int km,
             }
         }
 
-        for (int kk = kt; kk < km; ++kk) {
+        // Unlike the WRF original, also try the departure point of the column top, and when
+        // the cell top lies above even that, take the rest from the empty region above it
+        // (QA(km) = 0). Otherwise the search fails for the top cells of the column, which
+        // then come out empty and lose what they held: harmless at the model top, where
+        // there is nothing, but not at the top of a refined patch.
+        bool kt_found = false;
+        for (int kk = kt; kk <= km; ++kk) {
             if (ZI(k + 1) <= ZA(kk)) {
                 kt = kk;
+                kt_found = true;
                 break;
             }
         }
+        if (!kt_found) { kt = km + 1; }
         kt = amrex::max(kt - 1, 0);
 
         if (kt == kb) {
@@ -777,12 +788,20 @@ void wsm6_nislfv_rain_plm6_scratch (int km,
                 }
             }
 
-            for (int kk = kt; kk < km; ++kk) {
+            // Unlike the WRF original, also try the departure point of the column top, and when
+            // the cell top lies above even that, take the rest from the empty region above it
+            // (QA(km) = 0). Otherwise the search fails for the top cells of the column, which
+            // then come out empty and lose what they held: harmless at the model top, where
+            // there is nothing, but not at the top of a refined patch.
+            bool kt_found = false;
+            for (int kk = kt; kk <= km; ++kk) {
                 if (ZI(k + 1) <= ZA(kk)) {
                     kt = kk;
+                    kt_found = true;
                     break;
                 }
             }
+            if (!kt_found) { kt = km + 1; }
             kt = amrex::max(kt - 1, 0);
 
             if (kt == kb) {
@@ -839,8 +858,42 @@ void wsm6_nislfv_rain_plm6_scratch (int km,
 }
 
 void
-WSM6::Advance(const Real& dt_advance,
-              const SolverChoice&)
+WSM6::Advance (const Real& dt_advance,
+               const SolverChoice& sc)
+{
+    m_sed.reset(dt_advance);
+
+    if (!m_columns.needs_gather()) {
+        AdvanceColumns(dt_advance, sc);
+        return;
+    }
+
+    // Some column is split between boxes stacked in z. Sedimentation treats each box's
+    // k range as the whole column, so run on a copy of the fields in which every column
+    // lies in one box, then copy the result back.
+    amrex::Array<FabPtr, MicVar_WSM6::NumVars> saved;
+    m_columns.gather(mic_fab_vars, saved);
+    MultiFab* z_phys_nd_saved = m_z_phys_nd;
+    auto z_phys_nd_col = m_columns.gather_nodal(m_z_phys_nd);
+    m_z_phys_nd = z_phys_nd_col.get();
+    auto sed_saved = m_sed.down;
+    m_sed.down = m_columns.gather_one(*sed_saved);
+    const MultiFab* inflow_saved = m_sed_inflow;
+    auto inflow_col = (m_sed_inflow) ? m_columns.gather_one(*m_sed_inflow) : nullptr;
+    m_sed_inflow = inflow_col.get();
+
+    AdvanceColumns(dt_advance, sc);
+
+    m_sed_inflow = inflow_saved;
+    sed_saved->ParallelCopy(*m_sed.down);
+    m_sed.down = sed_saved;
+    m_z_phys_nd = z_phys_nd_saved;
+    m_columns.scatter(mic_fab_vars, saved);
+}
+
+void
+WSM6::AdvanceColumns (const Real& dt_advance,
+                      const SolverChoice& solverChoice)
 {
     dt = dt_advance;
 
@@ -852,8 +905,8 @@ WSM6::Advance(const Real& dt_advance,
     std::vector<int> micro_diag_target_column;
     {
       amrex::ParmParse pp("erf");
-      pp.query("microphysics_debug", microphysics_debug);
-      pp.query("micro_diag_mode", micro_diag_mode);
+      pp.queryAdd("microphysics_debug", microphysics_debug);
+      pp.queryAdd("micro_diag_mode", micro_diag_mode);
       pp.queryarr("micro_diag_tags", micro_diag_tags);
       pp.queryarr("micro_diag_expr", micro_diag_expr);
       pp.queryarr("micro_diag_store", micro_diag_store);
@@ -868,8 +921,14 @@ WSM6::Advance(const Real& dt_advance,
         : std::min(microphysics_debug, 1);
     bool use_wsm6_cpp_answer = false;
     { amrex::ParmParse pp("erf");
-      pp.query("use_wsm6_cpp_answer", use_wsm6_cpp_answer); }
+      pp.queryAdd("use_wsm6_cpp_answer", use_wsm6_cpp_answer); }
     bool run_wsm6_fort = !use_wsm6_cpp_answer;
+
+    // The Fortran bridge takes each box's k range as the whole column (the box top as the
+    // model top, its bottom as the ground), so it needs boxes that do span it.
+    AMREX_ALWAYS_ASSERT_WITH_MESSAGE(!run_wsm6_fort || m_columns.boxes_span_domain(),
+        "WSM6: the Fortran bridge (erf.use_wsm6_cpp_answer = false) requires every box to span "
+        "the domain in z (no grids split in z, and no refined levels short of the domain top or bottom)");
 
     static bool wsm6_inited = false;
 
@@ -884,6 +943,17 @@ WSM6::Advance(const Real& dt_advance,
         mp_wsm6_init_c(den0, denr, dens, cl, cpv, hail_opt);
         wsm6_inited = true;
     }
+#endif
+
+    // The shared saturation correlation replaces the native Clausius-Clapeyron form
+    // only on request, so the default C++ answer stays bit-for-bit with the Fortran
+    // scheme. Above freezing its ice value follows the water curve, as the native one does.
+    const bool use_shared_sat = solverChoice.override_native_saturation;
+    const SatMethod sat_method = solverChoice.saturation_method;
+#ifdef ERF_USE_WSM6_FORT
+    AMREX_ALWAYS_ASSERT_WITH_MESSAGE(!(use_shared_sat && run_wsm6_fort),
+        "WSM6: erf.override_native_saturation = true requires erf.use_wsm6_cpp_answer = true; "
+        "the Fortran scheme always uses its own saturation pressure");
 #endif
 
     constexpr double g = static_cast<double>(CONST_GRAV);
@@ -919,7 +989,9 @@ WSM6::Advance(const Real& dt_advance,
         auto const& p_arr = mic_fab_vars[MicVar_WSM6::pres]->array(mfi);
         auto rain_arr = mic_fab_vars[MicVar_WSM6::rain_accum]->array(mfi);
         auto snow_arr = mic_fab_vars[MicVar_WSM6::snow_accum]->array(mfi);
-        auto graup_arr = mic_fab_vars[MicVar_WSM6::graup_accum]->array(mfi);
+        auto graupel_arr = mic_fab_vars[MicVar_WSM6::graupel_accum]->array(mfi);
+        auto precip_arr = mic_fab_vars[MicVar_WSM6::precip_accum]->array(mfi);
+        auto const& sed_arr = m_sed.down->array(mfi);
 
         const int ilo = box.smallEnd(0);
         const int ihi = box.bigEnd(0);
@@ -939,8 +1011,14 @@ WSM6::Advance(const Real& dt_advance,
         const int kmhi = fab_box.bigEnd(2);
         amrex::ignore_unused(ihi, jhi, diag_i, diag_j, imlo, imhi, jmlo, jmhi, kmlo, kmhi);
 
+#if defined(ERF_USE_WSM6_FORT) && defined(AMREX_USE_GPU)
+        Arena* Arena_Used = (run_wsm6_fort) ? The_Pinned_Arena() : The_Async_Arena();
+#else
+        Arena* Arena_Used = The_Async_Arena();
+#endif
+
         const Real dz_val = m_geom.CellSize(2);
-        FArrayBox delz_fab(fab_box, 1);
+        FArrayBox delz_fab(fab_box, 1, Arena_Used);
         auto const& delz_arr = delz_fab.array();
         ParallelFor(fab_box, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
             delz_arr(i,j,k) = dz_val;
@@ -962,13 +1040,15 @@ WSM6::Advance(const Real& dt_advance,
         // Fortran bridge uses ims:ime, jms:jme storage bounds; these buffers must
         // therefore be allocated on fab_box extents even if C++ kernels only
         // update the valid tile slab (box2d).
-        FArrayBox rainncv_fab(fab_box2d, 1);
-        FArrayBox sr_fab(fab_box2d, 1);
-        FArrayBox snowncv_fab(fab_box2d, 1);
-        FArrayBox graupelncv_fab(fab_box2d, 1);
-        FArrayBox rainacc_fab(fab_box2d, 1);
-        FArrayBox snowacc_fab(fab_box2d, 1);
-        FArrayBox graupacc_fab(fab_box2d, 1);
+        FArrayBox rainncv_fab(fab_box2d, 1, Arena_Used);
+        FArrayBox sr_fab(fab_box2d, 1, Arena_Used);
+        FArrayBox snowncv_fab(fab_box2d, 1, Arena_Used);
+        FArrayBox graupelncv_fab(fab_box2d, 1, Arena_Used);
+        FArrayBox rainacc_fab(fab_box2d, 1, Arena_Used);
+        FArrayBox snowacc_fab(fab_box2d, 1, Arena_Used);
+        FArrayBox graupacc_fab(fab_box2d, 1, Arena_Used);
+        FArrayBox rainonly_fab(fab_box2d, 1, Arena_Used);
+        FArrayBox snowonly_fab(fab_box2d, 1, Arena_Used);
 
         auto const& rainncv_arr = rainncv_fab.array();
         auto const& sr_arr = sr_fab.array();
@@ -977,6 +1057,8 @@ WSM6::Advance(const Real& dt_advance,
         auto const& rainacc_arr = rainacc_fab.array();
         auto const& snowacc_arr = snowacc_fab.array();
         auto const& graupacc_arr = graupacc_fab.array();
+        auto const& rainonly_arr = rainonly_fab.array();
+        auto const& snowonly_arr = snowonly_fab.array();
         ParallelFor(fab_box2d, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
             rainncv_arr(i,j,k) = Real(0.0);
             sr_arr(i,j,k) = Real(0.0);
@@ -985,19 +1067,19 @@ WSM6::Advance(const Real& dt_advance,
             rainacc_arr(i,j,k) = Real(0.0);
             snowacc_arr(i,j,k) = Real(0.0);
             graupacc_arr(i,j,k) = Real(0.0);
+            rainonly_arr(i,j,k) = Real(0.0);
+            snowonly_arr(i,j,k) = Real(0.0);
         });
-        ParallelFor(box2d, [=] AMREX_GPU_DEVICE (int i, int j, int) {
-            rainacc_arr(i,j,0) = rain_arr(i,j,klo);
-            snowacc_arr(i,j,0) = snow_arr(i,j,klo);
-            graupacc_arr(i,j,0) = graup_arr(i,j,klo);
-            rainncv_arr(i,j,0) = Real(0.0);
-            sr_arr(i,j,0) = Real(0.0);
-            snowncv_arr(i,j,0) = Real(0.0);
-            graupelncv_arr(i,j,0) = Real(0.0);
-        });
+        // The WRF-style accumulators start this step at zero, so afterwards they hold
+        // what fell during it: rainacc the total, snowacc the snow and cloud ice,
+        // graupacc the graupel, and rainonly and snowonly the rain and snow alone.
+        // They are added to the running accumulations at the end.
 
 #ifdef ERF_USE_WSM6_FORT
         if (run_wsm6_fort) {
+            // Host-only Fortran reads mic_fab_vars via dataPtr(), so GPU writes
+            // must complete before crossing the language boundary.
+            Gpu::streamSynchronize();
             mp_wsm6_run_c(
                 t_arr.dataPtr(),
                 qv_arr.dataPtr(), qc_arr.dataPtr(), qi_arr.dataPtr(),
@@ -1008,6 +1090,7 @@ WSM6::Advance(const Real& dt_advance,
                 rainacc_arr.dataPtr(), rainncv_arr.dataPtr(), sr_arr.dataPtr(),
                 snowacc_arr.dataPtr(), snowncv_arr.dataPtr(),
                 graupacc_arr.dataPtr(), graupelncv_arr.dataPtr(),
+                rainonly_arr.dataPtr(), snowonly_arr.dataPtr(),
                 imlo, imhi, jmlo, jmhi, kmlo, kmhi,
                 ilo, ihi, jlo, jhi, klo, khi, microphysics_debug_bridge, diag_i, diag_j);
         } else {
@@ -1016,12 +1099,12 @@ WSM6::Advance(const Real& dt_advance,
 
         // box2d for 1D per-column arrays (already defined above)
         // delqrs1/2/3, delqi: surface precipitation flux accumulators
-        FArrayBox delqrs1_fab(box2d,1);
-        FArrayBox delqrs2_fab(box2d,1);
-        FArrayBox delqrs3_fab(box2d,1);
-        FArrayBox delqi_fab(box2d,1);
-        FArrayBox tstepsnow_fab(box2d,1);
-        FArrayBox tstepgraup_fab(box2d,1);
+        FArrayBox delqrs1_fab(box2d,1, Arena_Used);
+        FArrayBox delqrs2_fab(box2d,1, Arena_Used);
+        FArrayBox delqrs3_fab(box2d,1, Arena_Used);
+        FArrayBox delqi_fab(box2d,1, Arena_Used);
+        FArrayBox tstepsnow_fab(box2d,1, Arena_Used);
+        FArrayBox tstepgraup_fab(box2d,1, Arena_Used);
         auto const& delqrs1_arr    = delqrs1_fab.array();
         auto const& delqrs2_arr    = delqrs2_fab.array();
         auto const& delqrs3_arr    = delqrs3_fab.array();
@@ -1038,55 +1121,55 @@ WSM6::Advance(const Real& dt_advance,
             tstepgraup_arr(i,j,k) = Real(0.0);
         });
         // 3D working FABs
-        FArrayBox denfac_fab(fab_box,1);  FArrayBox xni_fab(fab_box,1);
-        FArrayBox cpm_fab(fab_box,1);     FArrayBox xl_fab(fab_box,1);
-        FArrayBox qsatw_fab(fab_box,1);   FArrayBox qsati_fab(fab_box,1);
-        FArrayBox rhw_fab(fab_box,1);     FArrayBox rhi_fab(fab_box,1);
-        FArrayBox den_tmp_fab(fab_box,1); FArrayBox delz_tmp_fab(fab_box,1);
-        FArrayBox n0sfac_fab(fab_box,1);
-        FArrayBox qrs_tmp_r_fab(fab_box,1); FArrayBox qrs_tmp_s_fab(fab_box,1);
-        FArrayBox qrs_tmp_g_fab(fab_box,1);
-        FArrayBox rslope_r_fab(fab_box,1);  FArrayBox rslope_s_fab(fab_box,1);
-        FArrayBox rslope_g_fab(fab_box,1);
-        FArrayBox rslope2_r_fab(fab_box,1); FArrayBox rslope2_s_fab(fab_box,1);
-        FArrayBox rslope2_g_fab(fab_box,1);
-        FArrayBox rslope3_r_fab(fab_box,1); FArrayBox rslope3_s_fab(fab_box,1);
-        FArrayBox rslope3_g_fab(fab_box,1);
-        FArrayBox rslopeb_r_fab(fab_box,1); FArrayBox rslopeb_s_fab(fab_box,1);
-        FArrayBox rslopeb_g_fab(fab_box,1);
-        FArrayBox work1_r_fab(fab_box,1);   FArrayBox work1_s_fab(fab_box,1);
-        FArrayBox work1_g_fab(fab_box,1);
-        FArrayBox work2_fab(fab_box,1);     FArrayBox workdiffw_fab(fab_box,1);
-        FArrayBox workdiffi_fab(fab_box,1);
-        FArrayBox workr_fab(fab_box,1);     FArrayBox worka_fab(fab_box,1);
-        FArrayBox work1c_fab(fab_box,1);
-        FArrayBox denqrs1_fab(fab_box,1);   FArrayBox denqrs2_fab(fab_box,1);
-        FArrayBox denqrs3_fab(fab_box,1);   FArrayBox denqci_fab(fab_box,1);
-        FArrayBox fall_r_fab(fab_box,1);    FArrayBox fall_s_fab(fab_box,1);
-        FArrayBox fall_g_fab(fab_box,1);    FArrayBox fallc_fab(fab_box,1);
-        FArrayBox qsum_fab(fab_box,1);
-        FArrayBox nislfv_r_diag_fab(fab_box,6);
-        FArrayBox nislfv_sg_diag_fab(fab_box,6);
-        FArrayBox sed_cell_scratch_fab(fab_box, WSM6SedCellScratch::NumComps);
+        FArrayBox denfac_fab(fab_box,1, Arena_Used);  FArrayBox xni_fab(fab_box,1, Arena_Used);
+        FArrayBox cpm_fab(fab_box,1, Arena_Used);     FArrayBox xl_fab(fab_box,1, Arena_Used);
+        FArrayBox qsatw_fab(fab_box,1, Arena_Used);   FArrayBox qsati_fab(fab_box,1, Arena_Used);
+        FArrayBox rhw_fab(fab_box,1, Arena_Used);     FArrayBox rhi_fab(fab_box,1, Arena_Used);
+        FArrayBox den_tmp_fab(fab_box,1, Arena_Used); FArrayBox delz_tmp_fab(fab_box,1, Arena_Used);
+        FArrayBox n0sfac_fab(fab_box,1, Arena_Used);
+        FArrayBox qrs_tmp_r_fab(fab_box,1, Arena_Used); FArrayBox qrs_tmp_s_fab(fab_box,1, Arena_Used);
+        FArrayBox qrs_tmp_g_fab(fab_box,1, Arena_Used);
+        FArrayBox rslope_r_fab(fab_box,1, Arena_Used);  FArrayBox rslope_s_fab(fab_box,1, Arena_Used);
+        FArrayBox rslope_g_fab(fab_box,1, Arena_Used);
+        FArrayBox rslope2_r_fab(fab_box,1, Arena_Used); FArrayBox rslope2_s_fab(fab_box,1, Arena_Used);
+        FArrayBox rslope2_g_fab(fab_box,1, Arena_Used);
+        FArrayBox rslope3_r_fab(fab_box,1, Arena_Used); FArrayBox rslope3_s_fab(fab_box,1, Arena_Used);
+        FArrayBox rslope3_g_fab(fab_box,1, Arena_Used);
+        FArrayBox rslopeb_r_fab(fab_box,1, Arena_Used); FArrayBox rslopeb_s_fab(fab_box,1, Arena_Used);
+        FArrayBox rslopeb_g_fab(fab_box,1, Arena_Used);
+        FArrayBox work1_r_fab(fab_box,1, Arena_Used);   FArrayBox work1_s_fab(fab_box,1, Arena_Used);
+        FArrayBox work1_g_fab(fab_box,1, Arena_Used);
+        FArrayBox work2_fab(fab_box,1, Arena_Used);     FArrayBox workdiffw_fab(fab_box,1, Arena_Used);
+        FArrayBox workdiffi_fab(fab_box,1, Arena_Used);
+        FArrayBox workr_fab(fab_box,1, Arena_Used);     FArrayBox worka_fab(fab_box,1, Arena_Used);
+        FArrayBox work1c_fab(fab_box,1, Arena_Used);
+        FArrayBox denqrs1_fab(fab_box,1, Arena_Used);   FArrayBox denqrs2_fab(fab_box,1, Arena_Used);
+        FArrayBox denqrs3_fab(fab_box,1, Arena_Used);   FArrayBox denqci_fab(fab_box,1, Arena_Used);
+        FArrayBox fall_r_fab(fab_box,1, Arena_Used);    FArrayBox fall_s_fab(fab_box,1, Arena_Used);
+        FArrayBox fall_g_fab(fab_box,1, Arena_Used);    FArrayBox fallc_fab(fab_box,1, Arena_Used);
+        FArrayBox qsum_fab(fab_box,1, Arena_Used);
+        FArrayBox nislfv_r_diag_fab(fab_box,6, Arena_Used);
+        FArrayBox nislfv_sg_diag_fab(fab_box,6, Arena_Used);
+        FArrayBox sed_cell_scratch_fab(fab_box, WSM6SedCellScratch::NumComps, Arena_Used);
         Box sed_node_box = amrex::surroundingNodes(fab_box, 2);
-        FArrayBox sed_node_scratch_fab(sed_node_box, WSM6SedNodeScratch::NumComps);
+        FArrayBox sed_node_scratch_fab(sed_node_box, WSM6SedNodeScratch::NumComps, Arena_Used);
         // process rates
-        FArrayBox praut_fab(fab_box,1); FArrayBox pracw_fab(fab_box,1);
-        FArrayBox prevp_fab(fab_box,1); FArrayBox psdep_fab(fab_box,1);
-        FArrayBox pgdep_fab(fab_box,1); FArrayBox psaut_fab(fab_box,1);
-        FArrayBox pgaut_fab(fab_box,1); FArrayBox praci_fab(fab_box,1);
-        FArrayBox piacr_fab(fab_box,1); FArrayBox psaci_fab(fab_box,1);
-        FArrayBox psacw_fab(fab_box,1); FArrayBox pgacw_fab(fab_box,1);
-        FArrayBox pgaci_fab(fab_box,1); FArrayBox paacw_fab(fab_box,1);
-        FArrayBox pracs_fab(fab_box,1); FArrayBox psacr_fab(fab_box,1);
-        FArrayBox pgacr_fab(fab_box,1); FArrayBox pgacs_fab(fab_box,1);
-        FArrayBox pigen_fab(fab_box,1); FArrayBox pidep_fab(fab_box,1);
-        FArrayBox pcond_fab(fab_box,1); FArrayBox psmlt_fab(fab_box,1);
-        FArrayBox pgmlt_fab(fab_box,1); FArrayBox pseml_fab(fab_box,1);
-        FArrayBox pgeml_fab(fab_box,1); FArrayBox psevp_fab(fab_box,1);
-        FArrayBox pgevp_fab(fab_box,1);
-        FArrayBox pimlt_fab(fab_box,1); FArrayBox pihmf_fab(fab_box,1);
-        FArrayBox pihtf_fab(fab_box,1); FArrayBox pgfrz_fab(fab_box,1);
+        FArrayBox praut_fab(fab_box,1, Arena_Used); FArrayBox pracw_fab(fab_box,1, Arena_Used);
+        FArrayBox prevp_fab(fab_box,1, Arena_Used); FArrayBox psdep_fab(fab_box,1, Arena_Used);
+        FArrayBox pgdep_fab(fab_box,1, Arena_Used); FArrayBox psaut_fab(fab_box,1, Arena_Used);
+        FArrayBox pgaut_fab(fab_box,1, Arena_Used); FArrayBox praci_fab(fab_box,1, Arena_Used);
+        FArrayBox piacr_fab(fab_box,1, Arena_Used); FArrayBox psaci_fab(fab_box,1, Arena_Used);
+        FArrayBox psacw_fab(fab_box,1, Arena_Used); FArrayBox pgacw_fab(fab_box,1, Arena_Used);
+        FArrayBox pgaci_fab(fab_box,1, Arena_Used); FArrayBox paacw_fab(fab_box,1, Arena_Used);
+        FArrayBox pracs_fab(fab_box,1, Arena_Used); FArrayBox psacr_fab(fab_box,1, Arena_Used);
+        FArrayBox pgacr_fab(fab_box,1, Arena_Used); FArrayBox pgacs_fab(fab_box,1, Arena_Used);
+        FArrayBox pigen_fab(fab_box,1, Arena_Used); FArrayBox pidep_fab(fab_box,1, Arena_Used);
+        FArrayBox pcond_fab(fab_box,1, Arena_Used); FArrayBox psmlt_fab(fab_box,1, Arena_Used);
+        FArrayBox pgmlt_fab(fab_box,1, Arena_Used); FArrayBox pseml_fab(fab_box,1, Arena_Used);
+        FArrayBox pgeml_fab(fab_box,1, Arena_Used); FArrayBox psevp_fab(fab_box,1, Arena_Used);
+        FArrayBox pgevp_fab(fab_box,1, Arena_Used);
+        FArrayBox pimlt_fab(fab_box,1, Arena_Used); FArrayBox pihmf_fab(fab_box,1, Arena_Used);
+        FArrayBox pihtf_fab(fab_box,1, Arena_Used); FArrayBox pgfrz_fab(fab_box,1, Arena_Used);
 
         auto const& denfac_arr    = denfac_fab.array();
         auto const& xni_arr       = xni_fab.array();
@@ -1216,7 +1299,27 @@ WSM6::Advance(const Real& dt_advance,
         const Real precg1 = m_precg1;
         const Real precg2 = m_precg2;
 
+        // At the top of a fine patch, rain, snow, ... come in from the coarse level: add
+        // each minor step's share of it to the top cell before that step, so it falls with
+        // what is already there, and record it on the top face.
+        const auto inflow_arr = (m_sed_inflow) ? m_sed_inflow->const_array(mfi)
+                                               : Array4<const Real>{};
+        const Real inflow_share = Real(1) / static_cast<Real>(wsm6_loops);
+
         for (int loop = 0; loop < wsm6_loops; ++loop) {
+            if (inflow_arr) {
+                ParallelFor(box2d, [=] AMREX_GPU_DEVICE (int i, int j, int) {
+                    if (inflow_arr(i,j,khi+1,WSM6Sed::NumComps) < Real(0.5)) { return; }
+                    const Real fac = inflow_share / (den_arr(i,j,khi) * delz_arr(i,j,khi));
+                    qi_arr(i,j,khi) += inflow_arr(i,j,khi+1,WSM6Sed::qi) * fac;
+                    qr_arr(i,j,khi) += inflow_arr(i,j,khi+1,WSM6Sed::qr) * fac;
+                    qs_arr(i,j,khi) += inflow_arr(i,j,khi+1,WSM6Sed::qs) * fac;
+                    qg_arr(i,j,khi) += inflow_arr(i,j,khi+1,WSM6Sed::qg) * fac;
+                    for (int n = 0; n < WSM6Sed::NumComps; ++n) {
+                        sed_arr(i,j,khi+1,n) += inflow_arr(i,j,khi+1,n) * inflow_share;
+                    }
+                });
+            }
             // G1b: denfac = sqrt(den0/den)  [lines 503-515]
             ParallelFor(box, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
                 const Real invden = Real(1.0) / den_arr(i,j,k);
@@ -1233,13 +1336,17 @@ WSM6::Advance(const Real& dt_advance,
                 const Real xbi  =  xai + Real(xls) / (Real(rv)*ttp);
                 ParallelFor(box, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
                     const Real tr = ttp / t_arr(i,j,k);
-                    Real qsw = Real(psat)*std::exp(std::log(tr)*xa)*std::exp(xb*(Real(1.0)-tr));
+                    Real qsw = use_shared_sat
+                        ? Real(100.0)*erf_esatw(t_arr(i,j,k), sat_method)
+                        : Real(psat)*std::exp(std::log(tr)*xa)*std::exp(xb*(Real(1.0)-tr));
                     qsw = amrex::min(qsw, Real(0.99)*p_arr(i,j,k));
                     qsw = Real(ep2)*qsw / (p_arr(i,j,k) - qsw);
                     qsw = amrex::max(qsw, Real(qmin));
                     qsatw_arr(i,j,k) = qsw;
                     rhw_arr(i,j,k)   = amrex::max(qv_arr(i,j,k)/qsw, Real(qmin));
-                    Real qsi = (t_arr(i,j,k) < ttp)
+                    Real qsi = use_shared_sat
+                        ? Real(100.0)*erf_esati_or_esatw(t_arr(i,j,k), sat_method)
+                        : (t_arr(i,j,k) < ttp)
                         ? Real(psat)*std::exp(std::log(tr)*xai)*std::exp(xbi*(Real(1.0)-tr))
                         : Real(psat)*std::exp(std::log(tr)*xa )*std::exp(xb *(Real(1.0)-tr));
                     qsi = amrex::min(qsi, Real(0.99)*p_arr(i,j,k));
@@ -1279,10 +1386,7 @@ WSM6::Advance(const Real& dt_advance,
             //   process: Ice crystal number concentration
             //   compare_vars: xni, qi, den
             ParallelFor(box, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
-                const Real tmp = den_arr(i,j,k)*amrex::max(qi_arr(i,j,k), Real(qmin));
-                xni_arr(i,j,k) = amrex::min(
-                    amrex::max(Real(5.38e7)*std::sqrt(std::sqrt(tmp*tmp*tmp)), Real(1.e3)),
-                    Real(1.e6));
+                xni_arr(i,j,k) = wsm_ice_number(qi_arr(i,j,k), den_arr(i,j,k), Real(qmin));
             });
 
             // G4: pack qrs_tmp, first slope_wsm6 [lines 610-618]
@@ -1405,6 +1509,15 @@ WSM6::Advance(const Real& dt_advance,
                     }
                 }
 
+                // The face fluxes are what the cells above each face lose: add the
+                // top-down sums of rho*q*dz now, and subtract them after G5d.
+                sedimentation_add_column_sums(sed_arr, WSM6Sed::qr, i, j, klo, khi, Real(1.0),
+                    [&](int k) { return den_arr(i,j,k) * qr_arr(i,j,k) * delz_arr(i,j,k); });
+                sedimentation_add_column_sums(sed_arr, WSM6Sed::qs, i, j, klo, khi, Real(1.0),
+                    [&](int k) { return den_arr(i,j,k) * qs_arr(i,j,k) * delz_arr(i,j,k); });
+                sedimentation_add_column_sums(sed_arr, WSM6Sed::qg, i, j, klo, khi, Real(1.0),
+                    [&](int k) { return den_arr(i,j,k) * qg_arr(i,j,k) * delz_arr(i,j,k); });
+
                 // G5b: rain sedimentation
                 wsm6_nislfv_rain_plm_scratch(
                     km_local,
@@ -1458,6 +1571,13 @@ WSM6::Advance(const Real& dt_advance,
                     fall_s_arr(i,j,k) = denqrs2_col(kk) * worka_col(kk) / delz_arr(i,j,k);
                     fall_g_arr(i,j,k) = denqrs3_col(kk) * worka_col(kk) / delz_arr(i,j,k);
                 }
+
+                sedimentation_add_column_sums(sed_arr, WSM6Sed::qr, i, j, klo, khi, Real(-1.0),
+                    [&](int k) { return den_arr(i,j,k) * qr_arr(i,j,k) * delz_arr(i,j,k); });
+                sedimentation_add_column_sums(sed_arr, WSM6Sed::qs, i, j, klo, khi, Real(-1.0),
+                    [&](int k) { return den_arr(i,j,k) * qs_arr(i,j,k) * delz_arr(i,j,k); });
+                sedimentation_add_column_sums(sed_arr, WSM6Sed::qg, i, j, klo, khi, Real(-1.0),
+                    [&](int k) { return den_arr(i,j,k) * qg_arr(i,j,k) * delz_arr(i,j,k); });
 
                 // G5e: slab fall fluxes at the lower boundary
                 delqrs1_arr(i,j,0) = delqrs1_col / delz_arr(i,j,klo) / dtcld;
@@ -1562,13 +1682,7 @@ WSM6::Advance(const Real& dt_advance,
                 if (qi_arr(i,j,k) <= Real(0.0)) {
                     work1c_arr(i,j,k) = Real(0.0);
                 } else {
-                    const Real tmp = den_arr(i,j,k) *
-                        amrex::max(qi_arr(i,j,k), Real(qmin));
-                    const Real xni = amrex::min(
-                        amrex::max(Real(5.38e7) *
-                                   std::sqrt(std::sqrt(tmp*tmp*tmp)),
-                                   Real(1.0e3)),
-                        Real(1.0e6));
+                    const Real xni = wsm_ice_number(qi_arr(i,j,k), den_arr(i,j,k), Real(qmin));
                     const Real xmi = den_arr(i,j,k) * qi_arr(i,j,k) / xni;
                     const Real diameter = amrex::max(
                         amrex::min(Real(dicon) * std::sqrt(xmi), Real(dimax)),
@@ -1611,6 +1725,10 @@ WSM6::Advance(const Real& dt_advance,
                     denqci_col(kk) = denqci_arr(i,j,k);
                 }
 
+                // Face fluxes, as for G5: the top-down sums before, minus those after
+                sedimentation_add_column_sums(sed_arr, WSM6Sed::qi, i, j, klo, khi, Real(1.0),
+                    [&](int k) { return den_arr(i,j,k) * qi_arr(i,j,k) * delz_arr(i,j,k); });
+
                 wsm6_nislfv_rain_plm_scratch(
                     km_local,
                     WSM6SedCellScratch::work1c_col,
@@ -1625,6 +1743,8 @@ WSM6::Advance(const Real& dt_advance,
                     qi_arr(i,j,k) = amrex::max(
                         denqci_col(kk) / den_col(kk), Real(0.0));
                 }
+                sedimentation_add_column_sums(sed_arr, WSM6Sed::qi, i, j, klo, khi, Real(-1.0),
+                    [&](int k) { return den_arr(i,j,k) * qi_arr(i,j,k) * delz_arr(i,j,k); });
 
                 delqi_arr(i,j,0) = delqi_col / delz_arr(i,j,klo) / dtcld;
                 fallc_arr(i,j,klo) = delqi_arr(i,j,0);
@@ -1653,6 +1773,8 @@ WSM6::Advance(const Real& dt_advance,
                     graupelncv_arr(i,j,0) += fallsum_qg * precip;
                     graupacc_arr(i,j,0) += fallsum_qg * precip;
                 }
+                rainonly_arr(i,j,0) += fall_r_arr(i,j,klo) * precip;
+                snowonly_arr(i,j,0) += fall_s_arr(i,j,klo) * precip;
                 if (fallsum > Real(0.0)) {
                     sr_arr(i,j,0) =
                         (snowncv_arr(i,j,0) + graupelncv_arr(i,j,0)) /
@@ -1830,12 +1952,7 @@ WSM6::Advance(const Real& dt_advance,
                 const Real satdt = supsat / dtcld;
                 int ifsat = 0;
 
-                const Real tmp = den_arr(i,j,k)
-                               * amrex::max(qi_arr(i,j,k), Real(qmin));
-                const Real temp = std::sqrt(std::sqrt(tmp * tmp * tmp));
-                xni_arr(i,j,k) = amrex::min(
-                    amrex::max(Real(5.38e7) * temp, Real(1.0e3)),
-                    Real(1.0e6));
+                xni_arr(i,j,k) = wsm_ice_number(qi_arr(i,j,k), den_arr(i,j,k), Real(qmin));
 
                 const Real xni = xni_arr(i,j,k);
                 const Real eacrs = std::exp(Real(0.07) * (-supcol));
@@ -1851,7 +1968,10 @@ WSM6::Advance(const Real& dt_advance,
                 const Real vt2g = Real(pvtg) * rslopeb_g_arr(i,j,k)
                                 * denfac_arr(i,j,k);
 
-                const Real qsum = amrex::max(qsum_arr(i,j,k), Real(1.0e-15));
+                // Recompute qsum from the current qs/qg (they have changed since
+                // qsum_arr was set in G5a) -- mirrors ERF_module_mp_wsm6.F90 l.1008
+                const Real qsum = amrex::max(qs_arr(i,j,k) + qg_arr(i,j,k), Real(1.0e-15));
+                qsum_arr(i,j,k) = qsum;
                 const Real vt2ave = (qsum > Real(1.0e-15))
                     ? (vt2s * qs_arr(i,j,k) + vt2g * qg_arr(i,j,k)) / qsum
                     : Real(0.0);
@@ -1998,26 +2118,31 @@ WSM6::Advance(const Real& dt_advance,
                         psacr_arr(i,j,k) = amrex::min(
                             psacr_arr(i,j,k), qr_arr(i,j,k) / dtcld);
                     }
+                }
 
-                    if (qg_arr(i,j,k) > Real(qcrmin)) {
-                        const Real acrfac =
-                            Real(5.0) * rslope3_r_arr(i,j,k) * rslope3_r_arr(i,j,k)
-                                * rslope_g_arr(i,j,k)
-                          + Real(2.0) * rslope3_r_arr(i,j,k) * rslope2_r_arr(i,j,k)
-                                * rslope2_g_arr(i,j,k)
-                          + Real(0.5) * rslope2_r_arr(i,j,k) * rslope2_r_arr(i,j,k)
-                                * rslope3_g_arr(i,j,k);
-                        pgacr_arr(i,j,k) = Real(pi) * Real(pi) * Real(n0r)
-                            * n0g_loc * std::abs(vt2ave - vt2r)
-                            * (Real(denr) / den_arr(i,j,k)) * acrfac;
-                        pgacr_arr(i,j,k) *= std::pow(
-                            amrex::min(
-                                amrex::max(Real(0.0), qg_arr(i,j,k) / qr_arr(i,j,k)),
-                                Real(1.0)),
-                            Real(2.0));
-                        pgacr_arr(i,j,k) = amrex::min(
-                            pgacr_arr(i,j,k), qr_arr(i,j,k) / dtcld);
-                    }
+                // pgacr: accretion of rain by graupel [HL A12] [LFO 42]
+                //        (T<T0: R->G) (T>=T0: enhance melting of graupel)
+                // This depends only on graupel and rain, so it must not be nested inside
+                //     the (qs,qr) test above -- otherwise a rain/graupel column with
+                //     negligible snow would never accrete rain onto graupel
+                if (qg_arr(i,j,k) > Real(qcrmin) && qr_arr(i,j,k) > Real(qcrmin)) {
+                    const Real acrfac =
+                        Real(5.0) * rslope3_r_arr(i,j,k) * rslope3_r_arr(i,j,k)
+                            * rslope_g_arr(i,j,k)
+                      + Real(2.0) * rslope3_r_arr(i,j,k) * rslope2_r_arr(i,j,k)
+                            * rslope2_g_arr(i,j,k)
+                      + Real(0.5) * rslope2_r_arr(i,j,k) * rslope2_r_arr(i,j,k)
+                            * rslope3_g_arr(i,j,k);
+                    pgacr_arr(i,j,k) = Real(pi) * Real(pi) * Real(n0r)
+                        * n0g_loc * std::abs(vt2ave - vt2r)
+                        * (Real(denr) / den_arr(i,j,k)) * acrfac;
+                    pgacr_arr(i,j,k) *= std::pow(
+                        amrex::min(
+                            amrex::max(Real(0.0), qg_arr(i,j,k) / qr_arr(i,j,k)),
+                            Real(1.0)),
+                        Real(2.0));
+                    pgacr_arr(i,j,k) = amrex::min(
+                        pgacr_arr(i,j,k), qr_arr(i,j,k) / dtcld);
                 }
 
                 if (qg_arr(i,j,k) > Real(qcrmin) && qs_arr(i,j,k) > Real(qcrmin)) {
@@ -2446,7 +2571,9 @@ WSM6::Advance(const Real& dt_advance,
                 const Real xb    = xa + Real(xlv0) / (Real(rv) * ttp);
 
                 Real tr = ttp / t_arr(i,j,k);
-                Real qsw = Real(psat) * std::exp(std::log(tr) * xa)
+                Real qsw = use_shared_sat
+                         ? Real(100.0) * erf_esatw(t_arr(i,j,k), sat_method)
+                         : Real(psat) * std::exp(std::log(tr) * xa)
                                      * std::exp(xb * (Real(1.0) - tr));
                 qsw = amrex::min(qsw, Real(0.99) * p_arr(i,j,k));
                 qsatw_arr(i,j,k) = Real(ep2) * qsw / (p_arr(i,j,k) - qsw);
@@ -2479,6 +2606,7 @@ WSM6::Advance(const Real& dt_advance,
                                  / cpm_arr(i,j,k) * dtcld;
                 });
             }
+
             // G17: padding for small values [lines 1444-1449]
             // WSM6-CPP TAG: CLIP
             //   legacy_group: G17
@@ -2493,10 +2621,14 @@ WSM6::Advance(const Real& dt_advance,
 #ifdef ERF_USE_WSM6_FORT
         }
 #endif
-        ParallelFor(box2d, [=] AMREX_GPU_DEVICE (int i, int j, int) {
-            rain_arr(i,j,klo) = rainacc_arr(i,j,0);
-            snow_arr(i,j,klo) = snowacc_arr(i,j,0);
-            graup_arr(i,j,klo) = graupacc_arr(i,j,0);
-        });
+        // Only a column standing on the domain bottom has a ground to accumulate precipitation on
+        if (klo == m_geom.Domain().smallEnd(2)) {
+            ParallelFor(box2d, [=] AMREX_GPU_DEVICE (int i, int j, int) {
+                rain_arr(i,j,klo)    += rainonly_arr(i,j,0);
+                snow_arr(i,j,klo)    += snowonly_arr(i,j,0);
+                graupel_arr(i,j,klo) += graupacc_arr(i,j,0);
+                precip_arr(i,j,klo)  += rainacc_arr(i,j,0);
+            });
+        }
     }
 }

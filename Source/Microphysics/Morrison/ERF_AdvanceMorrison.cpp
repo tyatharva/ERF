@@ -11,12 +11,13 @@
 #include <AMReX_MultiFabUtil.H>
 
 #include "ERF.H"
-#include "ERF_Constants.H"
-#include "ERF_MicrophysicsUtils.H"
+#include "ERF_NumericalConstants.H"
+#include "ERF_SaturationUtils.H"
 #include "ERF_IndexDefines.H"
 #include "ERF_DataStruct.H"
 #include "ERF_NullMoist.H"
 #include "ERF_Morrison.H"
+#include "ERF_MorrisonEffectiveRadius.H"
 #ifdef ERF_USE_MORR_FORT
 #include <ERF_Morrison_Fortran_Interface.H>
 #endif
@@ -83,6 +84,8 @@ namespace MORRInd {
            snowrt, // SNOW PER TIME STEP
            snowprt, // TOTAL CLOUD ICE PLUS SNOW PER TIME STEP
            grplprt, // TOTAL GRAUPEL PER TIME STEP
+           rainonlyprt, // RAIN ALONE PER TIME STEP
+           snowonlyprt, // SNOW ALONE (NO CLOUD ICE) PER TIME STEP
            effc,  // DROPLET EFFECTIVE RADIUS
            effi, // CLOUD ICE EFFECTIVE RADIUS
            effs, // SNOW EFFECTIVE RADIUS
@@ -159,10 +162,57 @@ namespace MORRInd {
     };
 }
 
+namespace {
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+Real ndcnst_to_number_mixing_ratio (const Real ndcnst, const Real rho_erf) noexcept
+{
+    // NDCNST: #/cm^3 -> #/m^3
+    // rho_erf: kg_dry/m^3
+    // nc: #/kg_dry
+    return ndcnst * Real(1.0e6) / rho_erf;
+}
+
+} // namespace
+
     // wrapper to do all the updating
     void
     Morrison::Advance (const Real& dt_advance,
                        const SolverChoice& sc)
+    {
+        m_sed.reset(dt_advance);
+
+        if (!m_columns.needs_gather()) {
+            AdvanceColumns(dt_advance, sc);
+            return;
+        }
+
+        // Some column is split between boxes stacked in z. Sedimentation treats each
+        // box's k range as the whole column, so run on a copy of the fields in which
+        // every column lies in one box, then copy the result back.
+        amrex::Array<FabPtr, MicVar_Morr::NumVars> saved;
+        m_columns.gather(mic_fab_vars, saved);
+        MultiFab* z_phys_nd_saved = m_z_phys_nd;
+        auto z_phys_nd_col = m_columns.gather_nodal(m_z_phys_nd);
+        m_z_phys_nd = z_phys_nd_col.get();
+        auto sed_saved = m_sed.down;
+        m_sed.down = m_columns.gather_one(*sed_saved);
+        const MultiFab* inflow_saved = m_sed_inflow;
+        auto inflow_col = (m_sed_inflow) ? m_columns.gather_one(*m_sed_inflow) : nullptr;
+        m_sed_inflow = inflow_col.get();
+
+        AdvanceColumns(dt_advance, sc);
+
+        m_sed_inflow = inflow_saved;
+        sed_saved->ParallelCopy(*m_sed.down);
+        m_sed.down = sed_saved;
+        m_z_phys_nd = z_phys_nd_saved;
+        m_columns.scatter(mic_fab_vars, saved);
+    }
+
+    void
+    Morrison::AdvanceColumns (const Real& dt_advance,
+                              const SolverChoice& sc)
     {
         // Expose for GPU
         bool do_cond = m_do_cond;
@@ -173,21 +223,59 @@ namespace MORRInd {
         // Check if CPP or FORT answer is used
         ParmParse pp("erf");
         bool use_morr_cpp_answer = true;
-        pp.query("use_morr_cpp_answer", use_morr_cpp_answer);
+        pp.queryAdd("use_morr_cpp_answer", use_morr_cpp_answer);
+#ifndef ERF_USE_MORR_FORT
+        // Without the Fortran bridge, false would skip the microphysics update entirely
+        if (!use_morr_cpp_answer) {
+            Abort("erf.use_morr_cpp_answer = false requires the Morrison Fortran bridge "
+                  "(USE_MORR_FORT=TRUE or ERF_ENABLE_MORR_FORT=ON)");
+        }
+#endif
 
         // Ensure that only one of these is true
         bool run_morr_cpp  =  use_morr_cpp_answer;
         bool run_morr_fort = !run_morr_cpp;
 
+        // The shared saturation correlation replaces POLYSVP only on request, so the
+        // default C++ answer stays bit-for-bit with the Fortran scheme
+        const bool use_shared_sat = sc.override_native_saturation;
+        const SatMethod sat_method = sc.saturation_method;
+        AMREX_ALWAYS_ASSERT_WITH_MESSAGE(!(use_shared_sat && run_morr_fort),
+            "Morrison: erf.override_native_saturation = true requires erf.use_morr_cpp_answer = true; "
+            "the Fortran scheme always uses its own POLYSVP");
+
+        // The Fortran bridge takes each box's k range as the whole column (the box top
+        // as the model top, its bottom as the ground), so it needs boxes that do span it.
+        AMREX_ALWAYS_ASSERT_WITH_MESSAGE(!run_morr_fort || m_columns.boxes_span_domain(),
+            "Morrison: erf.use_morr_cpp_answer = false requires every box to span the domain in z "
+            "(no grids split in z, and no refined levels short of the domain top or bottom)");
+
+        // Only a column standing on the domain bottom has a ground to accumulate precipitation on
+        const int dom_klo = m_geom.Domain().smallEnd(2);
+
         std::string filename = std::string("output_cpp") + std::to_string(use_morr_cpp_answer) + ".txt";
 
         // Allow user to override constant droplet concentration from inputs file
         // Constant droplet concentration (if INUM = 1)
-        Real m_ndcnst = Real(250.0);  // Droplet number concentration (cm^-3)
-        pp.query("morrison_ndcnst", m_ndcnst);
+        Real m_ndcnst = MorrisonRadius::default_ndcnst;  // Droplet number concentration (cm^-3)
+        pp.queryAdd("morrison_ndcnst", m_ndcnst);
 
         // Loop through the grids
-        for (MFIter mfi(*mic_fab_vars[MicVar_Morr::qcl],TileNoZ()); mfi.isValid(); ++mfi)
+        //
+        // The Fortran bridge is a whole-FAB interface: it declares every array over the fab
+        // box and would stage a full-FAB copy of ~14 scratch arrays per tile. Iterate one
+        // box at a time on that path.
+        //
+        // The C++ path is threaded.  Each tile works on whole columns (TileNoZ): its scratch
+        // FABs are its own, it reads the shared fields across a column only in z_phys_nd, and
+        // it writes them, the sedimentation fluxes and the accumulations only in its own
+        // columns.  The Fortran bridge is not threaded.
+        //
+        const IntVect morr_tile_size = run_morr_fort ? IntVect::TheZeroVector() : TileNoZ();
+#ifdef _OPENMP
+#pragma omp parallel if (amrex::Gpu::notInLaunchRegion() && !run_morr_fort)
+#endif
+        for (MFIter mfi(*mic_fab_vars[MicVar_Morr::qcl],morr_tile_size); mfi.isValid(); ++mfi)
         {
           auto box = mfi.tilebox();
 
@@ -212,14 +300,16 @@ namespace MORRInd {
           auto const& ns_arr = mic_fab_vars[MicVar_Morr::ns]->array(mfi);
           auto const& ng_arr = mic_fab_vars[MicVar_Morr::ng]->array(mfi);
 
-#ifdef ERF_USE_MORR_FORT
           auto const& rho_arr         = mic_fab_vars[MicVar_Morr::rho]->array(mfi);
-#endif
           auto const& pres_arr        = mic_fab_vars[MicVar_Morr::pres]->array(mfi);
           auto const& rain_accum_arr  = mic_fab_vars[MicVar_Morr::rain_accum]->array(mfi);
           auto const& snow_accum_arr  = mic_fab_vars[MicVar_Morr::snow_accum]->array(mfi);
-          auto const& graup_accum_arr = mic_fab_vars[MicVar_Morr::graup_accum]->array(mfi);
+          auto const& graupel_accum_arr = mic_fab_vars[MicVar_Morr::graupel_accum]->array(mfi);
+          auto const& precip_accum_arr  = mic_fab_vars[MicVar_Morr::precip_accum]->array(mfi);
           auto const& w_arr           = mic_fab_vars[MicVar_Morr::omega]->array(mfi);
+          auto const& sed_arr         = m_sed.down->array(mfi);
+          const auto inflow_arr = (m_sed_inflow) ? m_sed_inflow->const_array(mfi)
+                                                 : Array4<const Real>{};
 
           // Get radar reflectivity array if radar diagnostics enabled
           //        auto const& refl_arr = m_do_radar_ref ? m_radar->array(mfi) : nullptr;
@@ -235,15 +325,24 @@ namespace MORRInd {
 
           Box grown_box(box); grown_box.grow(3);
 
+          // Every array handed to the Fortran bridge -- both the mic_fab_vars and the staging
+          // FABs below -- is declared there as DIMENSION(ims:ime,jms:jme,kms:kme), and those
+          // bounds are taken from mfi.fabbox(). So the staging FABs must be allocated on the
+          // fab box too; sizing them from a tilebox grown by a hard-coded 3 mis-declares the
+          // strides whenever ngrow_state != 3 or the MFIter tiles the box.
+          // Note fab_box always contains grown_box (ComputeGhostCells() >= 2, so the state
+          // carries at least 3 ghost cells), so this only ever widens the staged region.
+          const Box& fab_box = mfi.fabbox();
+
 #if defined(ERF_USE_MORR_FORT) && defined(AMREX_USE_GPU)
-          Arena* Arena_Used = The_Pinned_Arena();
+          Arena* Arena_Used = (run_morr_fort) ? The_Pinned_Arena() : The_Async_Arena();
 #else
           Arena* Arena_Used = The_Async_Arena();
 #endif
 
           // Calculate Exner function (PII) to convert potential temperature to temperature
           // PII = (P/P0)^(R/cp)
-          FArrayBox pii_fab(grown_box, 1, Arena_Used);
+          FArrayBox pii_fab(fab_box, 1, Arena_Used);
           auto const& pii_arr = pii_fab.array();
 
           const Real p0 = Real(100000.0); // Reference pressure (Pa)
@@ -251,33 +350,37 @@ namespace MORRInd {
           const Real rdcp = m_rdOcp; // R/cp ratio
 
           // Calculate Exner function
-          ParallelFor(grown_box, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
+          ParallelFor(fab_box, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
             // NOTE: the Morrison Fortran version uses Pa not hPa so we didn't divide p by 100
             //       so we don't need to multiply by 100 here
             pii_arr(i,j,k) = std::pow((pres_arr(i,j,k)) / p0, rdcp);
           });
 
           // Create arrays for height differences (dz)
-          FArrayBox dz_fab(grown_box, 1, Arena_Used);
+          FArrayBox dz_fab(fab_box, 1, Arena_Used);
           auto const& dz_arr = dz_fab.array();
 
           // Calculate height differences
           const Real dz_val = m_geom.CellSize(2);
           const Array4<const Real> z_arr = (m_z_phys_nd) ? m_z_phys_nd->const_array(mfi) : Array4<const Real> {};
-          ParallelFor(grown_box, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
+          // z_phys_nd carries ComputeGhostCells()+2 ghost nodes, i.e. one more than the state,
+          // so the (i+1,j+1,k+1) reads stay in bounds over the whole fab box.
+          ParallelFor(fab_box, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
             dz_arr(i,j,k) = (z_arr) ? Real(0.25) * ( (z_arr(i  ,j  ,k+1) - z_arr(i  ,j  ,k))
                                                    + (z_arr(i+1,j  ,k+1) - z_arr(i+1,j  ,k))
                                                    + (z_arr(i  ,j+1,k+1) - z_arr(i  ,j+1,k))
                                                    + (z_arr(i+1,j+1,k+1) - z_arr(i+1,j+1,k)) ) : dz_val;
           });
 
-          Box grown_boxD(grown_box); grown_boxD.makeSlab(2,0);
+          // The 2D Fortran arrays are declared DIMENSION(ims:ime,jms:jme), so this slab must
+          // carry the fab box extents in x and y.
+          Box fab_boxD(fab_box); fab_boxD.makeSlab(2,0);
 
           // Arrays to store precipitation rates
-          FArrayBox    rainncv_fab(grown_boxD, 1, Arena_Used);
-          FArrayBox         sr_fab(grown_boxD, 1, Arena_Used);     // Ratio of snow to total precipitation
-          FArrayBox    snowncv_fab(grown_boxD, 1, Arena_Used);
-          FArrayBox graupelncv_fab(grown_boxD, 1, Arena_Used);
+          FArrayBox    rainncv_fab(fab_boxD, 1, Arena_Used);
+          FArrayBox         sr_fab(fab_boxD, 1, Arena_Used);     // Ratio of snow to total precipitation
+          FArrayBox    snowncv_fab(fab_boxD, 1, Arena_Used);
+          FArrayBox graupelncv_fab(fab_boxD, 1, Arena_Used);
 
           auto const& rainncv_arr = rainncv_fab.array();
           auto const& sr_arr      = sr_fab.array();
@@ -285,7 +388,7 @@ namespace MORRInd {
           auto const& graupelncv_arr = graupelncv_fab.array();
 
           // Initialize precipitation rate arrays to Real(0)
-          ParallelFor(grown_boxD, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
+          ParallelFor(fab_boxD, [=] AMREX_GPU_DEVICE (int i, int j, int k) {
             rainncv_arr(i,j,k)    = Real(0);
             sr_arr(i,j,k)         = Real(0);
             snowncv_arr(i,j,k)    = Real(0);
@@ -412,16 +515,10 @@ namespace MORRInd {
 
           // Set microphysics control parameters
           m_inum = 1;           // Use constant droplet number concentration
-          // NOTE: the unconditional `m_ndcnst = 250.0` that used to sit here
-          // assigned to the SAME variable that
-          //     pp.query("morrison_ndcnst", m_ndcnst)
-          // fills ~230 lines above, so erf.morrison_ndcnst was a DEAD KNOB:
-          // settable in the deck, read into the variable, then silently
-          // overwritten before any use. 250 cm^-3 is Morrison's continental
-          // default and is 2.5-5x the maritime value on a domain that is
-          // 70-85% ocean. Removing the assignment is behaviour-preserving when
-          // the knob is unset (it still defaults to 250 at the declaration) and
-          // makes it live when it is set.
+          // NOTE: m_ndcnst is NOT reset here. It carries the value queried from
+          //       erf.morrison_ndcnst above (default 250 cm^-3); overwriting it
+          //       here silently discarded the user's setting on every box, in
+          //       both the C++ and the Fortran path.
           // Mathematical constants
           m_pi = Real(3.1415926535897932384626434);
 
@@ -436,8 +533,8 @@ namespace MORRInd {
           m_rhosu = Real(85000.0)/(Real(287.15)*Real(273.15));  // Standard air density at 850 mb (kg/m^3)
 
           // Densities for different hydrometeor species
-          m_rhow = Real(997.0);     // Density of liquid water (kg/m^3)
-          m_rhoi = Real(500.0);     // Bulk density of cloud ice (kg/m^3)
+          m_rhow = MorrisonRadius::rhow;     // Density of liquid water (kg/m^3)
+          m_rhoi = MorrisonRadius::rhoi;     // Bulk density of cloud ice (kg/m^3)
           m_rhosn = Real(100.0);    // Bulk density of snow (kg/m^3)
 
           // Set density for graupel or hail based on configuration
@@ -479,7 +576,7 @@ namespace MORRInd {
           m_aimm = Real(0.66);       // Parameter in Bigg immersion freezing
           m_bimm = Real(100.0);      // Parameter in Bigg immersion freezing
           m_ecr  = one;         // Collection efficiency between rain and snow/graupel
-          m_dcs  = Real(125.0E-6);    // Threshold size for cloud ice autoconversion (m)
+          m_dcs  = MorrisonRadius::dcs;    // Threshold size for cloud ice autoconversion (m)
           m_mi0  = Real(4.0)/three*m_pi*m_rhoi*amrex::Math::powi<3>(Real(10.0E-6));  // Initial mass of nucleated ice crystal (kg)
           m_mg0  = Real(1.6E-10);     // Mass of embryo graupel (kg)
 
@@ -490,7 +587,7 @@ namespace MORRInd {
           m_f2r = Real(0.308);       // Ventilation parameter for rain
 
           // Smallest allowed hydrometeor mixing ratio
-          m_qsmall = Real(1.0E-14);
+          m_qsmall = MorrisonRadius::qsmall;
 
           // Collection efficiencies
           m_eii = Real(0.1);         // Ice-ice collision efficiency
@@ -515,8 +612,8 @@ namespace MORRInd {
 
           // Set lambda limits for size distributions
           // Maximum and minimum values for lambda parameter in size distributions
-          m_lammaxi = one/Real(1.0E-6);
-          m_lammini = one/(Real(2)*m_dcs + Real(100.0E-6));
+          m_lammaxi = MorrisonRadius::lammaxi;
+          m_lammini = MorrisonRadius::lammini;
           m_lammaxr = one/Real(20.0E-6);
           m_lamminr = one/Real(2800.0E-6);
           m_lammaxs = one/Real(10.0E-6);
@@ -850,8 +947,8 @@ namespace MORRInd {
             // SATURATION VAPOR PRESSURE AND MIXING RATIO
             // hm, add fix for low pressure, 5/12/10
             // Assuming POLYSVP is defined elsewhere
-            evs = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(morr_arr(i,j,k,MORRInd::t3d), 0));  // PA
-            eis = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(morr_arr(i,j,k,MORRInd::t3d), 1));  // PA
+            evs = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(morr_arr(i,j,k,MORRInd::t3d), 0, use_shared_sat, sat_method));  // PA
+            eis = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(morr_arr(i,j,k,MORRInd::t3d), 1, use_shared_sat, sat_method));  // PA
             // MAKE SURE ICE SATURATION DOESN'T EXCEED WATER SAT. NEAR FREEZING
             if (eis > evs) {
               eis = evs; // temporary update: adjust ice saturation pressure
@@ -1015,8 +1112,8 @@ namespace MORRInd {
 
               if (m_inum == 1) {
                 // CONVERT NDCNST FROM CM-3 TO KG-1
-                // Note: NDCNST constant would need to be defined elsewhere
-                morr_arr(i,j,k,MORRInd::nc3d) = m_ndcnst * Real(1.0e6) / morr_arr(i,j,k,MORRInd::rho); // Set cloud droplet number concentration
+                morr_arr(i,j,k,MORRInd::nc3d) =
+                    ndcnst_to_number_mixing_ratio(m_ndcnst, rho_arr(i,j,k));
               }
 
               // GET SIZE DISTRIBUTION PARAMETERS
@@ -1473,29 +1570,29 @@ namespace MORRInd {
               }
               //Right after 300 CONTINUE
 //            label_300:
-              // Calculate saturation adjustment to condense extra vapor above water saturation
-              dumt = morr_arr(i,j,k,MORRInd::t3d) + dt * morr_arr(i,j,k,MORRInd::t3dten);
-              dumqv = morr_arr(i,j,k,MORRInd::qv3d) + dt * morr_arr(i,j,k,MORRInd::qv3dten);
+              if (do_cond) {
+                // Calculate saturation adjustment to condense extra vapor above water saturation
+                dumt = morr_arr(i,j,k,MORRInd::t3d) + dt * morr_arr(i,j,k,MORRInd::t3dten);
+                dumqv = morr_arr(i,j,k,MORRInd::qv3d) + dt * morr_arr(i,j,k,MORRInd::qv3dten);
 
-              // Fix for low pressure (added 5/12/10)
-              dum = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(dumt, 0));
-              dumqss = m_ep_2 * dum / (morr_arr(i,j,k,MORRInd::pres) - dum);
-              dumqc = morr_arr(i,j,k,MORRInd::qc3d) + dt * morr_arr(i,j,k,MORRInd::qc3dten);
-              dumqc = std::max(dumqc, Real(0));
+                // Fix for low pressure (added 5/12/10)
+                dum = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(dumt, 0, use_shared_sat, sat_method));
+                dumqss = m_ep_2 * dum / (morr_arr(i,j,k,MORRInd::pres) - dum);
+                dumqc = morr_arr(i,j,k,MORRInd::qc3d) + dt * morr_arr(i,j,k,MORRInd::qc3dten);
+                dumqc = std::max(dumqc, Real(0));
 
-              // Saturation adjustment for liquid
-              dums = dumqv - dumqss;
-              pcc = dums / (one + amrex::Math::powi<2>(morr_arr(i,j,k,MORRInd::xxlv)) * dumqss / (morr_arr(i,j,k,MORRInd::cpm) * m_Rv * amrex::Math::powi<2>(dumt))) / dt;
-              if (pcc * dt + dumqc < Real(0)) {
-                pcc = -dumqc / dt;
+                // Saturation adjustment for liquid
+                dums = dumqv - dumqss;
+                pcc = dums / (one + amrex::Math::powi<2>(morr_arr(i,j,k,MORRInd::xxlv)) * dumqss / (morr_arr(i,j,k,MORRInd::cpm) * m_Rv * amrex::Math::powi<2>(dumt))) / dt;
+                if (pcc * dt + dumqc < Real(0)) {
+                  pcc = -dumqc / dt;
+                }
+
+                // Update tendencies
+                morr_arr(i,j,k,MORRInd::qv3dten) -= pcc;
+                morr_arr(i,j,k,MORRInd::t3dten)  += pcc * morr_arr(i,j,k,MORRInd::xxlv) / morr_arr(i,j,k,MORRInd::cpm);
+                morr_arr(i,j,k,MORRInd::qc3dten) += pcc;
               }
-
-              if (!do_cond) { pcc = Real(0); }
-
-              // Update tendencies
-              morr_arr(i,j,k,MORRInd::qv3dten) -= pcc;
-              morr_arr(i,j,k,MORRInd::t3dten)  += pcc * morr_arr(i,j,k,MORRInd::xxlv) / morr_arr(i,j,k,MORRInd::cpm);
-              morr_arr(i,j,k,MORRInd::qc3dten) += pcc;
             } else { //cold
               //......................................................................
               // ALLOW FOR CONSTANT DROPLET NUMBER
@@ -1504,8 +1601,8 @@ namespace MORRInd {
 
               if (m_inum == 1) {
                 // CONVERT NDCNST FROM CM-3 TO KG-1
-                // Note: NDCNST constant would need to be defined elsewhere
-                morr_arr(i,j,k,MORRInd::nc3d) = m_ndcnst * Real(1.0e6) / morr_arr(i,j,k,MORRInd::rho); // Set cloud droplet number concentration
+                morr_arr(i,j,k,MORRInd::nc3d) =
+                    ndcnst_to_number_mixing_ratio(m_ndcnst, rho_arr(i,j,k));
               }
 
               morr_arr(i,j,k,MORRInd::ni3d) = amrex::max(Real(0),morr_arr(i,j,k,MORRInd::ni3d));
@@ -2246,7 +2343,7 @@ namespace MORRInd {
                   prdg = Real(0);
                 }
                 // CONSERVATION OF WATER
-                // THIS IS ADOPTED LOOSELY FROM MM5 RESINER CODE. HOWEVER, HERE WE
+                // THIS IS ADOPTED LOOSELY FROM RESINER CODE. HOWEVER, HERE WE
                 // ONLY ADJUST PROCESSES THAT ARE NEGATIVE, RATHER THAN ALL PROCESSES.
 
                 // IF MIXING RATIOS LESS THAN QSMALL, THEN NO DEPLETION OF WATER
@@ -2435,30 +2532,32 @@ namespace MORRInd {
                 // hm add, wrf-chem, add tendencies for c2prec
                 // c2prec = pra + prc + psacws + qmults + qmultg + psacwg + pgsacw + mnuccc + psacwi;
 
-                // CALCULATE SATURATION ADJUSTMENT TO CONDENSE EXTRA VAPOR ABOVE
-                // WATER SATURATION
-                dumt = morr_arr(i,j,k,MORRInd::t3d) + dt * morr_arr(i,j,k,MORRInd::t3dten);
-                dumqv = morr_arr(i,j,k,MORRInd::qv3d) + dt * morr_arr(i,j,k,MORRInd::qv3dten);
+                if (do_cond) {
+                  // CALCULATE SATURATION ADJUSTMENT TO CONDENSE EXTRA VAPOR ABOVE
+                  // WATER SATURATION
+                  dumt = morr_arr(i,j,k,MORRInd::t3d) + dt * morr_arr(i,j,k,MORRInd::t3dten);
+                  dumqv = morr_arr(i,j,k,MORRInd::qv3d) + dt * morr_arr(i,j,k,MORRInd::qv3dten);
 
-                // hm, add fix for low pressure, 5/12/10
-                dum = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(dumt, 0));
-                dumqss = m_ep_2 * dum / (morr_arr(i,j,k,MORRInd::pres) - dum);
+                  // hm, add fix for low pressure, 5/12/10
+                  dum = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(dumt, 0, use_shared_sat, sat_method));
+                  dumqss = m_ep_2 * dum / (morr_arr(i,j,k,MORRInd::pres) - dum);
 
-                dumqc = morr_arr(i,j,k,MORRInd::qc3d) + dt * morr_arr(i,j,k,MORRInd::qc3dten);
-                dumqc = std::max(dumqc, Real(0));
+                  dumqc = morr_arr(i,j,k,MORRInd::qc3d) + dt * morr_arr(i,j,k,MORRInd::qc3dten);
+                  dumqc = std::max(dumqc, Real(0));
 
-                // SATURATION ADJUSTMENT FOR LIQUID
-                dums = dumqv - dumqss;
+                  // SATURATION ADJUSTMENT FOR LIQUID
+                  dums = dumqv - dumqss;
 
-                pcc = dums / (one + amrex::Math::powi<2>(morr_arr(i,j,k,MORRInd::xxlv)) * dumqss / (morr_arr(i,j,k,MORRInd::cpm) * m_Rv * amrex::Math::powi<2>(dumt))) / dt;
+                  pcc = dums / (one + amrex::Math::powi<2>(morr_arr(i,j,k,MORRInd::xxlv)) * dumqss / (morr_arr(i,j,k,MORRInd::cpm) * m_Rv * amrex::Math::powi<2>(dumt))) / dt;
 
-                if (pcc * dt + dumqc < Real(0)) {
-                  pcc = -dumqc / dt;
+                  if (pcc * dt + dumqc < Real(0)) {
+                    pcc = -dumqc / dt;
+                  }
+
+                  morr_arr(i,j,k,MORRInd::qv3dten) = morr_arr(i,j,k,MORRInd::qv3dten) - pcc;
+                  morr_arr(i,j,k,MORRInd::t3dten) = morr_arr(i,j,k,MORRInd::t3dten) + pcc * morr_arr(i,j,k,MORRInd::xxlv) / morr_arr(i,j,k,MORRInd::cpm);
+                  morr_arr(i,j,k,MORRInd::qc3dten) = morr_arr(i,j,k,MORRInd::qc3dten) + pcc;
                 }
-
-                morr_arr(i,j,k,MORRInd::qv3dten) = morr_arr(i,j,k,MORRInd::qv3dten) - pcc;
-                morr_arr(i,j,k,MORRInd::t3dten) = morr_arr(i,j,k,MORRInd::t3dten) + pcc * morr_arr(i,j,k,MORRInd::xxlv) / morr_arr(i,j,k,MORRInd::cpm);
-                morr_arr(i,j,k,MORRInd::qc3dten) = morr_arr(i,j,k,MORRInd::qc3dten) + pcc;
                 // SUBLIMATE, MELT, OR EVAPORATE NUMBER CONCENTRATION
                 // THIS FORMULATION ASSUMES 1:1 RATIO BETWEEN MASS LOSS AND
                 // LOSS OF NUMBER CONCENTRATION
@@ -2504,9 +2603,33 @@ namespace MORRInd {
                 // hm added 7/13/13
                 morr_arr(i,j,k,MORRInd::snowprt) = Real(0);
                 morr_arr(i,j,k,MORRInd::grplprt) = Real(0);
+                morr_arr(i,j,k,MORRInd::rainonlyprt) = Real(0);
+                morr_arr(i,j,k,MORRInd::snowonlyprt) = Real(0);
             } // k
 
             nstep = 1;
+
+            // At the top of a fine patch, rain, snow, ... come in from the coarse level.
+            // Add what enters during this step to the top cell as a tendency, before the
+            // fall speeds are computed, so it falls with what is already there; record it
+            // on the top face.
+            if (inflow_arr && inflow_arr(i,j,khi+1,MorrSed::NumComps) > Real(0.5)) {
+                const Real fac = one / (morr_arr(i,j,khi,MORRInd::rho) * morr_arr(i,j,khi,MORRInd::dzq) * dt);
+                morr_arr(i,j,khi,MORRInd::qc3dten)  += inflow_arr(i,j,khi+1,MorrSed::qc) * fac;
+                morr_arr(i,j,khi,MORRInd::qi3dten)  += inflow_arr(i,j,khi+1,MorrSed::qi) * fac;
+                morr_arr(i,j,khi,MORRInd::qr3dten)  += inflow_arr(i,j,khi+1,MorrSed::qr) * fac;
+                morr_arr(i,j,khi,MORRInd::qni3dten) += inflow_arr(i,j,khi+1,MorrSed::qs) * fac;
+                morr_arr(i,j,khi,MORRInd::qg3dten)  += inflow_arr(i,j,khi+1,MorrSed::qg) * fac;
+                morr_arr(i,j,khi,MORRInd::nc3dten)  += inflow_arr(i,j,khi+1,MorrSed::nc) * fac;
+                morr_arr(i,j,khi,MORRInd::ni3dten)  += inflow_arr(i,j,khi+1,MorrSed::ni) * fac;
+                morr_arr(i,j,khi,MORRInd::nr3dten)  += inflow_arr(i,j,khi+1,MorrSed::nr) * fac;
+                morr_arr(i,j,khi,MORRInd::ns3dten)  += inflow_arr(i,j,khi+1,MorrSed::ns) * fac;
+                morr_arr(i,j,khi,MORRInd::ng3dten)  += inflow_arr(i,j,khi+1,MorrSed::ng) * fac;
+                for (int n = 0; n < MorrSed::NumComps; ++n) {
+                    sed_arr(i,j,khi+1,n) += inflow_arr(i,j,khi+1,n);
+                }
+                ltrue = 1;
+            }
 
             if (ltrue != 0) {
             //goto 400
@@ -2739,6 +2862,19 @@ namespace MORRInd {
                 morr_arr(i,j,k,MORRInd::faloutnc) = morr_arr(i,j,k,MORRInd::fnc) * morr_arr(i,j,k,MORRInd::dumfnc);
                 morr_arr(i,j,k,MORRInd::faloutg) = morr_arr(i,j,k,MORRInd::fg) * morr_arr(i,j,k,MORRInd::dumg);
                 morr_arr(i,j,k,MORRInd::faloutng) = morr_arr(i,j,k,MORRInd::fng) * morr_arr(i,j,k,MORRInd::dumfng);
+
+                // falout is the flux out of the bottom of cell k (face k) for this substep
+                const Real dt_sub = dt / nstep;
+                sed_arr(i,j,k,MorrSed::qc) += morr_arr(i,j,k,MORRInd::faloutc)  * dt_sub;
+                sed_arr(i,j,k,MorrSed::qi) += morr_arr(i,j,k,MORRInd::falouti)  * dt_sub;
+                sed_arr(i,j,k,MorrSed::qr) += morr_arr(i,j,k,MORRInd::faloutr)  * dt_sub;
+                sed_arr(i,j,k,MorrSed::qs) += morr_arr(i,j,k,MORRInd::falouts)  * dt_sub;
+                sed_arr(i,j,k,MorrSed::qg) += morr_arr(i,j,k,MORRInd::faloutg)  * dt_sub;
+                sed_arr(i,j,k,MorrSed::nc) += morr_arr(i,j,k,MORRInd::faloutnc) * dt_sub;
+                sed_arr(i,j,k,MorrSed::ni) += morr_arr(i,j,k,MORRInd::faloutni) * dt_sub;
+                sed_arr(i,j,k,MorrSed::nr) += morr_arr(i,j,k,MORRInd::faloutnr) * dt_sub;
+                sed_arr(i,j,k,MorrSed::ns) += morr_arr(i,j,k,MORRInd::faloutns) * dt_sub;
+                sed_arr(i,j,k,MorrSed::ng) += morr_arr(i,j,k,MORRInd::faloutng) * dt_sub;
               } //k
 
               // Process top of model level
@@ -2828,6 +2964,8 @@ namespace MORRInd {
               // Added 7/13/13
               morr_arr(i,j,klo,MORRInd::snowprt) += (morr_arr(i,j,kts,MORRInd::falouti) + morr_arr(i,j,kts,MORRInd::falouts)) * dt / nstep;
               morr_arr(i,j,klo,MORRInd::grplprt) += morr_arr(i,j,kts,MORRInd::faloutg) * dt / nstep;
+              morr_arr(i,j,klo,MORRInd::rainonlyprt) += morr_arr(i,j,kts,MORRInd::faloutr) * dt / nstep;
+              morr_arr(i,j,klo,MORRInd::snowonlyprt) += morr_arr(i,j,kts,MORRInd::falouts) * dt / nstep;
             }
 
             for(int k=klo; k<=khi; k++) {
@@ -2875,8 +3013,8 @@ namespace MORRInd {
               // SATURATION VAPOR PRESSURE AND MIXING RATIO
               // hm, add fix for low pressure, 5/12/10
               // Assuming POLYSVP is defined elsewhere
-              evs = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(morr_arr(i,j,k,MORRInd::t3d), 0));  // PA
-              eis = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(morr_arr(i,j,k,MORRInd::t3d), 1));  // PA
+              evs = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(morr_arr(i,j,k,MORRInd::t3d), 0, use_shared_sat, sat_method));  // PA
+              eis = std::min(Real(0.99) * morr_arr(i,j,k,MORRInd::pres), calc_saturation_vapor_pressure(morr_arr(i,j,k,MORRInd::t3d), 1, use_shared_sat, sat_method));  // PA
 
               // MAKE SURE ICE SATURATION DOESN'T EXCEED WATER SAT. NEAR FREEZING
               if (eis > evs) {
@@ -3112,7 +3250,7 @@ namespace MORRInd {
 //            label_500:
               // CALCULATE EFFECTIVE RADIUS
               if (morr_arr(i,j,k,MORRInd::qi3d) >= m_qsmall) {
-                morr_arr(i,j,k,MORRInd::effi) = three / morr_arr(i,j,k,MORRInd::lami) / Real(2) * Real(1.0e6);
+                morr_arr(i,j,k,MORRInd::effi) = MorrisonRadius::effective_radius_from_slope(morr_arr(i,j,k,MORRInd::lami));
               } else {
                 morr_arr(i,j,k,MORRInd::effi) = Real(25.0);
               }
@@ -3130,7 +3268,8 @@ namespace MORRInd {
               }
 
               if (morr_arr(i,j,k,MORRInd::qc3d) >= m_qsmall) {
-                morr_arr(i,j,k,MORRInd::effc) = gamma_function(morr_arr(i,j,k,MORRInd::pgam) + Real(4.0)) / gamma_function(morr_arr(i,j,k,MORRInd::pgam) + three) / morr_arr(i,j,k,MORRInd::lamc) / Real(2) * Real(1.0e6);
+                morr_arr(i,j,k,MORRInd::effc) = MorrisonRadius::cloud_effective_radius_from_slope(morr_arr(i,j,k,MORRInd::pgam),
+                                                                                                   morr_arr(i,j,k,MORRInd::lamc));
               } else {
                 morr_arr(i,j,k,MORRInd::effc) = Real(25.0);
               }
@@ -3157,7 +3296,8 @@ namespace MORRInd {
               // SWITCH FOR CONSTANT DROPLET NUMBER
               if (iinum == 1) {
                 // CHANGE NDCNST FROM CM-3 TO KG-1
-                morr_arr(i,j,k,MORRInd::nc3d) = m_ndcnst * Real(1.0e6) / morr_arr(i,j,k,MORRInd::rho);
+                morr_arr(i,j,k,MORRInd::nc3d) =
+                    ndcnst_to_number_mixing_ratio(m_ndcnst, rho_arr(i,j,k));
               }
             }
 
@@ -3174,6 +3314,7 @@ namespace MORRInd {
                   qci_arr(i,j,k) = morr_arr(i,j,k,MORRInd::qi3d);
                   qps_arr(i,j,k) = morr_arr(i,j,k,MORRInd::qni3d);
                   qpr_arr(i,j,k) = morr_arr(i,j,k,MORRInd::qr3d);
+                  nc_arr(i,j,k) = morr_arr(i,j,k,MORRInd::nc3d);
                   ni_arr(i,j,k) = morr_arr(i,j,k,MORRInd::ni3d);
                   ns_arr(i,j,k) = morr_arr(i,j,k,MORRInd::ns3d);
                   nr_arr(i,j,k) = morr_arr(i,j,k,MORRInd::nr3d);
@@ -3189,7 +3330,7 @@ namespace MORRInd {
                   // NEED gpu-compatible summation for rain_accum, check SAM or Kessler for better example
                   rain_accum_arr(i,j,k) = rain_accum_arr(i,j,k) + morr_arr(i,j,k,MORRInd::precrt);
                   snow_accum_arr(i,j,k) = snow_accum_arr(i,j,k) + morr_arr(i,j,k,MORRInd::snowprt);
-                  graup_accum_arr(i,j,k) = graup_accum_arr(i,j,k) + morr_arr(i,j,k,MORRInd::grplprt);
+                  graupel_accum_arr(i,j,k) = graupel_accum_arr(i,j,k) + morr_arr(i,j,k,MORRInd::grplprt);
                   */
 
                   rainncv_arr(i,j,0) = morr_arr(i,j,klo,MORRInd::precrt);
@@ -3200,9 +3341,14 @@ namespace MORRInd {
 
               // Update precipitation accumulation variables
               // These are outside the k-loop in the original code
-              rain_accum_arr(i,j,klo) = rain_accum_arr(i,j,klo) + morr_arr(i,j,klo,MORRInd::precrt);
-              snow_accum_arr(i,j,klo) = snow_accum_arr(i,j,klo) + morr_arr(i,j,klo,MORRInd::snowprt);
-              graup_accum_arr(i,j,klo) = graup_accum_arr(i,j,klo) + morr_arr(i,j,klo,MORRInd::grplprt);
+              if (klo == dom_klo) {
+                  // Each species alone, and the total, which also holds the cloud water
+                  // and cloud ice that fell out
+                  rain_accum_arr(i,j,klo)    += morr_arr(i,j,klo,MORRInd::rainonlyprt);
+                  snow_accum_arr(i,j,klo)    += morr_arr(i,j,klo,MORRInd::snowonlyprt);
+                  graupel_accum_arr(i,j,klo) += morr_arr(i,j,klo,MORRInd::grplprt);
+                  precip_accum_arr(i,j,klo)  += morr_arr(i,j,klo,MORRInd::precrt);
+              }
 
             } // cpp
          });
@@ -3214,6 +3360,22 @@ namespace MORRInd {
 #include  "ERF_Morrison_Advance_F.H"
 #endif
           } // run_morr_fort
+
+          // Refresh the derived fields (only plotted, not read back into the state) from
+          // the updated ones, clamped like Copy_State_to_Micro so the sums match the plotted
+          // components. Pressure is held fixed over the step, so tabs = theta * (p/p0)^(R/cp).
+          auto const& tabs_arr = mic_fab_vars[MicVar_Morr::tabs]->array(mfi);
+          auto const& qn_arr   = mic_fab_vars[MicVar_Morr::qn]->array(mfi);
+          auto const& qt_arr   = mic_fab_vars[MicVar_Morr::qt]->array(mfi);
+          auto const& qp_arr   = mic_fab_vars[MicVar_Morr::qp]->array(mfi);
+          ParallelFor(box, [=] AMREX_GPU_DEVICE (int i, int j, int k)
+          {
+              tabs_arr(i,j,k) = theta_arr(i,j,k) * std::pow(pres_arr(i,j,k) / p0, rdcp);
+              qn_arr(i,j,k)   = amrex::max(Real(0), qcl_arr(i,j,k)) + amrex::max(Real(0), qci_arr(i,j,k));
+              qt_arr(i,j,k)   = amrex::max(Real(0), qv_arr(i,j,k)) + qn_arr(i,j,k);
+              qp_arr(i,j,k)   = amrex::max(Real(0), qpr_arr(i,j,k)) + amrex::max(Real(0), qps_arr(i,j,k))
+                              + amrex::max(Real(0), qpg_arr(i,j,k));
+          });
 
         }
     }

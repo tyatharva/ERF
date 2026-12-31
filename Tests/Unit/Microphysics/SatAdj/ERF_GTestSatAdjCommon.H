@@ -2,10 +2,15 @@
 #define ERF_GTEST_SATADJ_COMMON_H_
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <string>
 #include <utility>
+
+#ifdef AMREX_USE_MPI
+#include <mpi.h>
+#endif
 
 #include <AMReX_Arena.H>
 #include <AMReX_Array.H>
@@ -22,7 +27,7 @@
 #include <ERF_DataStruct.H>
 #include <ERF_EOS.H>
 #include <ERF_IndexDefines.H>
-#include <ERF_MicrophysicsUtils.H>
+#include <ERF_SaturationUtils.H>
 #include <ERF_SatAdj.H>
 
 namespace satadj_test {
@@ -97,6 +102,7 @@ struct LocatedError {
     int k{0};
     int component{RhoTheta_comp};
     int box_id{-1};
+    int rank{-1};
 };
 
 struct ActiveCellCounts {
@@ -104,6 +110,57 @@ struct ActiveCellCounts {
     long changed{0};
     long unexpected_unchanged{0};
 };
+
+#ifdef AMREX_USE_MPI
+// Keep the normalized maximum coupled to its complete local provenance. A
+// scalar ReduceRealMax followed by printing rank-local metadata can describe
+// a different cell than the one that actually produced the global maximum.
+inline LocatedError select_global_worst_error (const LocatedError& local,
+                                                const MPI_Comm comm)
+{
+    int rank = 0;
+    MPI_Comm_rank(comm, &rank);
+
+    struct {
+        double value;
+        int rank;
+    } local_key{static_cast<double>(local.normalized_error), rank}, global_key{};
+    MPI_Allreduce(&local_key, &global_key, 1, MPI_DOUBLE_INT, MPI_MAXLOC, comm);
+
+    std::array<double, 6> real_values{};
+    std::array<int, 5> integer_values{};
+    if (rank == global_key.rank) {
+        real_values = {
+            static_cast<double>(local.normalized_error),
+            static_cast<double>(local.absolute_error),
+            static_cast<double>(local.actual_value),
+            static_cast<double>(local.expected_value),
+            static_cast<double>(local.eos_projected_actual_temperature),
+            static_cast<double>(local.eos_projected_expected_temperature)};
+        integer_values = {local.i, local.j, local.k, local.component, local.box_id};
+    }
+
+    MPI_Bcast(real_values.data(), static_cast<int>(real_values.size()), MPI_DOUBLE,
+              global_key.rank, comm);
+    MPI_Bcast(integer_values.data(), static_cast<int>(integer_values.size()), MPI_INT,
+              global_key.rank, comm);
+
+    LocatedError global;
+    global.normalized_error = static_cast<amrex::Real>(real_values[0]);
+    global.absolute_error = static_cast<amrex::Real>(real_values[1]);
+    global.actual_value = static_cast<amrex::Real>(real_values[2]);
+    global.expected_value = static_cast<amrex::Real>(real_values[3]);
+    global.eos_projected_actual_temperature = static_cast<amrex::Real>(real_values[4]);
+    global.eos_projected_expected_temperature = static_cast<amrex::Real>(real_values[5]);
+    global.i = integer_values[0];
+    global.j = integer_values[1];
+    global.k = integer_values[2];
+    global.component = integer_values[3];
+    global.box_id = integer_values[4];
+    global.rank = global_key.rank;
+    return global;
+}
+#endif
 
 enum class SatAdjActiveGeneratorRegime {
     SupersaturatedCloud = 0,
@@ -292,7 +349,9 @@ inline SolverChoice make_solver_choice (const bool use_shoc)
     SolverChoice sc;
     sc.c_p = Cp_d;
     sc.rdOcp = kRdOcp;
-    sc.use_shoc = use_shoc;
+    sc.use_native_shoc = use_shoc;
+    sc.turbChoice.resize(1);
+    sc.turbChoice[0].pbl_type = use_shoc ? PBLType::NATIVE_SHOC : PBLType::None;
     return sc;
 }
 
@@ -460,7 +519,7 @@ CellState make_satadj_kessler_active_cell_state (const int i,
 // than physically valid SatAdj behavior.
 inline void fill_satadj_active_conserved_state (amrex::MultiFab& cons)
 {
-    CellState evap_then_recond;
+    CellState evap_then_recond{};
     const bool found = find_evaporation_then_recondensation_state(evap_then_recond);
     AMREX_ALWAYS_ASSERT(found);
 
@@ -767,7 +826,7 @@ inline void compare_public_flow_to_scalar_reference (const amrex::MultiFab& init
 inline void fill_conserved_state_portable (amrex::MultiFab& cons,
                                            const bool include_all_satadj_branches)
 {
-    CellState evap_then_recond;
+    CellState evap_then_recond{};
     const bool found = find_evaporation_then_recondensation_state(evap_then_recond);
     AMREX_ALWAYS_ASSERT(found);
 
@@ -834,7 +893,7 @@ inline void fill_conserved_state_portable (amrex::MultiFab& cons)
 // MultiFab conservation test measures only phase-change conservation.
 inline void fill_conserved_state_conservation_portable (amrex::MultiFab& cons)
 {
-    CellState evap_then_recond;
+    CellState evap_then_recond{};
     const bool found = find_evaporation_then_recondensation_state(evap_then_recond);
     AMREX_ALWAYS_ASSERT(found);
 

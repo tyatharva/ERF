@@ -3,15 +3,19 @@
 
 #include <cmath>
 #include <limits>
+#include <sstream>
 
+#include <AMReX.H>
 #include <AMReX_Array4.H>
 #include <AMReX_GpuQualifiers.H>
 
 #include "ERF_Constants.H"
+#include "ERF_MicrophysicsConstants.H"
 #include "ERF_DataStruct.H"
 #include "ERF_EOS.H"
 #include "ERF_IndexDefines.H"
 #include "ERF_MicrophysicsUtils.H"
+#include "ERF_SaturationUtils.H"
 
 struct SAMPhaseFractions {
     amrex::Real omn{one};
@@ -81,6 +85,7 @@ struct SAMPrecipConfig {
     amrex::Real powr2{zero};
     amrex::Real pows2{zero};
     amrex::Real powg2{zero};
+    SatMethod sat_method{SatMethod::Flatau};
 };
 
 struct SAMPrecipCellDiagnostics {
@@ -155,21 +160,21 @@ struct SAMPrecipFluxComponents {
 // stored in mbar on this path, EOS/theta helpers expect Pa, and the saturation
 // helpers below consume mbar where SAM currently calls them that way.
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_mbar_to_pa (const amrex::Real pres_mbar) noexcept
+amrex::Real sam_mbar_to_pa (const amrex::Real& pres_mbar) noexcept
 {
     // SAM stores pressure in mbar. EOS and theta helpers expect Pa.
     return amrex::Real(100.0) * pres_mbar;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_pa_to_mbar (const amrex::Real pres_pa) noexcept
+amrex::Real sam_pa_to_mbar (const amrex::Real& pres_pa) noexcept
 {
     return amrex::Real(0.01) * pres_pa;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_theta_from_stored_mbar_converted_to_pa (const amrex::Real tabs,
-                                                        const amrex::Real pres_mbar,
+amrex::Real sam_theta_from_stored_mbar_converted_to_pa (const amrex::Real& tabs,
+                                                        const amrex::Real& pres_mbar,
                                                         const amrex::Real rdOcp) noexcept
 {
     // Do not replace this with getThgivenRandT(rho,T,qv): that would enforce a
@@ -179,19 +184,119 @@ amrex::Real sam_theta_from_stored_mbar_converted_to_pa (const amrex::Real tabs,
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-SAMPrimitiveCell sam_cons_to_primitive (const amrex::Real rho,
-                                        const amrex::Real rho_theta,
-                                        const amrex::Real rho_qv,
-                                        const amrex::Real rho_qcl,
-                                        const amrex::Real rho_qci,
-                                        const amrex::Real rho_qpr,
-                                        const amrex::Real rho_qps,
-                                        const amrex::Real rho_qpg) noexcept
+SAMPrimitiveCell sam_cons_to_primitive_with_thermo (
+    const amrex::Real& rho,
+    const amrex::Real& rho_theta,
+    const amrex::Real& rho_qv,
+    const amrex::Real& rho_qcl,
+    const amrex::Real& rho_qci,
+    const amrex::Real& rho_qpr,
+    const amrex::Real& rho_qps,
+    const amrex::Real& rho_qpg,
+    const MicrophysicsThermoState& thermo) noexcept
 {
-    // Copy-in reconstructs the SAM primitive cell state from the conserved ERF
-    // state, clips negative moisture defensively, and diagnoses tabs and
-    // pres_mbar from the incoming rho*theta/rho*q state. That diagnosed mbar
-    // pressure is the held pressure for the following source updates.
+    // The pressure and temperature are supplied by ERF's shared thermodynamic
+    // contract. SAM converts pressure to its established mbar storage here.
+    SAMPrimitiveCell result{};
+    result.rho = rho;
+    result.theta = rho_theta / rho;
+    result.qv = amrex::max(amrex::Real(0.0), rho_qv / rho);
+    result.qcl = amrex::max(amrex::Real(0.0), rho_qcl / rho);
+    result.qci = amrex::max(amrex::Real(0.0), rho_qci / rho);
+    result.qn = result.qcl + result.qci;
+    result.qt = result.qv + result.qn;
+    result.qpr = amrex::max(amrex::Real(0.0), rho_qpr / rho);
+    result.qps = amrex::max(amrex::Real(0.0), rho_qps / rho);
+    result.qpg = amrex::max(amrex::Real(0.0), rho_qpg / rho);
+    result.qp = result.qpr + result.qps + result.qpg;
+    result.tabs = thermo.temperature;
+    result.pres_mbar = sam_pa_to_mbar(thermo.pressure_pa);
+    return result;
+}
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+SAMPrimitiveCell sam_cons_to_primitive_with_base_state (
+    const amrex::Real& rho,
+    const amrex::Real& rho_theta,
+    const amrex::Real& rho_qv,
+    const amrex::Real& rho_qcl,
+    const amrex::Real& rho_qci,
+    const amrex::Real& rho_qpr,
+    const amrex::Real& rho_qps,
+    const amrex::Real& rho_qpg,
+    const amrex::Real rdOcp,
+    const bool use_anelastic_reference_pressure,
+    const amrex::Real p0) noexcept
+{
+    const amrex::Real qv = amrex::max(amrex::Real(0.0), rho_qv / rho);
+    const MicrophysicsThermoState thermo = diagnose_microphysics_thermo_state(
+        rho, rho_theta, qv, rdOcp,
+        use_anelastic_reference_pressure, p0);
+    return sam_cons_to_primitive_with_thermo(
+        rho, rho_theta, rho_qv, rho_qcl, rho_qci, rho_qpr, rho_qps, rho_qpg,
+        thermo);
+}
+
+// Array-level copy-in used by production and by the wiring test. This keeps
+// state-component selection and SAM's primitive working arrays together.
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+SAMPrimitiveCell sam_copy_state_to_micro_cell (
+    const amrex::Array4<const amrex::Real>& states,
+    const amrex::Array4<const amrex::Real>& base,
+    const amrex::Array4<amrex::Real>& rho,
+    const amrex::Array4<amrex::Real>& theta,
+    const amrex::Array4<amrex::Real>& qv,
+    const amrex::Array4<amrex::Real>& qc,
+    const amrex::Array4<amrex::Real>& qi,
+    const amrex::Array4<amrex::Real>& qn,
+    const amrex::Array4<amrex::Real>& qt,
+    const amrex::Array4<amrex::Real>& qpr,
+    const amrex::Array4<amrex::Real>& qps,
+    const amrex::Array4<amrex::Real>& qpg,
+    const amrex::Array4<amrex::Real>& qp,
+    const amrex::Array4<amrex::Real>& tabs,
+    const amrex::Array4<amrex::Real>& pres,
+    const amrex::Real rdOcp,
+    const bool use_anelastic_reference_pressure,
+    const int i, const int j, const int k) noexcept
+{
+    const amrex::Real rho_value = states(i,j,k,Rho_comp);
+    const amrex::Real p0 = use_anelastic_reference_pressure
+        ? base(i,j,k,BaseState::p0_comp) : amrex::Real(0.0);
+    const SAMPrimitiveCell primitive = sam_cons_to_primitive_with_base_state(
+        rho_value, states(i,j,k,RhoTheta_comp),
+        states(i,j,k,RhoQ1_comp), states(i,j,k,RhoQ2_comp),
+        states(i,j,k,RhoQ3_comp), states(i,j,k,RhoQ4_comp),
+        states(i,j,k,RhoQ5_comp), states(i,j,k,RhoQ6_comp), rdOcp,
+        use_anelastic_reference_pressure, p0);
+    rho(i,j,k) = primitive.rho;
+    theta(i,j,k) = primitive.theta;
+    qv(i,j,k) = primitive.qv;
+    qc(i,j,k) = primitive.qcl;
+    qi(i,j,k) = primitive.qci;
+    qn(i,j,k) = primitive.qn;
+    qt(i,j,k) = primitive.qt;
+    qpr(i,j,k) = primitive.qpr;
+    qps(i,j,k) = primitive.qps;
+    qpg(i,j,k) = primitive.qpg;
+    qp(i,j,k) = primitive.qp;
+    tabs(i,j,k) = primitive.tabs;
+    pres(i,j,k) = primitive.pres_mbar;
+    return primitive;
+}
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+SAMPrimitiveCell sam_cons_to_primitive (const amrex::Real& rho,
+                                        const amrex::Real& rho_theta,
+                                        const amrex::Real& rho_qv,
+                                        const amrex::Real& rho_qcl,
+                                        const amrex::Real& rho_qci,
+                                        const amrex::Real& rho_qpr,
+                                        const amrex::Real& rho_qps,
+                                        const amrex::Real& rho_qpg) noexcept
+{
+    // Keep the established compressible copy-in formula as its own entry
+    // point so the compressible path retains its original evaluation order.
     SAMPrimitiveCell result{};
     result.rho = rho;
     result.theta = rho_theta / rho;
@@ -212,9 +317,9 @@ SAMPrimitiveCell sam_cons_to_primitive (const amrex::Real rho,
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 void sam_primitive_to_cons (const SAMPrimitiveCell& primitive,
                             const amrex::Array4<amrex::Real>& states_arr,
-                            const int i,
-                            const int j,
-                            const int k) noexcept
+                            const int& i,
+                            const int& j,
+                            const int& k) noexcept
 {
     // Copy-out writes rho*theta and clipped moisture species back to the
     // conserved state. Pressure is not stored here; it is diagnosed again on
@@ -229,21 +334,21 @@ void sam_primitive_to_cons (const SAMPrimitiveCell& primitive,
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-bool sam_is_no_ice (const MoistureType moisture_type) noexcept
+bool sam_is_no_ice (const MoistureType& moisture_type) noexcept
 {
     return moisture_type == MoistureType::SAM_NoIce ||
            moisture_type == MoistureType::SAM_NoPrecip_NoIce;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-bool sam_is_no_precip (const MoistureType moisture_type) noexcept
+bool sam_is_no_precip (const MoistureType& moisture_type) noexcept
 {
     return moisture_type == MoistureType::SAM_NoPrecip_NoIce;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_cloud_liquid_fraction (const int SAM_moisture_type,
-                                       const amrex::Real tabs,
+amrex::Real sam_cloud_liquid_fraction (const int& SAM_moisture_type,
+                                       const amrex::Real& tabs,
                                        const amrex::Real an,
                                        const amrex::Real bn) noexcept
 {
@@ -263,8 +368,8 @@ amrex::Real sam_cloud_liquid_fraction (const int SAM_moisture_type,
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_precip_rain_fraction (const int SAM_moisture_type,
-                                      const amrex::Real tabs) noexcept
+amrex::Real sam_precip_rain_fraction (const int& SAM_moisture_type,
+                                      const amrex::Real& tabs) noexcept
 {
     // Empirical precipitating rain fraction omega_p. No-ice mode forces rain
     // fraction to one, and the result is clipped to [0, 1].
@@ -275,8 +380,8 @@ amrex::Real sam_precip_rain_fraction (const int SAM_moisture_type,
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_graupel_fraction (const int SAM_moisture_type,
-                                  const amrex::Real tabs) noexcept
+amrex::Real sam_graupel_fraction (const int& SAM_moisture_type,
+                                  const amrex::Real& tabs) noexcept
 {
     // Empirical graupel fraction omega_g. No-ice mode forces graupel fraction
     // to zero, and the result is clipped to [0, 1].
@@ -287,11 +392,11 @@ amrex::Real sam_graupel_fraction (const int SAM_moisture_type,
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-SAMCloudPhaseChange sam_partition_cloud_phase (const int SAM_moisture_type,
-                                               const amrex::Real tabs,
-                                               const amrex::Real qn,
-                                               const amrex::Real qcl,
-                                               const amrex::Real qci,
+SAMCloudPhaseChange sam_partition_cloud_phase (const int& SAM_moisture_type,
+                                               const amrex::Real& tabs,
+                                               const amrex::Real& qn,
+                                               const amrex::Real& qcl,
+                                               const amrex::Real& qci,
                                                const amrex::Real fac_cond,
                                                const amrex::Real fac_fus,
                                                const amrex::Real an,
@@ -326,6 +431,7 @@ SAMCloudPhaseChange sam_partition_cloud_phase (const int SAM_moisture_type,
             result.qcl = qn * result.omn;
             result.qci = qn * (one - result.omn);
             result.tabs += fac_fus * result.delta_qc;
+            result.omn = sam_cloud_liquid_fraction(SAM_moisture_type, result.tabs, an, bn);
         }
     } else {
         result.omn = one;
@@ -340,21 +446,21 @@ SAMCloudPhaseChange sam_partition_cloud_phase (const int SAM_moisture_type,
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_mixed_qsat (const amrex::Real omn,
-                            const amrex::Real qsatw,
-                            const amrex::Real qsati) noexcept
+amrex::Real sam_mixed_qsat (const amrex::Real& omn,
+                            const amrex::Real& qsatw,
+                            const amrex::Real& qsati) noexcept
 {
     // Mixed liquid/ice saturation relation used by the SAM cloud adjustment.
     return omn * qsatw + (one - omn) * qsati;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_mixed_dqsat_dT (const amrex::Real omn,
-                                const amrex::Real domn,
-                                const amrex::Real qsatw,
-                                const amrex::Real qsati,
-                                const amrex::Real dqsatw,
-                                const amrex::Real dqsati) noexcept
+amrex::Real sam_mixed_dqsat_dT (const amrex::Real& omn,
+                                const amrex::Real& domn,
+                                const amrex::Real& qsatw,
+                                const amrex::Real& qsati,
+                                const amrex::Real& dqsatw,
+                                const amrex::Real& dqsati) noexcept
 {
     // Temperature derivative of mixed saturation, including the mixed-branch
     // temperature derivative of the liquid/ice phase fraction.
@@ -362,82 +468,73 @@ amrex::Real sam_mixed_dqsat_dT (const amrex::Real omn,
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_newton_residual (const amrex::Real tabs_new,
-                                 const amrex::Real tabs_old,
-                                 const amrex::Real lstar,
-                                 const amrex::Real qv,
-                                 const amrex::Real qsat) noexcept
+amrex::Real sam_mixed_dqif_dT (const amrex::Real& omn,
+                               const amrex::Real& domn,
+                               const amrex::Real& qn,
+                               const amrex::Real& dqsatm) noexcept
+{
+    // Temperature derivative of the final ice fraction
+    return -domn * qn - (one - omn) * dqsatm;
+}
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+amrex::Real sam_newton_residual (const amrex::Real& tabs_new,
+                                 const amrex::Real& tabs_old,
+                                 const amrex::Real fcond,
+                                 const amrex::Real& qv,
+                                 const amrex::Real& qsatm,
+                                 const amrex::Real ffus,
+                                 const amrex::Real& qi,
+                                 const amrex::Real& qif) noexcept
 {
     // Residual for the local constant-pressure saturation adjustment solve.
-    return -tabs_new + tabs_old + lstar * (qv - qsat);
+    return -tabs_new + tabs_old + fcond * (qv - qsatm) - ffus * (qi - qif);
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_newton_residual_derivative (const amrex::Real lstar,
-                                            const amrex::Real dlstar,
-                                            const amrex::Real qv,
-                                            const amrex::Real qsat,
-                                            const amrex::Real dqsat) noexcept
+amrex::Real sam_newton_residual_derivative (const amrex::Real fcond,
+                                            const amrex::Real ffus,
+                                            const amrex::Real& dqsatm,
+                                            const amrex::Real& dqif) noexcept
 {
     // Derivative for the local constant-pressure saturation adjustment solve.
-    return -one + dlstar * (qv - qsat) - lstar * dqsat;
+    return -one - fcond * dqsatm + ffus * dqif;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-SAMCloudPhaseChange sam_apply_condensate_limiter (const amrex::Real qv,
-                                                  const amrex::Real qsat,
-                                                  const amrex::Real qc,
-                                                  const amrex::Real qi,
-                                                  const amrex::Real omn) noexcept
-{
-    // Prevents the adjustment from evaporating or depositing more condensate
-    // than is locally available.
-    SAMCloudPhaseChange result{};
-    result.delta_qv = qv - qsat;
-    result.delta_qc = amrex::max(-qc, result.delta_qv * omn);
-    result.delta_qi = amrex::max(-qi, result.delta_qv * (one - omn));
-    result.qv = qsat;
-    result.qcl = qc + result.delta_qc;
-    result.qci = qi + result.delta_qi;
-    result.qn = result.qcl + result.qci;
-    result.qt = result.qv + result.qn;
-    return result;
-}
-
-AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-SAMPrecipSources sam_autoconversion_rates (const amrex::Real dtn,
-                                           const amrex::Real qcc,
-                                           const amrex::Real qii,
-                                           const amrex::Real coefice_k) noexcept
+SAMPrecipSources sam_autoconversion_rates (const amrex::Real& dtn,
+                                           const amrex::Real& qcc,
+                                           const amrex::Real& qii,
+                                           const amrex::Real& coefice_k) noexcept
 {
     SAMPrecipSources result{};
     // Thresholded cloud-liquid and cloud-ice autoconversion increments over
     // the microphysics time step dtn. The strict qcw0/qci0 thresholds are
     // intentional: equality leaves the source inactive.
     const amrex::Real auto_r = (qcc > qcw0) ? alphaelq : zero;
-    const amrex::Real autos = (qii > qci0) ? betaelq * coefice_k : zero;
+    const amrex::Real autos  = (qii > qci0) ? betaelq * coefice_k : zero;
     result.dqca = dtn * auto_r * (qcc - qcw0);
-    result.dqia = dtn * autos * (qii - qci0);
+    result.dqia = dtn * autos  * (qii - qci0);
     return result;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-SAMPrecipSources sam_accretion_rates (const amrex::Real dtn,
-                                      const amrex::Real qcc,
-                                      const amrex::Real qii,
-                                      const amrex::Real qpr,
-                                      const amrex::Real qps,
-                                      const amrex::Real qpg,
-                                      const amrex::Real powr1,
-                                      const amrex::Real pows1,
-                                      const amrex::Real powg1,
-                                      const amrex::Real omp,
-                                      const amrex::Real omg,
-                                      const amrex::Real accrrc_k,
-                                      const amrex::Real accrsc_k,
-                                      const amrex::Real accrsi_k,
-                                      const amrex::Real accrgc_k,
-                                      const amrex::Real accrgi_k) noexcept
+SAMPrecipSources sam_accretion_rates (const amrex::Real& dtn,
+                                      const amrex::Real& qcc,
+                                      const amrex::Real& qii,
+                                      const amrex::Real& qpr,
+                                      const amrex::Real& qps,
+                                      const amrex::Real& qpg,
+                                      const amrex::Real& powr1,
+                                      const amrex::Real& pows1,
+                                      const amrex::Real& powg1,
+                                      const amrex::Real& omp,
+                                      const amrex::Real& omg,
+                                      const amrex::Real& accrrc_k,
+                                      const amrex::Real& accrsc_k,
+                                      const amrex::Real& accrsi_k,
+                                      const amrex::Real& accrgc_k,
+                                      const amrex::Real& accrgi_k) noexcept
 {
     SAMPrecipSources result{};
     amrex::Real accrcr = zero;
@@ -472,9 +569,9 @@ SAMPrecipSources sam_accretion_rates (const amrex::Real dtn,
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-SAMPrecipSources sam_rescale_cloud_sinks (const amrex::Real qcl,
-                                          const amrex::Real qci,
-                                          const amrex::Real eps,
+SAMPrecipSources sam_rescale_cloud_sinks (const amrex::Real& qcl,
+                                          const amrex::Real& qci,
+                                          const amrex::Real& eps,
                                           SAMPrecipSources result) noexcept
 {
     // Proportional donor limiter. If requested liquid or ice sinks exceed
@@ -503,8 +600,8 @@ SAMPrecipSources sam_rescale_cloud_sinks (const amrex::Real qcl,
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 SAMPrecipSources sam_partition_autoconverted_precip (SAMPrecipSources result,
-                                                     const amrex::Real omp,
-                                                     const amrex::Real omg) noexcept
+                                                     const amrex::Real& omp,
+                                                     const amrex::Real& omg) noexcept
 {
     // Partitions limited autoconversion sources into rain/snow/graupel using
     // the precipitating phase fractions and adds direct accretion
@@ -516,18 +613,18 @@ SAMPrecipSources sam_partition_autoconverted_precip (SAMPrecipSources result,
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-SAMPrecipSources sam_precip_evaporation_rates (const amrex::Real qpr,
-                                               const amrex::Real qps,
-                                               const amrex::Real qpg,
-                                               const amrex::Real powr2,
-                                               const amrex::Real pows2,
-                                               const amrex::Real powg2,
-                                               const amrex::Real evapr1_k,
-                                               const amrex::Real evapr2_k,
-                                               const amrex::Real evaps1_k,
-                                               const amrex::Real evaps2_k,
-                                               const amrex::Real evapg1_k,
-                                               const amrex::Real evapg2_k) noexcept
+SAMPrecipSources sam_precip_evaporation_rates (const amrex::Real& qpr,
+                                               const amrex::Real& qps,
+                                               const amrex::Real& qpg,
+                                               const amrex::Real& powr2,
+                                               const amrex::Real& pows2,
+                                               const amrex::Real& powg2,
+                                               const amrex::Real& evapr1_k,
+                                               const amrex::Real& evapr2_k,
+                                               const amrex::Real& evaps1_k,
+                                               const amrex::Real& evaps2_k,
+                                               const amrex::Real& evapg1_k,
+                                               const amrex::Real& evapg2_k) noexcept
 {
     // Positive-domain evaporation/sublimation rate form for precipitating
     // species: C1*sqrt(q_m) + C2*q_m^p. The derivative is singular at q_m = 0,
@@ -540,9 +637,9 @@ SAMPrecipSources sam_precip_evaporation_rates (const amrex::Real qpr,
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-SAMPrecipSources sam_apply_precip_evaporation_limiter (const amrex::Real qpr,
-                                                       const amrex::Real qps,
-                                                       const amrex::Real qpg,
+SAMPrecipSources sam_apply_precip_evaporation_limiter (const amrex::Real& qpr,
+                                                       const amrex::Real& qps,
+                                                       const amrex::Real& qpg,
                                                        SAMPrecipSources result) noexcept
 {
     // Limits rain evaporation and snow/graupel sublimation by available
@@ -573,7 +670,7 @@ SAMCellState sam_precip_cell_update (SAMCellState state,
     }
 
     state.qn = state.qcl + state.qci;
-    state.qt = state.qv + state.qn;
+    state.qt = state.qv  + state.qn;
     state.qp = state.qpr + state.qps + state.qpg;
 
     if (!config.enable_precip || state.qn + state.qp <= zero) {
@@ -657,8 +754,8 @@ SAMCellState sam_precip_cell_update (SAMCellState state,
 
     amrex::Real qsatw;
     amrex::Real qsati;
-    erf_qsatw(state.tabs, state.pres_mbar, qsatw);
-    erf_qsati(state.tabs, state.pres_mbar, qsati);
+    erf_qsatw(state.tabs, state.pres_mbar, qsatw, config.sat_method);
+    erf_qsati(state.tabs, state.pres_mbar, qsati, config.sat_method);
     const amrex::Real qsat = sam_mixed_qsat(omn, qsatw, qsati);
     if (diagnostics != nullptr) {
         diagnostics->qsat = qsat;
@@ -708,21 +805,22 @@ AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 // Closure coefficients for the SAM source parameterizations at one vertical
 // level. The formula ordering is kept close to the SAM baseline to avoid
 // unintended numerical drift.
-SAMCoefficientRow sam_compute_coefficient_row (const amrex::Real rho,
-                                               const amrex::Real tabs,
-                                               const amrex::Real gamr1,
-                                               const amrex::Real gamr2,
-                                               const amrex::Real gams1,
-                                               const amrex::Real gams2,
-                                               const amrex::Real gamg1,
-                                               const amrex::Real gamg2) noexcept
+SAMCoefficientRow sam_compute_coefficient_row (const amrex::Real& rho,
+                                               const amrex::Real& tabs,
+                                               const amrex::Real& gamr1,
+                                               const amrex::Real& gamr2,
+                                               const amrex::Real& gams1,
+                                               const amrex::Real& gams2,
+                                               const amrex::Real& gamg1,
+                                               const amrex::Real& gamg2,
+                                               const SatMethod sat_method = SatMethod::Flatau) noexcept
 {
     // Preserve the SAM baseline formula ordering in these closure rows.
     SAMCoefficientRow row{};
     amrex::Real prefactor;
     amrex::Real pratio = std::sqrt(amrex::Real(1.29) / rho);
-    amrex::Real estw = amrex::Real(100.0) * erf_esatw(tabs);
-    amrex::Real esti = amrex::Real(100.0) * erf_esati(tabs);
+    amrex::Real estw = amrex::Real(100.0) * erf_esatw(tabs, sat_method);
+    amrex::Real esti = amrex::Real(100.0) * erf_esati(tabs, sat_method);
 
     amrex::Real coef1 = fourth * PI * nzeros * a_snow * gams1 * pratio
         / std::pow((PI * rhos * nzeros / rho), ((three + b_snow) / amrex::Real(4.0)));
@@ -732,7 +830,7 @@ SAMCoefficientRow sam_compute_coefficient_row (const amrex::Real rho,
     row.coefice = coef2;
 
     coef1 = (lsub / (tabs * R_v) - one) * lsub / (therco * tabs);
-    coef2 = R_v * R_d / (diffelq * esti);
+    coef2 = R_v * tabs / (diffelq * esti);
     prefactor = two * PI * nzeros / (rho * (coef1 + coef2));
     prefactor *= (two / PI);
     row.evaps1 = prefactor * amrex::Real(0.65) * std::sqrt(rho / (PI * rhos * nzeros));
@@ -746,7 +844,7 @@ SAMCoefficientRow sam_compute_coefficient_row (const amrex::Real rho,
     row.accrgc = coef1 * egccoef;
 
     coef1 = (lsub / (tabs * R_v) - one) * lsub / (therco * tabs);
-    coef2 = R_v * R_d / (diffelq * esti);
+    coef2 = R_v * tabs / (diffelq * esti);
     prefactor = two * PI * nzerog / (rho * (coef1 + coef2));
     row.evapg1 = prefactor * amrex::Real(0.78) * std::sqrt(rho / (PI * rhog * nzerog));
     row.evapg2 = prefactor * amrex::Real(0.31) * std::sqrt(a_grau * rho / muelq) * gamg2
@@ -756,7 +854,7 @@ SAMCoefficientRow sam_compute_coefficient_row (const amrex::Real rho,
         / std::pow((PI * rhor * nzeror / rho), ((three + b_rain) / amrex::Real(4.0))) * erccoef;
 
     coef1 = (lcond / (tabs * R_v) - one) * lcond / (therco * tabs);
-    coef2 = R_v * R_d / (diffelq * estw);
+    coef2 = R_v * tabs / (diffelq * estw);
     prefactor = two * PI * nzeror / (rho * (coef1 + coef2));
     row.evapr1 = prefactor * amrex::Real(0.78) * std::sqrt(rho / (PI * rhor * nzeror));
     row.evapr2 = prefactor * amrex::Real(0.31) * std::sqrt(a_rain * rho / muelq) * gamr2
@@ -765,7 +863,7 @@ SAMCoefficientRow sam_compute_coefficient_row (const amrex::Real rho,
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_cloud_ice_terminal_velocity (const amrex::Real qci_avg) noexcept
+amrex::Real sam_cloud_ice_terminal_velocity (const amrex::Real& qci_avg) noexcept
 {
     // MUST MATCH: SAM cloud-ice terminal-velocity coefficient and exponent.
     return amrex::min(amrex::Real(0.4),
@@ -773,16 +871,16 @@ amrex::Real sam_cloud_ice_terminal_velocity (const amrex::Real qci_avg) noexcept
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-SAMFaceState sam_face_average_state (const int k,
-                                     const int k_lo,
-                                     const int k_hi,
-                                     const amrex::Real rho_km1,
-                                     const amrex::Real rho_k,
+SAMFaceState sam_face_average_state (const int& k,
+                                     const int& k_lo,
+                                     const int& k_hi,
+                                     const amrex::Real& rho_km1,
+                                     const amrex::Real& rho_k,
                                      const amrex::Real tabs_km1,
                                      const amrex::Real tabs_k,
-                                     const amrex::Real qci_km1,
-                                     const amrex::Real qci_k,
-                                     const amrex::Real qp_km1,
+                                     const amrex::Real& /*qci_km1*/,
+                                     const amrex::Real& qci_k,
+                                     const amrex::Real /*qp_km1*/,
                                      const amrex::Real qp_k) noexcept
 {
     SAMFaceState result{};
@@ -792,23 +890,29 @@ SAMFaceState sam_face_average_state (const int k,
         result.qci_avg = qci_k;
         result.qp_avg = qp_k;
     } else if (k == k_hi + 1) {
+        // Nothing falls in through the model top: no ice or precipitation lies
+        // above the domain.
         result.rho_avg = rho_km1;
         result.tabs_avg = tabs_km1;
-        result.qci_avg = qci_km1;
-        result.qp_avg = qp_km1;
+        result.qci_avg = zero;
+        result.qp_avg = zero;
     } else {
+        // Sedimentation only moves mass down, out of cell k: keep rho and T
+        // centered on the face but take the transported mixing ratios from that
+        // donor cell, so the flux does not depend on the receiving cell below
+        // (a dry donor sends nothing).
         result.rho_avg = myhalf * (rho_km1 + rho_k);
         result.tabs_avg = myhalf * (tabs_km1 + tabs_k);
-        result.qci_avg = myhalf * (qci_km1 + qci_k);
-        result.qp_avg = myhalf * (qp_km1 + qp_k);
+        result.qci_avg = qci_k;
+        result.qp_avg = qp_k;
     }
     return result;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-int sam_precip_face_donor_k (const int face_k,
-                             const int k_lo,
-                             const int k_hi) noexcept
+int sam_precip_face_donor_k (const int& face_k,
+                             const int& k_lo,
+                             const int& k_hi) noexcept
 {
     if (face_k <= k_lo) {
         return k_lo;
@@ -819,29 +923,115 @@ int sam_precip_face_donor_k (const int face_k,
     return face_k;
 }
 
+// The largest fall Courant number a sedimentation substep may take; SAM::CFL_MAX is this value.
+static constexpr amrex::Real sam_sedimentation_cfl_max = myhalf;
+
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-int sam_substep_count_from_reduced_flux (const amrex::Real reduced_flux,
-                                         const amrex::Real dt,
-                                         const amrex::Real dz) noexcept
+int sam_precip_face_receiver_k (const int& face_k,
+                                const int& k_lo,
+                                const int& k_hi) noexcept
 {
-    // Substeps follow the legacy reduced-flux rule based on the maximum
-    // density-corrected precip flux, not directly on a terminal fall speed.
-    // Property tests characterize this behavior before any intended change.
-    // MUST MATCH: SAM::CFL_MAX.
-    return static_cast<int>(std::ceil(reduced_flux * (dt / dz) / myhalf));
+    // The cell a face drains into, the one below it.  The surface face drains out of the
+    // domain and the top face carries nothing, so both return their donor cell instead.
+    if (face_k <= k_lo || face_k >= k_hi + 1) {
+        return sam_precip_face_donor_k(face_k, k_lo, k_hi);
+    }
+    return face_k - 1;
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-SAMPrecipFaceState sam_precip_face_state (
-    const int SAM_moisture_type,
-    const amrex::Array4<const amrex::Real>& rho_array,
-    const amrex::Array4<const amrex::Real>& tabs_array,
-    const amrex::Array4<const amrex::Real>& qp_array,
-    const int i,
-    const int j,
-    const int k,
-    const int k_lo,
-    const int k_hi) noexcept
+amrex::Real sam_fall_sizing_detJ (const amrex::Real& detJ_donor,
+                                  const amrex::Real& detJ_receiver) noexcept
+{
+    // The cell height (in units of the reference dz) a face's fall Courant number is taken
+    // over when sizing the substeps: the smaller of the cell the face drains and the cell it
+    // drains into.  The substep count is fixed at the start of the step, from cells that
+    // already hold precipitation; the cells below the front are dry then and do not count,
+    // but they become donors in later substeps.  Looking one cell below covers the first
+    // cell the front enters.  If within one step the front crosses several cells thinner
+    // than the ones above, the Courant number there can still exceed CFL_MAX; the donor cap
+    // (sam_limit_precip_component_flux) is the backstop and keeps the mixing ratios
+    // non-negative.
+    return amrex::min(detJ_donor, detJ_receiver);
+}
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+int sam_sedimentation_substep_count (const amrex::Real& max_courant) noexcept
+{
+    // max_courant is the largest fall Courant number over the faces for the full step,
+    // v*dt over the cell height of sam_fall_sizing_detJ (#5168): enough substeps that no
+    // species falls more than CFL_MAX of that cell per substep, and always at least one.
+    // The caller checks that max_courant is finite and the count sane
+    // (sam_check_sedimentation_substeps).
+    return amrex::max(1, static_cast<int>(std::ceil(max_courant / sam_sedimentation_cfl_max)));
+}
+
+// A host-side check of the global maximum fall Courant number before it becomes a substep
+// count: a NaN, an infinity or an absurd count would be undefined behavior in the cast to int,
+// or would hang the substep loop, and points to a state that is not usable.
+inline void
+sam_check_sedimentation_substeps (const char* routine, const amrex::Real max_courant)
+{
+    // Far above anything a healthy state gives: under the compressible time step (dt of a
+    // few seconds) the count stays at about 20 or less
+    constexpr amrex::Real max_substeps = amrex::Real(1000.0);
+    if (!std::isfinite(max_courant) || (max_courant / sam_sedimentation_cfl_max > max_substeps)) {
+        std::ostringstream message;
+        message.precision(17);
+        message << routine << ": cannot form the sedimentation substep count: the largest fall"
+                << " Courant number is " << max_courant << " (CFL_MAX = " << sam_sedimentation_cfl_max
+                << ", at most " << max_substeps << " substeps allowed)."
+                << " The fall speeds or the cell heights are not usable.";
+        amrex::Abort(message.str());
+    }
+}
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+amrex::Real sam_fall_courant (const amrex::Real& fall_speed,
+                              const amrex::Real& dt,
+                              const amrex::Real& dz,
+                              const amrex::Real& detJ) noexcept
+{
+    // The fall Courant number at a face: the distance fallen in dt over the physical height
+    // dz*detJ of a cell.  The substep sizing passes sam_fall_sizing_detJ, the smaller of the
+    // cell the face drains and the cell it drains into.
+    return fall_speed * dt / (dz * detJ);
+}
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+amrex::Real sam_precip_component_max_fall_speed (const SAMPrecipComponentFaceState& face_state,
+                                                 const amrex::Real& vrain,
+                                                 const amrex::Real& vsnow,
+                                                 const amrex::Real& vgrau,
+                                                 const amrex::Real& rho_0) noexcept
+{
+    // The largest fall speed of rain, snow and graupel at a face: each density-corrected
+    // flux of sam_precip_component_fluxes_from_face_state divided by its rho_avg*q, so
+    // v*(rho_avg*q)^c*sqrt(rho_0/rho_avg). A component with no mass does not fall.
+    const amrex::Real density_correction = std::sqrt(rho_0 / face_state.rho_avg);
+    amrex::Real vmax = zero;
+    if (face_state.qpr_avg > zero) {
+        vmax = amrex::max(vmax, vrain * std::pow(face_state.rho_avg * face_state.qpr_avg, crain));
+    }
+    if (face_state.qps_avg > zero) {
+        vmax = amrex::max(vmax, vsnow * std::pow(face_state.rho_avg * face_state.qps_avg, csnow));
+    }
+    if (face_state.qpg_avg > zero) {
+        vmax = amrex::max(vmax, vgrau * std::pow(face_state.rho_avg * face_state.qpg_avg, cgrau));
+    }
+    return vmax * density_correction;
+}
+
+AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
+SAMPrecipFaceState sam_precip_face_state (const int& SAM_moisture_type,
+                                          const amrex::Array4<const amrex::Real>& rho_array,
+                                          const amrex::Array4<const amrex::Real>& tabs_array,
+                                          const amrex::Array4<const amrex::Real>& qp_array,
+                                          const int& i,
+                                          const int& j,
+                                          const int& k,
+                                          const int& k_lo,
+                                          const int& k_hi) noexcept
 {
     // MUST MATCH: SAM PrecipFall bottom/interior/top face rules.
     SAMPrecipFaceState result{};
@@ -850,13 +1040,15 @@ SAMPrecipFaceState sam_precip_face_state (
         result.tabs_avg = tabs_array(i,j,k);
         result.qp_avg = qp_array(i,j,k);
     } else if (k == k_hi + 1) {
+        // Nothing falls in through the model top.
         result.rho_avg = rho_array(i,j,k-1);
         result.tabs_avg = tabs_array(i,j,k-1);
-        result.qp_avg = qp_array(i,j,k-1);
+        result.qp_avg = zero;
     } else {
+        // Centered rho and T, donor (upwind) qp from the cell above the face.
         result.rho_avg = myhalf * (rho_array(i,j,k-1) + rho_array(i,j,k));
         result.tabs_avg = myhalf * (tabs_array(i,j,k-1) + tabs_array(i,j,k));
-        result.qp_avg = myhalf * (qp_array(i,j,k-1) + qp_array(i,j,k));
+        result.qp_avg = qp_array(i,j,k);
     }
     result.omp = sam_precip_rain_fraction(SAM_moisture_type, result.tabs_avg);
     result.omg = sam_graupel_fraction(SAM_moisture_type, result.tabs_avg);
@@ -870,17 +1062,16 @@ AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 // Component PrecipFall face state. Uses the same bottom/interior/top face
 // selection rules, but reads qpr/qps/qpg directly so each precipitating
 // species can be sedimented and limited conservatively.
-SAMPrecipComponentFaceState sam_precip_component_face_state (
-    const amrex::Array4<const amrex::Real>& rho_array,
-    const amrex::Array4<const amrex::Real>& tabs_array,
-    const amrex::Array4<const amrex::Real>& qpr_array,
-    const amrex::Array4<const amrex::Real>& qps_array,
-    const amrex::Array4<const amrex::Real>& qpg_array,
-    const int i,
-    const int j,
-    const int k,
-    const int k_lo,
-    const int k_hi) noexcept
+SAMPrecipComponentFaceState sam_precip_component_face_state (const amrex::Array4<const amrex::Real>& rho_array,
+                                                             const amrex::Array4<const amrex::Real>& tabs_array,
+                                                             const amrex::Array4<const amrex::Real>& qpr_array,
+                                                             const amrex::Array4<const amrex::Real>& qps_array,
+                                                             const amrex::Array4<const amrex::Real>& qpg_array,
+                                                             const int& i,
+                                                             const int& j,
+                                                             const int& k,
+                                                             const int& k_lo,
+                                                             const int& k_hi) noexcept
 {
     // MUST MATCH: SAM PrecipFall bottom/interior/top face rules.
     SAMPrecipComponentFaceState result{};
@@ -891,17 +1082,19 @@ SAMPrecipComponentFaceState sam_precip_component_face_state (
         result.qps_avg = qps_array(i,j,k);
         result.qpg_avg = qpg_array(i,j,k);
     } else if (k == k_hi + 1) {
+        // Nothing falls in through the model top.
         result.rho_avg = rho_array(i,j,k-1);
         result.tabs_avg = tabs_array(i,j,k-1);
-        result.qpr_avg = qpr_array(i,j,k-1);
-        result.qps_avg = qps_array(i,j,k-1);
-        result.qpg_avg = qpg_array(i,j,k-1);
+        result.qpr_avg = zero;
+        result.qps_avg = zero;
+        result.qpg_avg = zero;
     } else {
+        // Centered rho and T, donor (upwind) qpr/qps/qpg from the cell above the face.
         result.rho_avg = myhalf * (rho_array(i,j,k-1) + rho_array(i,j,k));
         result.tabs_avg = myhalf * (tabs_array(i,j,k-1) + tabs_array(i,j,k));
-        result.qpr_avg = myhalf * (qpr_array(i,j,k-1) + qpr_array(i,j,k));
-        result.qps_avg = myhalf * (qps_array(i,j,k-1) + qps_array(i,j,k));
-        result.qpg_avg = myhalf * (qpg_array(i,j,k-1) + qpg_array(i,j,k));
+        result.qpr_avg = qpr_array(i,j,k);
+        result.qps_avg = qps_array(i,j,k);
+        result.qpg_avg = qpg_array(i,j,k);
     }
     return result;
 }
@@ -912,9 +1105,9 @@ AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 // branch. The conservative production PrecipFall path uses the component
 // helper below.
 amrex::Real sam_precip_flux_from_face_state (const SAMPrecipFaceState& face_state,
-                                             const amrex::Real vrain,
-                                             const amrex::Real vsnow,
-                                             const amrex::Real vgrau) noexcept
+                                             const amrex::Real& vrain,
+                                             const amrex::Real& vsnow,
+                                             const amrex::Real& vgrau) noexcept
 {
     if (face_state.qp_avg <= qp_threshold) {
         return zero;
@@ -930,9 +1123,9 @@ AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 // fluxes. The conservative production PrecipFall path uses the component
 // helper below instead of repartitioning total qp.
 SAMPrecipFluxComponents sam_precip_flux_components_from_face_state (const SAMPrecipFaceState& face_state,
-                                                                    const amrex::Real vrain,
-                                                                    const amrex::Real vsnow,
-                                                                    const amrex::Real vgrau) noexcept
+                                                                    const amrex::Real& vrain,
+                                                                    const amrex::Real& vsnow,
+                                                                    const amrex::Real& vgrau) noexcept
 {
     SAMPrecipFluxComponents result{};
     if (face_state.qp_avg <= qp_threshold) {
@@ -952,11 +1145,10 @@ AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 // fluxes are zero only when the corresponding component mass is nonpositive;
 // tiny positive qpr/qps/qpg produce tiny positive fluxes and are donor-limited
 // later.
-SAMPrecipFluxComponents sam_precip_component_fluxes_from_face_state (
-    const SAMPrecipComponentFaceState& face_state,
-    const amrex::Real vrain,
-    const amrex::Real vsnow,
-    const amrex::Real vgrau) noexcept
+SAMPrecipFluxComponents sam_precip_component_fluxes_from_face_state (const SAMPrecipComponentFaceState& face_state,
+                                                                     const amrex::Real& vrain,
+                                                                     const amrex::Real& vsnow,
+                                                                     const amrex::Real& vgrau) noexcept
 {
     SAMPrecipFluxComponents result{};
     if (face_state.qpr_avg > zero) {
@@ -972,18 +1164,17 @@ SAMPrecipFluxComponents sam_precip_component_fluxes_from_face_state (
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-amrex::Real sam_precip_flux_density_corrected (const amrex::Real precip_flux,
-                                               const amrex::Real rho_0,
-                                               const amrex::Real rho_avg) noexcept
+amrex::Real sam_precip_flux_density_corrected (const amrex::Real& precip_flux,
+                                               const amrex::Real& rho_0,
+                                               const amrex::Real& rho_avg) noexcept
 {
     return precip_flux * std::sqrt(rho_0 / rho_avg);
 }
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-SAMPrecipFluxComponents sam_precip_flux_components_density_corrected (
-    const SAMPrecipFluxComponents& precip_fluxes,
-    const amrex::Real rho_0,
-    const amrex::Real rho_avg) noexcept
+SAMPrecipFluxComponents sam_precip_flux_components_density_corrected (const SAMPrecipFluxComponents& precip_fluxes,
+                                                                      const amrex::Real& rho_0,
+                                                                      const amrex::Real& rho_avg) noexcept
 {
     const amrex::Real density_correction = std::sqrt(rho_0 / rho_avg);
     return {
@@ -996,12 +1187,11 @@ AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 // Donor-cap limiter for conservative component sedimentation. The limited flux
 // cannot export more component mass over one substep than the donor cell
 // contains, including detJ for terrain-following cell mass.
-amrex::Real sam_limit_precip_component_flux (
-    const amrex::Real raw_flux,
-    const amrex::Real rho_donor,
-    const amrex::Real q_donor,
-    const amrex::Real detJ_donor,
-    const amrex::Real coef) noexcept
+amrex::Real sam_limit_precip_component_flux (const amrex::Real& raw_flux,
+                                             const amrex::Real& rho_donor,
+                                             const amrex::Real& q_donor,
+                                             const amrex::Real& detJ_donor,
+                                             const amrex::Real& coef) noexcept
 {
     const amrex::Real available_flux =
         rho_donor * amrex::max(amrex::Real(0.0), q_donor) * detJ_donor / coef;
@@ -1012,11 +1202,11 @@ AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 // Converts face-flux divergence into a mixing-ratio tendency. With the same
 // limited face fluxes used for accumulation, column component budgets
 // telescope.
-amrex::Real sam_sedimentation_tendency (const amrex::Real fz_hi,
-                                        const amrex::Real fz_lo,
-                                        const amrex::Real rho,
-                                        const amrex::Real dJinv,
-                                        const amrex::Real coef) noexcept
+amrex::Real sam_sedimentation_tendency (const amrex::Real& fz_hi,
+                                        const amrex::Real& fz_lo,
+                                        const amrex::Real& rho,
+                                        const amrex::Real& dJinv,
+                                        const amrex::Real& coef) noexcept
 {
     return dJinv * (one / rho) * (fz_hi - fz_lo) * coef;
 }
@@ -1027,7 +1217,7 @@ AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 // update.
 SAMSurfaceAccumulation sam_surface_accumulation_from_component_fluxes (
     const SAMPrecipFluxComponents& component_fluxes,
-    const amrex::Real dtn) noexcept
+    const amrex::Real& dtn) noexcept
 {
     SAMSurfaceAccumulation result{};
     result.rain = component_fluxes.rain * dtn / rhor * amrex::Real(1000.0);
@@ -1038,11 +1228,11 @@ SAMSurfaceAccumulation sam_surface_accumulation_from_component_fluxes (
 
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 SAMSurfaceAccumulation sam_surface_accumulation (const SAMPrecipFaceState& face_state,
-                                                 const amrex::Real rho_0,
-                                                 const amrex::Real vrain,
-                                                 const amrex::Real vsnow,
-                                                 const amrex::Real vgrau,
-                                                 const amrex::Real dtn) noexcept
+                                                 const amrex::Real& rho_0,
+                                                 const amrex::Real& vrain,
+                                                 const amrex::Real& vsnow,
+                                                 const amrex::Real& vgrau,
+                                                 const amrex::Real& dtn) noexcept
 {
     const SAMPrecipFluxComponents face_fluxes =
         sam_precip_flux_components_from_face_state(face_state, vrain, vsnow, vgrau);

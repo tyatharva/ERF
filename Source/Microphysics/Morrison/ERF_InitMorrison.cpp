@@ -31,11 +31,20 @@ Morrison::Init (const MultiFab& cons_in,
     m_z_phys_nd = z_phys_nd.get();
     m_detJ_cc   = detJ_cc.get();
 
+    m_columns.define(cons_in.boxArray(), geom.Domain());
+
     MicVarMap.resize(m_qmoist_size);
-    MicVarMap = {MicVar_Morr::rain_accum, MicVar_Morr::snow_accum, MicVar_Morr::graup_accum};
+    MicVarMap = {MicVar_Morr::rain_accum, MicVar_Morr::snow_accum,
+                 MicVar_Morr::graupel_accum, MicVar_Morr::precip_accum};
+
+#ifdef ERF_USE_MORR_FORT
+    bool use_cpp = true;
+    amrex::ParmParse pp("erf");
+    pp.queryAdd("use_morr_cpp_answer", use_cpp);
+#endif
 
 #if defined(ERF_USE_MORR_FORT) && defined(AMREX_USE_GPU)
-    Arena* Arena_Used = The_Managed_Arena();
+    Arena* Arena_Used = (use_cpp) ? The_Arena() : The_Managed_Arena();
 #else
     Arena* Arena_Used = The_Arena();
 #endif
@@ -48,11 +57,11 @@ Morrison::Init (const MultiFab& cons_in,
         mic_fab_vars[ivar]->setVal(0.);
     }
 
-#ifdef ERF_USE_MORR_FORT
-    bool use_cpp;
-    amrex::ParmParse pp("erf");
-    pp.query("use_morr_cpp_answer", use_cpp);
+    m_sed.define(cons_in.boxArray(), cons_in.DistributionMap(),
+                 {RhoQ2_comp, RhoQ3_comp, RhoQ4_comp, RhoQ5_comp, RhoQ6_comp,
+                  RhoQ7_comp, RhoQ8_comp, RhoQ9_comp, RhoQ10_comp, RhoQ11_comp});
 
+#ifdef ERF_USE_MORR_FORT
     if (!use_cpp) {
         MoistureType moisture_type;
         pp.query_enum_case_insensitive("moisture_model",moisture_type);
@@ -72,8 +81,22 @@ Morrison::Init (const MultiFab& cons_in,
 void
 Morrison::Copy_State_to_Micro (const MultiFab& cons_in)
 {
+    Copy_State_to_Micro(cons_in, nullptr);
+}
+
+void
+Morrison::Copy_State_to_Micro (const MultiFab& cons_in,
+                               const MultiFab* base_state)
+{
+    assert_base_state_available(base_state);
+    const bool use_anelastic_reference_pressure =
+        m_use_anelastic_reference_pressure;
+
     // Get the temperature, density, theta, qt and qp from input
-    for ( MFIter mfi(cons_in); mfi.isValid(); ++mfi) {
+#ifdef _OPENMP
+#pragma omp parallel if (amrex::Gpu::notInLaunchRegion())
+#endif
+    for ( MFIter mfi(cons_in,TilingIfNotGPU()); mfi.isValid(); ++mfi) {
         const auto& box3d = mfi.growntilebox();
 
         auto states_array = cons_in.array(mfi);
@@ -101,38 +124,32 @@ Morrison::Copy_State_to_Micro (const MultiFab& cons_in)
         auto theta_array = mic_fab_vars[MicVar_Morr::theta]->array(mfi);
         auto tabs_array  = mic_fab_vars[MicVar_Morr::tabs]->array(mfi);
         auto pres_array  = mic_fab_vars[MicVar_Morr::pres]->array(mfi);
+        const auto base_array = base_state ? base_state->const_array(mfi) : Array4<Real const>{};
+        const Real rdOcp = m_rdOcp;
 
         // Get pressure, theta, temperature, density, and qt, qp
         ParallelFor( box3d, [=] AMREX_GPU_DEVICE (int i, int j, int k)
         {
-            rho_array(i,j,k)   = states_array(i,j,k,Rho_comp);
-            theta_array(i,j,k) = states_array(i,j,k,RhoTheta_comp)/states_array(i,j,k,Rho_comp);
+            morrison_copy_state_to_micro_cell(
+                states_array, base_array, rho_array, theta_array, qv_array,
+                qc_array, qi_array, qn_array, qt_array, qpr_array, qps_array,
+                qpg_array, qp_array, tabs_array, pres_array, rdOcp,
+                use_anelastic_reference_pressure, i, j, k);
 
-            qv_array(i,j,k)    = std::max(Real(0),states_array(i,j,k,RhoQ1_comp)/states_array(i,j,k,Rho_comp));
-            qc_array(i,j,k)    = std::max(Real(0),states_array(i,j,k,RhoQ2_comp)/states_array(i,j,k,Rho_comp));
-            qi_array(i,j,k)    = std::max(Real(0),states_array(i,j,k,RhoQ3_comp)/states_array(i,j,k,Rho_comp));
-            qn_array(i,j,k)    = qc_array(i,j,k) + qi_array(i,j,k);
-            qt_array(i,j,k)    = qv_array(i,j,k) + qn_array(i,j,k);
+            const Real rho = rho_array(i,j,k);
 
-            qpr_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ4_comp)/states_array(i,j,k,Rho_comp));
-            qps_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ5_comp)/states_array(i,j,k,Rho_comp));
-            qpg_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ6_comp)/states_array(i,j,k,Rho_comp));
-
-             qp_array(i,j,k)   = qpr_array(i,j,k) + qps_array(i,j,k) + qpg_array(i,j,k);
-
-            nc_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ7_comp) /states_array(i,j,k,Rho_comp));
-            ni_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ8_comp) /states_array(i,j,k,Rho_comp));
-            nr_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ9_comp) /states_array(i,j,k,Rho_comp));
-            ns_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ10_comp)/states_array(i,j,k,Rho_comp));
-            ng_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ11_comp)/states_array(i,j,k,Rho_comp));
-
-            tabs_array(i,j,k)  = getTgivenRandRTh(states_array(i,j,k,Rho_comp),
-                                                  states_array(i,j,k,RhoTheta_comp),
-                                                  qv_array(i,j,k));
-
-            // NOTE: the Morrison Fortran version uses Pa not hPa so we don't divideby 100!
-            pres_array(i,j,k)  = getPgivenRTh(states_array(i,j,k,RhoTheta_comp), qv_array(i,j,k)); //  * Real(0.01);
+            nc_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ7_comp) / rho);
+            ni_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ8_comp) / rho);
+            nr_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ9_comp) / rho);
+            ns_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ10_comp) / rho);
+            ng_array(i,j,k)   = std::max(Real(0),states_array(i,j,k,RhoQ11_comp) / rho);
         });
     }
 }
 
+void
+Morrison::Update_Micro_Vars (MultiFab& cons_in,
+                             const MultiFab* base_state)
+{
+    Copy_State_to_Micro(cons_in, base_state);
+}

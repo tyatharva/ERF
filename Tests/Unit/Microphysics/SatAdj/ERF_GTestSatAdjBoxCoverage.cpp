@@ -1,4 +1,5 @@
 #include <array>
+#include "ERF_Constants.H"
 #include <memory>
 #include <sstream>
 #include <string>
@@ -70,7 +71,7 @@ SolverChoice make_kessler_norain_solver_choice ()
     sc.c_p = Cp_d;
     sc.rdOcp = kRdOcp;
     sc.moisture_type = MoistureType::Kessler_NoRain;
-    sc.use_shoc = false;
+    sc.use_native_shoc = false;
     return sc;
 }
 

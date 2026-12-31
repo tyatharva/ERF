@@ -1,6 +1,5 @@
 #include <ERFPC.H>
 #include <ERFPCParticleToMesh.H>
-#include <ERF_Constants.H>
 #include <ERF_TerrainConversion.H>
 #include <AMReX_ParticleLocator.H>
 
@@ -9,6 +8,13 @@
 using namespace amrex;
 
 namespace {
+    /**
+     * @brief Geometry information for a specific AMR level.
+     * @var ERFPCLevelGeom::plo Problem lower bound coordinates.
+     * @var ERFPCLevelGeom::dxi Inverse cell spacing.
+     * @var ERFPCLevelGeom::k_max Maximum index in the vertical direction.
+     * @var ERFPCLevelGeom::ref_ratio Cumulative vertical refinement ratio.
+     */
     struct ERFPCLevelGeom {
         GpuArray<Real,AMREX_SPACEDIM> plo;
         GpuArray<Real,AMREX_SPACEDIM> dxi;
@@ -120,9 +126,15 @@ void ERFPC::ExtractAndRouteOORParticles (int a_lev)
     locator_fine.build(ParticleBoxArray(a_lev), m_gdb->Geom(a_lev));
     auto ag_fine = locator_fine.getGridAssignor();
 
-    // Find a local L0 grid index to receive routed particles.  Particles that
+    // Find an L0 grid index to receive routed particles.  Particles that
     // leave the fine level always fall to L0 (which covers the full domain).
-    int dest_grid_L0 = -1;
+    // A local grid is preferred; a rank that owns no L0 grid stages them on
+    // grid 0, since Redistribute(0, 0) visits every tile on the rank and sends
+    // each particle to the owner of the grid that contains it (#5172).
+    // Redistribute does not erase the then-empty (0, 0) tile, so such a rank
+    // keeps one in GetParticles(0) for grid 0 it does not own: ParIter skips
+    // it, but a raw loop over that map must not index a MultiFab by its grid.
+    int dest_grid_L0 = 0;
     {
         const int my_proc = ParallelDescriptor::MyProc();
         const auto& dm0 = ParticleDistributionMap(0);
@@ -132,8 +144,7 @@ void ERFPC::ExtractAndRouteOORParticles (int a_lev)
     }
     DefaultAssignor cell_assignor;
 
-    if (dest_grid_L0 >= 0) {
-      for (ParIterType pti(*this, a_lev); pti.isValid(); ++pti) {
+    for (ParIterType pti(*this, a_lev); pti.isValid(); ++pti) {
         auto& src_tile = ParticlesAt(a_lev, pti);
         auto& aos = src_tile.GetArrayOfStructs();
         auto* p_pbox = aos().data();
@@ -174,7 +185,6 @@ void ERFPC::ExtractAndRouteOORParticles (int a_lev)
             if (mask_ptr[i]) { p_pbox[i].id() = -1; }
         });
         Gpu::synchronize();
-      }
     }
 
     Redistribute(0, 0);

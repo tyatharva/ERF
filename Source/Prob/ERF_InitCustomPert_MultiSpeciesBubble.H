@@ -1,4 +1,8 @@
 
+    // On a mesh other than ConstantDz, heights come from z_cc and the vertical levels,
+    //    not from geomdata's prob_lo[2] and CellSize(2)
+    const bool use_z_phys = use_physical_z();
+
     ParmParse pp_prob("prob");
     Real T_0 = amrex::Real(300.0); pp_prob.query("T_0", T_0);
 
@@ -17,17 +21,21 @@
     bool T_pert_is_airtemp = true ; pp_prob.query("T_pert_is_airtemp", T_pert_is_airtemp);
     bool perturb_rho = true       ; pp_prob.query("perturb_rho", perturb_rho);
 
+    // On an anelastic level the density is held at its base state
+    const bool fixed_rho = (sc.fixed_density[lev] == 1);
+
     // Moist bubble params
     bool do_moist_bubble = false; pp_prob.query("do_moist_bubble", do_moist_bubble);
     Real theta_pert  = two; pp_prob.query("theta_pert", theta_pert);
     Real eq_pot_temp = amrex::Real(320.0); pp_prob.query("eq_pot_temp",eq_pot_temp);
     Real qt_init = amrex::Real(0.02); pp_prob.query("qt_init", qt_init);
-    bool use_empirical = false; pp_prob.query("use_empircal_psat",use_empirical);
+    bool use_empirical = false; pp_prob.query("use_empirical_psat",use_empirical);
+    const SatMethod sat_method = use_empirical ? SatMethod::Huang : SolverChoice::saturation_method;
 
     std::vector<std::string> m_species;
     int m_num_species = 0;
     const int m_ncomp_per_species = 2; // rho*qc, rho*qc
-    const int m_nstart_sp = RhoQ3_comp+1;
+    const int m_nstart_sp = RhoQ6_comp+1;  // Start after all 6 SuperDroplets components
 
     // check for SDM species
     m_species.clear();
@@ -77,8 +85,13 @@
         Gpu::DeviceVector<Real> d_t(khi+2);
         Gpu::DeviceVector<Real> d_q_v(khi+2);
 
-        HSEutils::init_isentropic_hse_no_terrain(h_t.data(), h_r.data(), h_p.data(),
-                                                 h_q_v.data(), dz, khi, qt_init, eq_pot_temp, use_empirical);
+        if (use_z_phys) {
+            HSEutils::init_isentropic_hse_no_terrain(h_t.data(), h_r.data(), h_p.data(),
+                                                     h_q_v.data(), m_zlevels_stag[lev].data(), khi, qt_init, eq_pot_temp, sat_method, sc.gravity);
+        } else {
+            HSEutils::init_isentropic_hse_no_terrain(h_t.data(), h_r.data(), h_p.data(),
+                                                     h_q_v.data(), dz, geomdata.ProbLo(2), khi, qt_init, eq_pot_temp, sat_method, sc.gravity);
+        }
 
         Gpu::copy(Gpu::hostToDevice, h_r.begin(), h_r.end(), d_r.begin());
         Gpu::copy(Gpu::hostToDevice, h_p.begin(), h_p.end(), d_p.begin());
@@ -99,7 +112,7 @@
 
             const auto x = prob_lo[0] + (i + myhalf) * dx[0];
             const auto y = prob_lo[1] + (j + myhalf) * dx[1];
-            const auto z = prob_lo[2] + (k + myhalf) * dx[2];
+            const auto z = use_z_phys ? z_cc(i,j,k) : prob_lo[2] + (k + myhalf) * dx[2];
 
             Real rad, delta_theta, theta_total, rho, RH;
 
@@ -117,23 +130,34 @@
                 delta_theta = zero;
             }
 
-            theta_total  = theta_back[k]*(delta_theta/amrex::Real(300.0) + 1);
-            Real T = getTgivenPandTh(p_back[k], theta_total, (R_d/Cp_d));
-            rho    = p_back[k]/(R_d*T*(one + (R_v/R_d)*q_v_back[k]));
+            theta_total  = theta_back[k]*(delta_theta/amrex::Real(300.0) + one);
+            Real T = getTgivenPandTh(p_back[k], theta_total, RdoCp);
+            rho    = p_back[k]/(R_d*T*(one + RvoRd*q_v_back[k]));
             RH     = one; // compute_relative_humidity();
-            Real q_v_hot = HSEutils::vapor_mixing_ratio(p_back[k], T, RH, use_empirical, which_zone);
+            Real q_v_hot = HSEutils::vapor_mixing_ratio(p_back[k], T, RH, sat_method, which_zone);
 
             // Compute background quantities
-            Real T_back   = getTgivenPandTh(p_back[k], theta_back[k], (R_d/Cp_d));
-            Real rho_back = p_back[k]/(R_d*T_back*(one + (R_v/R_d)*q_v_back[k]));
+            Real T_back   = getTgivenPandTh(p_back[k], theta_back[k], RdoCp);
+            Real rho_back = p_back[k]/(R_d*T_back*(one + RvoRd*q_v_back[k]));
 
-            // This version perturbs rho but not p
-            state_pert(i, j, k, RhoTheta_comp) = rho*theta_total - rho_back*theta_back[k]*(one + (R_v/R_d)*q_v_back[k]);
-            state_pert(i, j, k, Rho_comp)      = rho - rho_back*(one + qt_init);
+            // A fixed density drops the Rho perturbation (ERF_InitCustomPertState.cpp), so there
+            //    the state keeps its density and takes the bubble's theta and mixing ratio
+            const Real rho_new = fixed_rho ? state(i,j,k,Rho_comp) : rho;
+
+            if (fixed_rho) {
+                state_pert(i, j, k, RhoTheta_comp) = rho_new*theta_total - state(i,j,k,RhoTheta_comp);
+            } else {
+                // This version perturbs rho but not p
+                state_pert(i, j, k, RhoTheta_comp) = rho*theta_total - rho_back*theta_back[k]*(one + RvoRd*q_v_back[k]);
+                state_pert(i, j, k, Rho_comp)      = rho - rho_back*(one + qt_init);
+            }
 
             // mean states
-            state_pert(i, j, k, RhoQ1_comp) = rho*q_v_hot;
+            state_pert(i, j, k, RhoQ1_comp) = rho_new*q_v_hot;
         });
+
+        // The kernel above reads d_r, d_p, d_t and d_q_v; wait for it before they are freed
+        Gpu::streamSynchronize();
     } else {
         ParallelFor(bx, [=] AMREX_GPU_DEVICE(int i, int j, int k) noexcept
         {
@@ -143,7 +167,7 @@
 
             const Real x = prob_lo[0] + (i + myhalf) * dx[0];
             const Real y = prob_lo[1] + (j + myhalf) * dx[1];
-            const Real z = prob_lo[2] + (k + myhalf) * dx[2];
+            const Real z = use_z_phys ? z_cc(i,j,k) : prob_lo[2] + (k + myhalf) * dx[2];
 
             // perturb_rho_theta(x, y, z, p_hse(i,j,k), r_hse(i,j,k), rdOcp,
             //                   state_pert(i, j, k, Rho_comp),
@@ -179,7 +203,9 @@
                 theta_perturbed = Tbar_hse*std::pow(p_0/p_hse(i,j,k), rdOcp) + dT;
             }
 
-            if (perturb_rho)
+            // A fixed density drops the Rho perturbation (ERF_InitCustomPertState.cpp), so there
+            //    the bubble is always carried by rho*theta
+            if (perturb_rho && !fixed_rho)
             {
                 // this version perturbs rho but not p (i.e., rho*theta)
                 // - hydrostatic rebalance is needed (TODO: is this true?)
@@ -217,7 +243,7 @@
 
         const Real x = prob_lo[0] + (i + myhalf) * dx[0];
         const Real y = prob_lo[1] + (j + myhalf) * dx[1];
-        const Real z = prob_lo[2] + (k + myhalf) * dx[2];
+        const Real z = use_z_phys ? z_cc(i,j,k) : prob_lo[2] + (k + myhalf) * dx[2];
 
         amrex::Real L = zero;
         if (x_r > 0) L += amrex::Math::powi<2>((x - x_c)/x_r);
@@ -233,3 +259,6 @@
             }
         }
     });
+
+    // The kernel above reads qv_init_d; wait for it before it is freed
+    Gpu::streamSynchronize();

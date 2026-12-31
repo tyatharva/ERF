@@ -3,6 +3,7 @@
 
 #include <array>
 #include <fstream>
+#include <limits>
 
 #include "ERF_DataStruct.H"
 
@@ -12,23 +13,20 @@
  */
 
 inline void
-ReadCustomBinaryIC(const std::string filename,
-                   amrex::Vector<amrex::Real>& latvec_h,
-                   amrex::Vector<amrex::Real>& lonvec_h,
-                   amrex::Vector<amrex::Real>& xvec_h,
-                   amrex::Vector<amrex::Real>& yvec_h,
-                   amrex::Vector<amrex::Real>& zvec_h,
-                   amrex::Vector<amrex::Real>& rho_h,
-                   amrex::Vector<amrex::Real>& uvel_h,
-                   amrex::Vector<amrex::Real>& vvel_h,
-                   amrex::Vector<amrex::Real>& wvel_h,
-                   amrex::Vector<amrex::Real>& theta_h,
-                   amrex::Vector<amrex::Real>& qv_h,
-                   amrex::Vector<amrex::Real>& qc_h,
-                   amrex::Vector<amrex::Real>& qr_h,
-                   amrex::Vector<amrex::Real>& qi_h,
-                   amrex::Vector<amrex::Real>& qs_h,
-                   amrex::Vector<amrex::Real>& qg_h)
+ReadCustomBinaryIC (const std::string filename,
+                    amrex::Vector<amrex::Real>& latvec_h,
+                    amrex::Vector<amrex::Real>& lonvec_h,
+                    amrex::Vector<amrex::Real>& xvec_h,
+                    amrex::Vector<amrex::Real>& yvec_h,
+                    amrex::Vector<amrex::Real>& zvec_h,
+                    amrex::Vector<amrex::Real>& rho_h,
+                    amrex::Vector<amrex::Real>& uvel_h,
+                    amrex::Vector<amrex::Real>& vvel_h,
+                    amrex::Vector<amrex::Real>& wvel_h,
+                    amrex::Vector<amrex::Real>& theta_h,
+                    amrex::Vector<amrex::Real>& qv_h,
+                    amrex::Vector<amrex::Real>& qc_h,
+                    amrex::Vector<amrex::Real>& qr_h)
 {
     int nx = 0, ny = 0, nz = 0, ndata = 0;
     float value;
@@ -47,7 +45,7 @@ ReadCustomBinaryIC(const std::string filename,
     };
 
     auto read_float_vector = [&](amrex::Vector<amrex::Real>& dest,
-                                 int count,
+                                 amrex::Long count,
                                  const std::string& field_name)
     {
         if (count < 0) {
@@ -55,7 +53,7 @@ ReadCustomBinaryIC(const std::string filename,
         }
 
         dest.reserve(dest.size() + count);
-        for (int idx = 0; idx < count; ++idx) {
+        for (amrex::Long idx = 0; idx < count; ++idx) {
             read_or_abort(value, field_name);
             dest.emplace_back(value);
         }
@@ -71,29 +69,49 @@ ReadCustomBinaryIC(const std::string filename,
         amrex::Abort("Error: invalid custom binary dimensions in " + filename);
     }
 
-    // 8 = the warm-phase frame (rho,u,v,w,theta,qv,qc,qr) that erftools and the
-    // original conus404_to_bin.py emit. 11 adds the ice species (qi,qs,qg) that
-    // a 6-class scheme (WSM6, Morrison) carries. Frames with 8 leave the ice
-    // vectors EMPTY -- every consumer must treat empty as "not present", not as
-    // an error, or old frames stop working.
-    if (ndata < 0 || ndata > 11) {
+    if (ndata < 0 || ndata > 8) {
         amrex::Abort("Error: unsupported number of data fields in " + filename);
     }
 
-    read_float_vector(latvec_h, nx*ny, "latitude");
-    read_float_vector(lonvec_h, nx*ny, "longitude");
+    // The dimensions come from the file: form the element counts in 64 bits, refusing any
+    // whose byte count would overflow, and check the file holds that many values before
+    // reserving room for them
+    constexpr amrex::Long max_count = std::numeric_limits<amrex::Long>::max()
+                                    / static_cast<amrex::Long>(sizeof(float));
+    const amrex::Long nxy = static_cast<amrex::Long>(nx) * ny;
+    if (nz > max_count / nxy) {
+        amrex::Abort("Error: custom binary dimensions too large in " + filename);
+    }
+    const amrex::Long nxyz = nxy * nz;
+
+    // 2 nxy + nx + ny + nz + ndata nxyz values, without overflowing
+    amrex::Long nvalues = 2*nxy + nx + ny + nz;
+    if (nvalues > max_count || (ndata > 0 && nxyz > (max_count - nvalues) / ndata)) {
+        amrex::Abort("Error: custom binary dimensions too large in " + filename);
+    }
+    nvalues += ndata * nxyz;
+
+    const auto data_start = infile.tellg();
+    infile.seekg(0, std::ios::end);
+    const auto bytes_left = static_cast<amrex::Long>(infile.tellg() - data_start);
+    infile.seekg(data_start);
+    if (!infile || bytes_left < nvalues * static_cast<amrex::Long>(sizeof(float))) {
+        amrex::Abort("Error: " + filename + " is shorter than its dimensions say");
+    }
+
+    read_float_vector(latvec_h, nxy, "latitude");
+    read_float_vector(lonvec_h, nxy, "longitude");
     read_float_vector(xvec_h, nx, "x coordinates");
     read_float_vector(yvec_h, ny, "y coordinates");
     read_float_vector(zvec_h, nz, "z coordinates");
 
-    std::array<amrex::Vector<amrex::Real>*, 11> data_fields = {
-        &rho_h, &uvel_h, &vvel_h, &wvel_h, &theta_h, &qv_h, &qc_h, &qr_h,
-        &qi_h, &qs_h, &qg_h
+    std::array<amrex::Vector<amrex::Real>*, 8> data_fields = {
+        &rho_h, &uvel_h, &vvel_h, &wvel_h, &theta_h, &qv_h, &qc_h, &qr_h
     };
 
     // Read the file
     for (int idx = 0; idx < ndata; ++idx) {
-        read_float_vector(*data_fields[idx], nx * ny * nz,
+        read_float_vector(*data_fields[idx], nxyz,
                           "data field " + std::to_string(idx));
     }
 }

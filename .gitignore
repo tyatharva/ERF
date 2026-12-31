@@ -19,17 +19,12 @@ log.*
 
 /Exec/WORK/*
 ic.txt
-# plt*/chk* are AMReX OUTPUT DIRECTORIES, which are always plt<digits> /
-# chk<digits>. Anchor on the digits: the bare globs also matched
-# scoring/plt_guard.py, so that module was silently never tracked despite a
-# commit message describing it, and it survived only on the rented pod --
-# leaving seven scoring scripts unimportable on any fresh clone.
-plt[0-9]*
-chk[0-9]*
+plt*
+chk*
 tmp_build_dir
 .ccls-cache
-ERF*.ex
-AMReX_buildInfo.cpp
+*.ex
+AMReX_buildInfo*.cpp
 cmake-build*
 cmake_build*
 cmake*ser*
@@ -66,7 +61,6 @@ externals/
 
 # Build and install directories
 build_*/
-build-*/
 install_*/
 
 # Log files
@@ -77,69 +71,28 @@ build_*.log
 \#*\#
 .#*
 
-# Single-precision workflow build/install dirs
-/build/
-/install/
+# Python cache
+__pycache__
 
-# ChannelIslands generated/staged data
-Exec/CanonicalTests/ChannelIslands/dem.tif
-Exec/CanonicalTests/ChannelIslands/channel_islands_terrain.txt
-/wps_geog/
-/wps_work/
-/era5_grib/
-/era5_run/
-/run_hindcast/
+# Development scratch and run artifacts
+Source/ImmersedBoundarySEB/IBSEB_DEVELOPMENT.md
+Exec/.DevTests/
+Exec/CanonicalTests/Radiation/RAD_DEVELOPMENT.md
+Exec/CanonicalTests/Radiation/RAD_MPI_SKILLS.md
+Exec/CanonicalTests/Radiation/**/radiation_*.dat
+Exec/CanonicalTests/Radiation/TwoStream_vs_RRTMGP_Timing/radiation_timing_comparison.png
+Exec/CanonicalTests/Radiation/TwoStream_Benchmark_Suite/_runs/
+Exec/CanonicalTests/Radiation/**/*_hist.dat
+Exec/CanonicalTests/Radiation/**/*_profiles.dat
+Exec/CanonicalTests/Radiation/TwoStream_Benchmark_Suite/benchmark_summary.json
+Exec/CanonicalTests/Radiation/TwoStream_Benchmark_Suite/benchmark_summary.md
+*.log
+diffs_*/
+Backtrace.*
 
-# ChannelIslands campaign: local run dirs and bulk downloaded/derived data
-/era5_year/
-/era5_run_stress_*/
-/run_*/
-/katrina/
-/chain_status.txt
-/year_download.log
-__pycache__/
-/precip_check/*.grib
-/precip_check/*.npz
-/bdyfix/
+# Build trees next to the source (build/, build-cuda/, ...), at any depth
+build/
+build-*/
 
-# staged observational QPE products (large, not source)
-/ncep_stage4.nc
-/mrms_pass2.grib2
-precip_check/*.grib
-precip_check/cds_sfc.log
-
-# ChannelIslands: reference data and derived scoring arrays (2026-07-30)
-# All of this is downloaded or regenerable; none of it is source.
-#   wrfout d02 is 26 GB and must never be committed.
-/wrfout_d02_*
-/era5_run_192x96/
-/mrms/
-/figs/
-/scoring_ab_*/
-/scoring_jan9*/
-/*.npy
-
-# CONUS404 frame sets and the invariant arrays they are built from (2026-08-04).
-# Regenerable: pod/fetch_c404_invariant.py then conus404_to_bin.py, but the
-# fetch is ~70 min of OPeNDAP, so treat what is on disk as primary data.
-/pod_data_A_3km/
-/pod_data_A_3km_tail/
-/pod_data_A_run30h/
-# 10 hourly 11-field (ice-bearing) CONUS404 frames, 12/27 22Z .. 12/28 07Z.
-# ~666 MB of float32 binaries, regenerable with conus404_to_bin.py -- see the
-# invocation recorded in UPSTREAM_ISSUES. Never commit frames.
-/pod_data_hourly_ice/
-/c404_invariant/
-/_archive/
-/.codegraph/
-
-# HRRR 2020-12-28 00Z F03 (387 MB), read by pod/hrrr_ref.py.
-/hrrr/
-
-# Derived data from the ChannelIslands campaign: regenerable from the frames and
-# wrfout by pod/make_window_refs.py etc. Large binaries, not source.
-refs/
-figs*/
-run_*/
-pbltest/
-ktest/
+# build_erf_container.sh's default build context (dependency and ERF source tarballs), made in the current directory
+erf-container-context/

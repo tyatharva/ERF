@@ -1,6 +1,7 @@
 #ifndef ERF_TERRAIN_CONVERSION_H_
 #define ERF_TERRAIN_CONVERSION_H_
 
+#include <AMReX_Algorithm.H>
 #include <AMReX_Array.H>
 #include <AMReX_Array4.H>
 #include <AMReX_GpuQualifiers.H>
@@ -21,6 +22,16 @@ namespace ParticlePos {
 
 // Bilinear interpolation of the height array at (x, y) for a given vertical
 // node index k_face.  Returns the physical z of node k_face at column (x, y).
+/**
+ * @brief Bilinear interpolation of the height array at (x, y) for a given vertical node index k_face.
+ * @param[in] x Physical x-coordinate.
+ * @param[in] y Physical y-coordinate.
+ * @param[in] k_face Vertical node index.
+ * @param[in] plo Lower bound of the box.
+ * @param[in] dxi Inverse grid spacing.
+ * @param[in] height_arr Array of node-centered heights.
+ * @return Physical height z at the specified coordinates.
+ */
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 amrex::Real
 z_face_at_xy (amrex::Real x, amrex::Real y, int k_face,
@@ -30,10 +41,15 @@ z_face_at_xy (amrex::Real x, amrex::Real y, int k_face,
 {
     const amrex::Real lx = (x - plo[0]) * dxi[0];
     const amrex::Real ly = (y - plo[1]) * dxi[1];
-    const int  ix = static_cast<int>(amrex::Math::floor(lx));
-    const int  iy = static_cast<int>(amrex::Math::floor(ly));
-    const amrex::Real fx = lx - static_cast<amrex::Real>(ix);
-    const amrex::Real fy = ly - static_cast<amrex::Real>(iy);
+    // Keep the stencil (ix..ix+1, iy..iy+1) inside height_arr: a point on the upper
+    //    boundary, or just past it, takes the boundary node's value instead of reading
+    //    one node beyond the array
+    const auto hlo = amrex::lbound(height_arr);
+    const auto hhi = amrex::ubound(height_arr);
+    const int  ix = amrex::Clamp(static_cast<int>(amrex::Math::floor(lx)), hlo.x, hhi.x - 1);
+    const int  iy = amrex::Clamp(static_cast<int>(amrex::Math::floor(ly)), hlo.y, hhi.y - 1);
+    const amrex::Real fx = amrex::Clamp(lx - static_cast<amrex::Real>(ix), amrex::Real(0), amrex::Real(1));
+    const amrex::Real fy = amrex::Clamp(ly - static_cast<amrex::Real>(iy), amrex::Real(0), amrex::Real(1));
     return height_arr(ix  , iy  , k_face) * (amrex::Real(1) - fx) * (amrex::Real(1) - fy)
          + height_arr(ix+1, iy  , k_face) *                fx     * (amrex::Real(1) - fy)
          + height_arr(ix  , iy+1, k_face) * (amrex::Real(1) - fx) *                fy
@@ -41,11 +57,21 @@ z_face_at_xy (amrex::Real x, amrex::Real y, int k_face,
 }
 
 // Computational zeta -> physical z at column (x, y).
-//   zeta is in the same units as the cell-centred z coordinate (i.e. it ranges
+//   zeta is in the same units as the cell-centered z coordinate (i.e. it ranges
 //   over the level's z domain box scaled by dxi[2]).  The integer cell index
 //   k = floor((zeta - plo_z) * dxi_z) is the same as for a uniform-z grid;
 //   the sub-cell fraction is interpolated linearly between the two terrain
 //   nodes that bound the cell.
+/**
+ * @brief Convert computational vertical coordinate zeta to physical z at column (x, y).
+ * @param[in] x Physical x-coordinate.
+ * @param[in] y Physical y-coordinate.
+ * @param[in] zeta Computational vertical coordinate.
+ * @param[in] plo Lower bound of the box.
+ * @param[in] dxi Inverse grid spacing.
+ * @param[in] height_arr Array of node-centered heights.
+ * @return Physical height z.
+ */
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 amrex::Real
 z_from_zeta (amrex::Real x, amrex::Real y, amrex::Real zeta,
@@ -70,6 +96,17 @@ z_from_zeta (amrex::Real x, amrex::Real y, amrex::Real zeta,
 //   fraction.  k_max is the largest valid cell index in the level; the walk
 //   is further clamped to the actual k extent of height_arr (which can be a
 //   smaller partial-z tile under AMR).
+/**
+ * @brief Convert physical z to computational vertical coordinate zeta at column (x, y).
+ * @param[in] x Physical x-coordinate.
+ * @param[in] y Physical y-coordinate.
+ * @param[in] z Physical z-coordinate.
+ * @param[in] plo Lower bound of the box.
+ * @param[in] dxi Inverse grid spacing.
+ * @param[in] height_arr Array of node-centered heights.
+ * @param[in] k_max Largest valid cell index in the level.
+ * @return Computational vertical coordinate zeta.
+ */
 AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
 amrex::Real
 zeta_from_z (amrex::Real x, amrex::Real y, amrex::Real z,

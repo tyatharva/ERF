@@ -95,7 +95,7 @@ The slow time step can be explicitly fixed using erf.fixed\_dt. The relationship
 
 The spatial discretization of advective fluxes heavily impacts both numerical stability and the resolution of turbulent features. The erf.dycore\_horiz\_adv\_type and erf.dycore\_vert\_adv\_type parameters assign the spatial differencing schemes for dynamical core variables. Available schemes range from basic Centered\_2nd and Upwind\_3rd to sophisticated weighted essentially non-oscillatory (WENO) variants such as WENO3, WENO5, WENOZ5, and WENOMZQ3.
 
-If high-order central differencing (e.g., Centered\_6th) is selected, the lack of inherent upwinding mandates the application of explicit numerical diffusion to prevent non-physical high-frequency noise from destabilizing the domain. This is achieved by setting erf.use\_NumDiff \= true and applying a diffusion coefficient erf.NumDiffCoeff \= 0.05.
+If high-order central differencing (e.g., Centered\_6th) is selected, the lack of inherent upwinding leaves non-physical high-frequency noise undamped. The 6th-order numerical diffusion (erf.num\_diff\_coeff) is currently deactivated, and ERF aborts if it is set to a nonzero value, so an upwind scheme (e.g., Upwind\_5th horizontal, Upwind\_3rd vertical) is the recommended remedy.
 
 ### **3.2 Buoyancy Formulations (erf.buoyancy\_type)**
 
@@ -148,7 +148,6 @@ Moisture transport and phase changes are governed by the erf.moisture\_model swi
 | "Kessler" | Vapor ($q\_v$), Cloud Water ($q\_c$), Rain ($q\_r$) | Includes parameterized autoconversion of cloud water to rain ($A\_c$), accretion ($K\_c$), and rain evaporation ($E\_r$). Precipitation undergoes terminal fall velocity sedimentation. |
 | "SAM" | Vapor, Cloud Water, Rain, Ice ($q\_i$), Snow ($q\_s$), Graupel ($q\_g$) | Single-moment scheme. Assumes exponential size distribution ($N \= N\_0 \\exp(-\\lambda D)$). Accounts for the Bergeron process and riming. |
 | "Morrison" | Vapor, Cloud, Rain, Ice, Snow, Graupel | Double-moment scheme derived directly from the WRF implementation. |
-| "P3" | Vapor, Cloud, Rain, Ice Mass, Rime Mass, Ice Number, Rime Volume | Abandons fixed hydrometeor boundaries in favor of continuously evolving particle properties. |
 | "SuperDroplets" | Tracked Lagrangian SDM attributes | A probabilistic Lagrangian method directly advancing computational super-droplets via Köhler theory for condensation and evaporation. |
 
 ### **3.6 Planetary Boundary Layer (PBL) Schemes (erf.pbl\_type)**
@@ -178,7 +177,7 @@ The ERF application operates through distinct pipelines encompassing compilation
 ERF inherently supports both CMake and GNU Make build systems. Building the framework involves compiling the internal AMReX submodules and linking external physics dependencies.
 
 * **Mandatory Dependencies**: AMReX (supplied as a submodule), MPI (for domain decomposition).  
-* **Optional Physics Dependencies**: Enabling radiation (RTE-RRTMGP), turbulence (SHOC), or specific microphysics (P3) automatically activates EKAT, which encapsulates the Kokkos performance portability framework.  
+* **Optional Physics Dependencies**: Enabling radiation (RTE-RRTMGP) brings in the Kokkos performance portability framework (Kokkos 5.1), built from the Kokkos submodule (Submodules/kokkos) or taken from an existing install (ERF\_KOKKOS\_HOME in Gmake, Kokkos\_ROOT in CMake). The native SHOC turbulence scheme is built in tree and does not need Kokkos.  
 * **I/O Dependencies**: Coupling external data or processing real-terrain geometries necessitates NetCDF (C and Fortran libraries) and HDF5. To link these, users must specify ERF\_ENABLE\_NOAHMP=ON in CMake or USE\_NETCDF=TRUE in Gmake.  
 * **HPC Target Profiles**: To guarantee compatibility across specialized supercomputers, ERF provides explicit build scripts that load optimized compiler modules and target precise GPU backends:  
   * *Perlmutter (NERSC) / Kestrel (NREL)*: cmake\_with\_kokkos\_many\_cuda.sh targets NVIDIA GPUs.  
@@ -272,8 +271,8 @@ Atmospheric solvers exhibit intricate operational fragility. ERF failure modalit
 ### **6.4 Numerical Instability and High-Frequency Noise**
 
 * **Symptom**: The simulation does not crash mathematically (no NaNs), but visualizations reveal severe, non-physical numerical noise propagating through the free atmosphere.  
-* **Trigger**: The user has configured a high-order central differencing scheme (e.g., erf.dycore\_horiz\_adv\_type \= "Centered\_6th") without supplying requisite numerical diffusion to damp grid-scale oscillations.  
-* **Resolution**: Instruct the user to inject artificial diffusion by setting erf.use\_NumDiff \= true and erf.NumDiffCoeff \= 0.05. Alternatively, recommend switching to an inherently dissipative upwind scheme (e.g., "Upwind\_5th").
+* **Trigger**: The user has configured a high-order central differencing scheme (e.g., erf.dycore\_horiz\_adv\_type \= "Centered\_6th") with nothing to damp grid-scale oscillations.  
+* **Resolution**: Recommend switching to an inherently dissipative upwind scheme (e.g., "Upwind\_5th"). Do not suggest erf.num\_diff\_coeff: the 6th-order numerical diffusion is currently deactivated and ERF aborts if it is nonzero.
 
 ## **7\) Evidence Requirements (what to ask the user for)**
 
@@ -290,7 +289,7 @@ Effective triage demands precise diagnostic artifacts. When required evidence is
 
 The ERF codebase incorporates features noted within theoretical documentation that lack explicit programmatic parameter specifications. The assistant MUST NOT hallucinate namespaces for these components; exact evidence or source confirmation is required.
 
-* **Unknown**: The explicit ParmParse configuration keys and arrays required to parameterize the "SHOC" (Simplified Higher-Order Closure) and "P3" (Predicted Particle Properties) microphysics models.  
+* **Unknown**: The explicit ParmParse configuration keys and arrays required to parameterize the "SHOC" (Simplified Higher-Order Closure) model.  
   * *What was tried*: Exhaustive searches using site:erf.readthedocs.io parameters, site:erf.readthedocs.io microphysics, and site:erf.readthedocs.io PBL.  
   * *Insufficient Sources*:. The documentation details the theoretical equations and prognostic variables (e.g., rime mass, cloud fraction PDFs), but omits the exact configuration strings required in the inputs file.  
 * **Unknown**: The exact countergradient correction coefficients ($\\gamma\_\\theta$, $\\gamma\_u$) and boundary entrainment flux variables used when initializing the "YSU" PBL model.  
