@@ -975,6 +975,16 @@ The files' rule (E3 = hypot(E1, .72 F), `theory/filecost7.py`): **failed**, 2 of
 Rain, nine cases together (without Carolina summer): the walls differ by .03 or less in equitable threat score at 1 to 25 mm; 3-hourly data costs up to .06 at 1 to 10 mm and .24 at 25 mm (.70 to .46; January and New England), where the fractions skill score at 28 km falls from .96 to .80.
 New England, 2009-08-23, is hurricane Bill: centre at 38.1 N 68.4 W at 00 UTC, 40.1 N 67.3 W at 06 UTC, 75 to 80 kt (NHC report AL032009, table 1), so it crossed the east of the domain during the run. Drawn by the generator, noticed only afterwards.
 
+**A second pair of eyes on the draft, and what it changed** (2026-12-31, 02:05; review by an independent agent against the score files, each point recomputed: `t/rev.py`, `t/slowh.py`, `t/shift.py`).
+- The walls do not differ mainly at outflow, as the draft's discussion had it: the inflow-only zone recovers nearly all of the zone's gain in the storms (.060 of .066, .083 of .081) and .055 of .086 in the Gulf.
+- Slow waves: the 15 of the entry of 01:15 is a mean of hours 0 to 3. Hour by hour other walls reach more: west Gulf summer, east, 40 at hour 9 and 33 at hour 12, and that run finished. Carolina summer, west, has 40 to 44 for five hours on end, east as many later. So "likely cause", and the count is no sharp criterion. The test without slow waves ended at 2.5 h, before the failure; it is run again to 12 h (`tools/last.sh`; expected: it finishes).
+- 25 mm of rain with 3-hourly data: the loss is January's (.83 to .13), not New England's (.80, .86).
+- NSCBC against Davies by hour: level at hour 1 (ahead in six of nine), behind from hour 2, most at hour 7 (13%), 8% at hours 11 and 12.
+- Temperature in the outer 10 cells: plain wall +48%, 3-hourly +50%, the interval worse in only four of ten. The interval beats the worse wall in 9, 9 and 10 of 10 for wind, temperature and vapour in the middle.
+- On the nine cases all walls finished the interval costs 29% (33% over ten); on the seven with 2 to 5 h of air crossing time 31%, walls 8.6 and 9.6%. A change of wall equals stretching the interval from 1 h by 16 to 44 min.
+- Moving the weather reaches beyond the driving columns only in December with 6-hourly data (a third of the value at a wall in the first gap) and in one 3-hourly gap of the west Gulf winter (16%). It may explain part of the miss of the files' rule in December at 6 h.
+- Rain amount: Gulf and Oregon winter .91 and 1.01 of CONUS404's with the plain wall, .36 and .54 with Davies, .25 and .59 with NSCBC; over ten cases plain and Davies are the closer one in five each.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
