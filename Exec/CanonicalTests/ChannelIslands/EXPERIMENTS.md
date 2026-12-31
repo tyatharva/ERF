@@ -825,6 +825,8 @@ exclude that the report contains an earlier comparison with Davies relaxation." 
 
 **Premise, draft 1** (2026-12-30, 19:06): `~/ERF-port-runs/paper/premise.md`. Walls or data, in a domain the weather crosses in 2 to 2.5 h in the storms and 15 h in the Gulf (`theory/crossing.py`)? August is how the question came up, not evidence for it. The question was settled after most answers were seen, so the first three cases are exploratory; predictions P1 to P5 are to be confirmed on new cases chosen by a rule. Awaits the author.
 
+**Question, settled with the author on 2026-12-30, 19:16:** in a domain the weather crosses in a few hours, which costs more, the choice of wall scheme or the time between driving files; and does a characteristic wall do better than a well-set relaxation zone? "Data" means how often it arrives and how the gaps are filled; its accuracy is out of scope and held fixed (the same CONUS404 fields in every run).
+
 **Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small domains. Whether a small domain beats its driving data is a separate, larger question and is left out.
 
 What can be claimed, as of 2026-12-30, 18:20, after the literature review (`lit/reports/`, "not found" is not "new"):
