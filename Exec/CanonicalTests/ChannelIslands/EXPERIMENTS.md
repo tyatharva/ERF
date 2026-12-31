@@ -995,6 +995,27 @@ New England, 2009-08-23, is hurricane Bill: centre at 38.1 N 68.4 W at 00 UTC, 4
 **The main runs repeated with one program** (2026-12-31, 06:46; 47 runs `run_m_*`, `erf_MX`, all finished; `c404/final.txt`, `t/recheck.py`). Against the runs of the older programs (49 scores replaced): mean change -.0001 m/s, largest .0045 (Gulf, repeat of tuned Davies), .0034 (Gulf, plain wall, 3-hourly) and .0022 (Gulf, NSCBC, 3-hourly); all others within .002.
 Expected was agreement within .002: it holds in both storms and is missed by three Gulf runs. No test, sign or order changes; rain scores move by .015 at most. Every number in the paper now comes from one program. Three numbers in the draft's text changed in the last digit: full Davies within .005 (was .004), inflow only in the Gulf .06 better than no zone (was .05), repeats within .003 (was .002).
 
+**The strong zone: no pressure hole, and a lower wind error than tuned Davies** (2026-12-31, 07:10; `run_m_<d j g>_strong_h1`, `theory/strong.txt`, `t/strongscore.py`, `t/ring.txt`). 10 cells, 7.5 s, all else as tuned Davies, hourly data.
+
+| Case | Tuned Davies | Strong zone | Change | Rain amount, tuned / strong | Pressure in the outermost cell, tuned / strong, hPa |
+|---|---|---|---|---|---|
+| December | 1.204 | 1.136 | -5.6% | .85 / .78 | -.03 / -.08 |
+| January | 1.660 | 1.537 | -7.4% | .99 / .92 | -.04 / -.34 |
+| Gulf | .742 | .688 | -7.4% | .36 / .24 | -.01 / -.01 |
+
+By the rule written before (a hole shows at 1 hPa) none shows; |hole| is within |rule| in 54 of 72. So on the port the claim that too strong a zone digs a hole has no support beyond August's program, and it leaves the paper.
+Not expected: the strong zone is better in wind, temperature and vapour in all three. The gain reaches the centre (24 to 31 cells from the wall: -.05, -.15, -.03 m/s), so it is not only the rim. It costs rain: less in the middle in all three, and about half of tuned Davies' in the outermost cells at outflow (east 3.3 for 6.3 mm, 5.6 for 10.8). ETS lower in December, mixed in January, higher in the Gulf.
+What this undoes: "tuned Davies is the best" (only of the three walls compared in ten cases), and the draft's advice to relax gently. It also widens the range of wall choice: from the strong zone to the worst wall .134, .209, .140 m/s, against .282, .623, .226 for the interval. Calibration had the two zones nearly level (other data, shorter runs, a smaller domain).
+Why it may be so: the driving data are the answer here and exact every hour, so a firmer hold is rewarded; the 96 x 96 domain is worse for the same reason. With files that are wrong between the hours the gain should shrink.
+
+Expectations, written before the runs of `tools/strong7.sh` (strong zone in the seven evaluation cases, hourly; in the three main cases, 3-hourly):
+S1. Hourly, the strong zone has the lower wind error in at least six of seven, mean 3 to 8% below tuned Davies.
+S2. 3-hourly, its gain is less than half of the hourly one, and within .03 m/s of zero in at least two of three.
+S3. So going from hourly to 3-hourly data costs the strong zone more than tuned Davies in all three.
+S4. Over ten cases the interval (tuned Davies) still costs more on average than the whole range of the four walls, strong zone to worst; it may not in Oregon winter and west Gulf summer.
+S5. Rain in the middle: less than with tuned Davies in at least six of seven.
+If S4 fails, the paper's first answer is weakened and will say so.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
