@@ -1,0 +1,24 @@
+2015-02-05T01 ok, 34 MB, rain mean 0.56 mm, wind max 61 m/s
+2015-02-05T00 ok, 37 MB, rain mean 0.50 mm, wind max 60 m/s
+2015-02-05T03 ok, 34 MB, rain mean 0.72 mm, wind max 62 m/s
+2015-02-05T04 ok, 34 MB, rain mean 0.88 mm, wind max 62 m/s
+2015-02-05T02 ok, 34 MB, rain mean 0.64 mm, wind max 61 m/s
+2015-02-05T05 ok, 34 MB, rain mean 1.00 mm, wind max 61 m/s
+2015-02-05T06 ok, 34 MB, rain mean 1.06 mm, wind max 59 m/s
+2015-02-05T08 ok, 34 MB, rain mean 1.22 mm, wind max 58 m/s
+2015-02-05T07 ok, 34 MB, rain mean 1.13 mm, wind max 58 m/s
+2015-02-05T09 ok, 34 MB, rain mean 1.33 mm, wind max 58 m/s
+2015-02-05T11 ok, 34 MB, rain mean 1.73 mm, wind max 58 m/s
+2015-02-05T10 ok, 34 MB, rain mean 1.47 mm, wind max 58 m/s
+2015-02-05T12 ok, 34 MB, rain mean 2.03 mm, wind max 57 m/s
+11 rho 0.8175 p at 0 m 1012.9 hPa wind 23.3 sst 285.1..297.6 land 29
+12 rho 0.8170 p at 0 m 1012.5 hPa wind 23.5 sst 285.1..297.6 land 29
+model top 18969.217 m, levels at [12.5 38.3 65.7] [17294. 18400.]
+every 1 h, moves at (u, v, mismatch left): [(0, 1, 6, 0.58), (1, 1, 8, 0.53), (2, 8, 8, 0.64), (3, 8, 8, 0.56), (4, 10, 8, 0.46), (5, 10, 10, 0.55), (6, 10, 10, 0.58), (7, 10, 8, 0.61), (8, 12, 12, 0.58), (9, 12, 10, 0.6), (10, 12, 10, 0.6), (11, 12, 14, 0.49)]
+  files 146
+every 3 h, moves at (u, v, mismatch left): [(0, 7, 8, 0.54), (3, 13, 8, 0.49), (6, 13, 10, 0.52), (9, 16, 11, 0.57)]
+  files 146
+2015_02_05 f1 146 files | on the hour as h1: True | halfway against the mean of the two hours, largest relative gap 6.0e-08 | moved file differs: True
+2015_02_05 f3 146 files | on the hour as h3: True | halfway against the mean of the two hours, largest relative gap 6.0e-08 | moved file differs: True
+model top 18969.217
+case 5 2015_02_05 ready: t/e5_ready

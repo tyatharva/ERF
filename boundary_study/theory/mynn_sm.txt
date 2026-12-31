@@ -1,0 +1,13 @@
+eps in single precision 1.19e-07
+float32 as it was
+  GM < eps           7679507 states | largest SM 9.45e+05 | SM > 10: 33872, > 1000: 332, not finite: 0 | largest limited GH 168 (poles at 0.046, 0.566)
+  eps < GM < 1e-5    2746785 states | largest SM 0.974 | SM > 10: 0, > 1000: 0, not finite: 0 | largest limited GH 0.0265 (poles at 0.046, 0.566)
+  GM > 1e-5          9573708 states | largest SM 0.973 | SM > 10: 0, > 1000: 0, not finite: 0 | largest limited GH 0.0265 (poles at 0.046, 0.566)
+float64 as it was
+  GM < eps           7684876 states | largest SM 0.974 | SM > 10: 0, > 1000: 0, not finite: 0 | largest limited GH 0.0265 (poles at 0.046, 0.566)
+  eps < GM < 1e-5    2746238 states | largest SM 0.974 | SM > 10: 0, > 1000: 0, not finite: 0 | largest limited GH 0.0265 (poles at 0.046, 0.566)
+  GM > 1e-5          9568886 states | largest SM 0.973 | SM > 10: 0, > 1000: 0, not finite: 0 | largest limited GH 0.0265 (poles at 0.046, 0.566)
+float32 with the same floor in both lines
+  GM < eps           7680855 states | largest SM 0.974 | SM > 10: 0, > 1000: 0, not finite: 0 | largest limited GH 0.0265 (poles at 0.046, 0.566)
+  eps < GM < 1e-5    2748080 states | largest SM 0.973 | SM > 10: 0, > 1000: 0, not finite: 0 | largest limited GH 0.0265 (poles at 0.046, 0.566)
+  GM > 1e-5          9571065 states | largest SM 0.973 | SM > 10: 0, > 1000: 0, not finite: 0 | largest limited GH 0.0265 (poles at 0.046, 0.566)

@@ -1,0 +1,3 @@
+NSCBC+moist / wall+moist                     0.568 and 0.526: gap +0.042, 90% range +0.02 to +0.11, first ahead in 99%
+wall+moist / Davies                          0.526 and 0.539: gap -0.013, 90% range -0.09 to -0.00, first ahead in 4%
+wall+moist / new Davies                      0.526 and 0.520: gap +0.006, 90% range -0.06 to +0.11, first ahead in 66%

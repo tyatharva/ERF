@@ -1,0 +1,48 @@
+    retry 1 (26 bytes)
+2020-12-28T01 ok, 34 MB, rain mean 0.44 mm, wind max 58 m/s
+    retry 1 (26 bytes)
+2020-12-28T02 ok, 34 MB, rain mean 0.44 mm, wind max 60 m/s
+    retry 1 (26 bytes)
+2020-12-28T00 ok, 37 MB, rain mean 0.44 mm, wind max 59 m/s
+2020-12-28T03 ok, 34 MB, rain mean 0.52 mm, wind max 61 m/s
+2020-12-28T04 ok, 34 MB, rain mean 0.58 mm, wind max 62 m/s
+    retry 1 (26 bytes)
+2020-12-28T05 ok, 34 MB, rain mean 0.62 mm, wind max 63 m/s
+    retry 2 (26 bytes)
+2020-12-28T06 ok, 34 MB, rain mean 0.52 mm, wind max 63 m/s
+    raise RuntimeError(f'OPeNDAP fetch failed: {url_var[:120]}')
+RuntimeError: OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000/wy2021/202012/wrf3d_d01_2020-12-28_08%3A00%3A00.nc.dods?QGRAU
+    retry 1 (26 bytes)
+2020-12-28T07 ok, 34 MB, rain mean 0.26 mm, wind max 63 m/s
+2020-12-28T09 ok, 34 MB, rain mean 0.16 mm, wind max 64 m/s
+2020-12-28T10 ok, 34 MB, rain mean 0.15 mm, wind max 65 m/s
+2020-12-28T11 ok, 34 MB, rain mean 0.15 mm, wind max 64 m/s
+    raise RuntimeError(f'OPeNDAP fetch failed: {url_var[:120]}')
+RuntimeError: OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000/wy2021/202101/wrf3d_d01_2021-01-28_00%3A00%3A00.nc.dods?QICE[
+2020-12-28T12 ok, 34 MB, rain mean 0.18 mm, wind max 65 m/s
+    retry 1 (26 bytes)
+2021-01-28T01 ok, 34 MB, rain mean 1.26 mm, wind max 60 m/s
+2021-01-28T03 ok, 34 MB, rain mean 1.26 mm, wind max 58 m/s
+    retry 2 (26 bytes)
+2021-01-28T02 ok, 34 MB, rain mean 1.24 mm, wind max 59 m/s
+    raise RuntimeError(f'OPeNDAP fetch failed: {url_var[:120]}')
+RuntimeError: OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000/wy2021/202101/wrf3d_d01_2021-01-28_05%3A00%3A00.nc.dods?QICE[
+    retry 1 (26 bytes)
+2021-01-28T04 ok, 34 MB, rain mean 1.26 mm, wind max 57 m/s
+    retry 2 (26 bytes)
+2021-01-28T06 ok, 34 MB, rain mean 1.18 mm, wind max 55 m/s
+2021-01-28T08 ok, 34 MB, rain mean 0.98 mm, wind max 53 m/s
+2021-01-28T09 ok, 34 MB, rain mean 0.92 mm, wind max 53 m/s
+2021-01-28T11 ok, 34 MB, rain mean 0.84 mm, wind max 50 m/s
+2021-01-28T10 ok, 34 MB, rain mean 0.88 mm, wind max 51 m/s
+2021-01-28T12 ok, 34 MB, rain mean 0.82 mm, wind max 48 m/s
+    retry 1 (0 bytes)
+2021-01-28T07 ok, 34 MB, rain mean 1.10 mm, wind max 54 m/s
+    raise RuntimeError(f'OPeNDAP fetch failed: {url_var[:120]}')
+RuntimeError: OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000/wy2021/202012/wrf3d_d01_2020-12-28_08%3A00%3A00.nc.dods?QCLOU
+2021-01-28T05 ok, 34 MB, rain mean 1.23 mm, wind max 57 m/s
+    retry 1 (26 bytes)
+2021-01-28T00 ok, 37 MB, rain mean 1.21 mm, wind max 60 m/s
+2020-12-28T08 ok, 34 MB, rain mean 0.18 mm, wind max 63 m/s
+26
+839M	c404/raw

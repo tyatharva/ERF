@@ -1,0 +1,8 @@
+run_c4_g_davies_h1 exit 0, 362 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_g_wall_h1 exit 0, 317 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_g_wind_h1 exit 0, 362 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_g_comb_h1 exists
+run_c4_g_davies_h1_big exit 1, 929 s, Coarse STEP 13363 ends. TIME = 40043.50413 DT = 3
+amrex::Abort::0::NaN detected in state !!!
+application called MPI_Abort(comm=0x84000000, 6) - process 0
+[unset]: PMIU_write error; fd=-1 buf=:cmd=abort exitcode=6 message=application called MPI_Abort(comm=0x84000000, 6) - process 0

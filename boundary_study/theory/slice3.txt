@@ -1,0 +1,20 @@
+driving data every 60 min | 10+ cells from walls, hours 1..4, mean | outer 10 cells, mean
+  davies_aug     52.1  42.0  41.6  44.1   45.0 |   9.9
+  wall_only+w5_90  65.6  52.5  41.8  46.4   51.6 |  24.2
+  davies_wrf     71.3  61.1  42.0  46.7   55.3 |  28.3
+  wall_only      96.3 133.9 102.8 101.6  108.6 |  74.3
+  nscbc_sound    68.1  60.2  47.2  49.0   56.1 |  33.0
+  modal20        60.2  48.5  41.6  47.5   49.5 |  27.8
+  modal5         59.8  47.1  40.8  46.5   48.5 |  27.1
+  modal12+w3_600  60.5  47.4  40.7  45.8   48.6 |  26.2
+  modal12+w5_180  61.3  48.0  41.1  45.6   49.0 |  23.7
+driving data every 5 min | 10+ cells from walls, hours 1..4, mean | outer 10 cells, mean
+  davies_aug      6.7  10.3  10.4  10.0    9.4 |   2.5
+  wall_only+w5_90  13.9  14.0  12.6  10.9   12.9 |   8.0
+  davies_wrf     19.1  15.2  15.8  13.0   15.8 |  10.8
+  wall_only      30.3  41.4  58.8  61.8   48.1 |  38.2
+  nscbc_sound     7.5  13.5  10.6  11.3   10.7 |   7.0
+  modal20         7.2  13.1   9.2   9.9    9.9 |   6.2
+  modal5          7.1  13.0   9.0   9.6    9.7 |   5.8
+  modal12+w3_600   7.1  13.0   9.0   9.6    9.7 |   5.6
+  modal12+w5_180   6.9  13.0   9.1   9.6    9.6 |   5.4

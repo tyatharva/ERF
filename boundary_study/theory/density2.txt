@@ -1,0 +1,16 @@
+hour 0
+  read as dry  : rms layer error 58 m-3 km 45.8 Pa, 3-9 km 9.9 Pa | summed 58 m-3 km: mean -774, uneven 53 Pa | p at 58 m 1014.8 hPa
+  read as moist: rms layer error 58 m-3 km 5.7 Pa, 3-9 km 7.7 Pa | summed 58 m-3 km: mean +62, uneven 18 Pa | p at 58 m 1004.5 hPa
+  z    58 m: T dry-moist +0.83 K; relative humidity read dry 78.8%, moist 82.4%
+  z   991 m: T dry-moist +0.51 K; relative humidity read dry 67.6%, moist 69.8%
+  z  2776 m: T dry-moist +0.24 K; relative humidity read dry 58.5%, moist 59.5%
+  z  5387 m: T dry-moist +0.06 K; relative humidity read dry 47.3%, moist 47.6%
+  z  9139 m: T dry-moist +0.00 K; relative humidity read dry 13.8%, moist 13.8%
+hour 2
+  read as dry  : rms layer error 58 m-3 km 38.7 Pa, 3-9 km 11.3 Pa | summed 58 m-3 km: mean -765, uneven 66 Pa | p at 58 m 1013.7 hPa
+  read as moist: rms layer error 58 m-3 km 5.7 Pa, 3-9 km 8.7 Pa | summed 58 m-3 km: mean +60, uneven 18 Pa | p at 58 m 1003.4 hPa
+  z    58 m: T dry-moist +0.84 K; relative humidity read dry 78.0%, moist 81.7%
+  z   991 m: T dry-moist +0.58 K; relative humidity read dry 79.7%, moist 82.5%
+  z  2776 m: T dry-moist +0.27 K; relative humidity read dry 72.6%, moist 74.0%
+  z  5387 m: T dry-moist +0.06 K; relative humidity read dry 52.2%, moist 52.5%
+  z  9139 m: T dry-moist +0.00 K; relative humidity read dry 9.2%, moist 9.2%

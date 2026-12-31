@@ -1,0 +1,7 @@
+run_dg_e6_wind_A exists
+run_dg_e6_modal_B_dt3 exists
+run_dg_e6_modal_B exit 0, 264 s, Coarse STEP 12120 ends. TIME = 9078.626032 DT = 0.75
+run_dg_e6_wind_A075 exit 1, 314 s, Coarse STEP 14135 ends. TIME = 10589.87603 DT = 0.75
+amrex::Abort::0::NaN detected in state !!!
+application called MPI_Abort(comm=0x84000000, 6) - process 0
+[unset]: PMIU_write error; fd=-1 buf=:cmd=abort exitcode=6 message=application called MPI_Abort(comm=0x84000000, 6) - process 0

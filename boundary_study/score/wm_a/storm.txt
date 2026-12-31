@@ -1,0 +1,11 @@
+check, plain wall without the storm, new start file against last night: wind 0.0014 m/s
+what the storm did, known answer: 0.5 h middle 0.91 outer 0.53 m/s | 1.0 h middle 0.33 outer 0.57 m/s | 1.5 h middle 0.14 outer 0.44 m/s | 2.0 h middle 0.08 outer 0.40 m/s | 2.5 h middle 0.03 outer 0.19 m/s | 3.0 h middle 0.02 outer 0.14 m/s
+scheme                 | wind error of the storm, middle, % at 0.5 1 1.5 2 2.5 3 h | outer cells, % | theta middle %, 1 2 3 h | rain of the storm 3 h: match, error mm (its rms 0.16)
+plain wall (old)       |    7   36   97  136  118  137 |   18   39   80  110  117  106 |   61  147  119 | 0.96, 0.04
+plain wall 9.4 s       |    4   35   97  132   98  120 |   16   39   82  111  115  105 |   61  149  138 | 0.97, 0.04
+Davies 5 cells 90 s    |    6   34   93  134   98  107 |   17   52   85  103  106  101 |   51  133  108 | 0.96, 0.04
+Davies 10 cells 7.5 s  |   12   38   95  124  100  108 |   62   94   99  100  100  100 |   50  123  121 | 0.97, 0.04
+NSCBC characteristic   |    7   37  101  122  195  183 |    9   26   83  119  123  103 |   60  117  206 | 0.95, 0.05
+NSCBC by modes + zone  |    7   41   97  130   93  110 |   11   36   89  112  112  102 |   61  129  121 | 0.96, 0.05
+NSCBC by modes         | not finished
+NSCBC wind-aware       |    4   33   91  129   92  105 |    9   29   79  111  116  104 |   51  130  108 | 0.97, 0.04

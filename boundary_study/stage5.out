@@ -1,0 +1,4 @@
+run_c4_d_davies_h2 exit 0, 354 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_d_wall_h2 exit 0, 320 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_d_wind_h2 exit 0, 353 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_j_davies_h2 exit 0, 341 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518

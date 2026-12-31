@@ -1,0 +1,30 @@
+wave speed of modes 0-9 (m/s): [289.2  85.1  41.4  30.6  22.3  18.2  15.4  13.2  11.6  10.4]
+mean west wind by height:  [ 3.7  8.5 11.5 23.7] m/s; sound speed near 340
+amplitude that comes back (1 = all of it), no mean wind
+mode, speed, wave       davies_aug  davies_wrf   wall_only  nscbc_char nscbc_paper   acoustic2   one_speed      modal2    modal20%
+0    289 m/s   30 km          0.03        0.69        0.92        0.74        0.22        0.06         nan        0.07        0.07
+0    289 m/s  100 km          0.06        0.77        1.00        0.56        0.10        0.07         nan        0.01        0.08
+1     85 m/s   30 km          0.06        0.35        0.92        0.84        0.57        0.53        0.42        0.07        0.07
+1     85 m/s  100 km          0.09        0.42        1.00        0.80        0.60        0.59        0.42        0.01        0.08
+2     41 m/s   30 km          0.08        0.14        0.92        0.88        0.73        0.70        0.13        0.07        0.07
+2     41 m/s  100 km          0.12        0.19        1.00        0.89        0.78        0.78        0.09        0.01        0.08
+3     31 m/s   30 km          0.10        0.09        0.92        0.89        0.78        0.76        0.06        0.07        0.07
+3     31 m/s  100 km          0.13        0.13        1.00        0.92        0.83        0.83        0.06        0.01        0.08
+4     22 m/s   30 km          0.11        0.06        0.93        0.90        0.82        0.80        0.17        0.07        0.07
+4     22 m/s  100 km          0.14        0.10        1.00        0.94        0.87        0.87        0.21        0.01        0.08
+theory for a pure sound-wave condition, (c-cn)/(c+cn): [0.08 0.6  0.78 0.84 0.88]
+with a 15 m/s wind blowing out through the wall
+                        davies_aug  davies_wrf   wall_only  nscbc_char nscbc_paper   acoustic2   one_speed      modal2    modal20%
+0    289 m/s  100 km          0.05        0.64        0.83        0.40        0.08        0.06         nan        0.01        0.07
+1     85 m/s  100 km          0.06        0.25        0.58        0.37        0.24        0.34        0.24        0.00        0.05
+2     41 m/s  100 km          0.06        0.08        0.36        0.25        0.13        0.28        0.03        0.00        0.03
+3     31 m/s  100 km          0.05        0.05        0.25        0.18        0.07        0.21        0.02        0.00        0.02
+4     22 m/s  100 km          0.03        0.02        0.15        0.10        0.03        0.13        0.03        0.00        0.01
+wind  5 m/s: modes 0-21 can send signals upwind; the other 74 only blow through
+wind 15 m/s: modes 0-6 can send signals upwind; the other 89 only blow through
+wind 25 m/s: modes 0-3 can send signals upwind; the other 92 only blow through
+Davies zone: how many times over a feature carried by a 15 m/s wind is damped (e-folds): August 103, WRF-like 2.4
+48 cells: share of area in a 10-cell zone 66%, 5-cell 37%; time for weather to cross at 15 m/s 2.7 h
+96 cells: share of area in a 10-cell zone 37%, 5-cell 20%; time for weather to cross at 15 m/s 5.3 h
+192 cells: share of area in a 10-cell zone 20%, 5-cell 10%; time for weather to cross at 15 m/s 10.7 h
+exit 0

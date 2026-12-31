@@ -1,0 +1,2 @@
+hour 0: weather moves at u 0, v 0 m/s; mismatch between the two files falls to 34% (variance)
+3 files every 5 min

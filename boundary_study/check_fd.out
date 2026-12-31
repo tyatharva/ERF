@@ -1,0 +1,38 @@
+dav_CB exit 0, 19 s, t/fd_dav_CB/plt00100
+WRF lateral boundary density forcing: disabled
+dav_FD exit 0, 19 s, t/fd_dav_FD/plt00100
+WRF lateral boundary density forcing: disabled
+wind_CB exit 0, 18 s, t/fd_wind_CB/plt00100
+WRF lateral boundary density forcing: disabled
+wind_FD exit 0, 19 s, t/fd_wind_FD/plt00100
+WRF lateral boundary density forcing: disabled
+full exit 0, 45 s, t/fd_full/plt01230
+WRF lateral boundary density forcing: enabled
+full_outlet exit 0, 45 s, t/fd_full_outlet/plt01230
+WRF lateral boundary density forcing: enabled
+full_240s exit 0, 45 s, t/fd_full_240s/plt01230
+WRF lateral boundary density forcing: enabled
+bare exit 0, 45 s, t/fd_bare/plt01230
+WRF lateral boundary density forcing: disabled
+Traceback (most recent call last):
+  File "/home/atyagi/ERF-port-runs/theory/fdcheck.py", line 6, in <module>
+    x,y=rd(last(m+'_CB')),rd(last(m+'_FD')); print('%-5s FD against CB at %g s, option off: rms %s, pressure %.4f Pa'%(m,time(last(m+'_FD')),' '.join('%s %.6f'%(v,np.sqrt(((x(v)-y(v))**2).mean())) for v in V),np.sqrt(((x('pressure')-y('pressure'))**2).mean())))
+  File "/home/atyagi/ERF-port-runs/theory/fdcheck.py", line 6, in <genexpr>
+    x,y=rd(last(m+'_CB')),rd(last(m+'_FD')); print('%-5s FD against CB at %g s, option off: rms %s, pressure %.4f Pa'%(m,time(last(m+'_FD')),' '.join('%s %.6f'%(v,np.sqrt(((x(v)-y(v))**2).mean())) for v in V),np.sqrt(((x('pressure')-y('pressure'))**2).mean())))
+  File "/home/atyagi/ERF-port-runs/theory/fdcheck.py", line 3, in <lambda>
+    def rd(p): d=yt.load(p); g=d.covering_grid(0,d.domain_left_edge,d.domain_dimensions); return lambda v:np.asarray(g[('boxlib',v)]).astype('f8')
+  File "/usr/local/lib/python3.10/dist-packages/yt/data_objects/data_containers.py", line 242, in __getitem__
+    f = self._determine_fields([key])[0]
+  File "/usr/local/lib/python3.10/dist-packages/yt/data_objects/data_containers.py", line 1476, in _determine_fields
+    if str(fields) in self.ds._determined_fields:
+ReferenceError: weakly-referenced object no longer exists
+dav   FD against CB at 254.504 s, option off: rms x_velocity 0.000097 y_velocity 0.000068 theta 0.000242 qv 0.000000, pressure 0.0211 Pa
+wind  FD against CB at 254.504 s, option off: rms x_velocity 0.000104 y_velocity 0.000074 theta 0.000253 qv 0.000000, pressure 0.0213 Pa
+
+1 h, December, hourly                  s | middle: wind theta qv   | outer 10: wind theta qv |   p mean    p rim | largest |w|: box, rim 5 cells, corners
+tuned Davies, with outlet           3603 |   1.077   0.267   0.205 |   0.665   0.165   0.162 |  1009.40  1009.51 | 5.0 1.4 1.0
+neither density nor outlet          3603 |   1.072   0.263   0.204 |   0.665   0.163   0.161 |  1008.71  1008.83 | 5.1 1.6 1.0
+full Davies                         3603 |   1.072   0.263   0.204 |   0.665   0.164   0.161 |  1008.69  1008.81 | 5.1 1.6 1.0
+full Davies with outlet             3603 |   1.076   0.265   0.205 |   0.666   0.165   0.162 |  1009.24  1009.36 | 5.0 1.5 1.0
+full Davies, 240 s                  3603 |   1.065   0.262   0.204 |   0.698   0.177   0.172 |  1008.67  1008.80 | 5.1 2.4 1.0
+wind-aware                          3603 |   1.069   0.266   0.202 |   0.762   0.193   0.197 |  1008.76  1008.89 | 5.2 2.5 0.9

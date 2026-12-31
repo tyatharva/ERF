@@ -1,0 +1,4 @@
+wind error of the files, m/s, mean over the hidden hours
+  December  every 2 h: moved 1.56, blended 2.33 | every 3 h: moved 1.74, blended 2.75 | every 6 h: moved 2.49, blended 3.73
+  January   every 2 h: moved 1.68, blended 2.39 | every 3 h: moved 2.31, blended 2.84 | every 6 h: moved 3.11, blended 3.82
+  Gulf      every 2 h: moved 0.95, blended 0.96 | every 3 h: moved 1.16, blended 1.14 | every 6 h: moved 1.57, blended 1.54

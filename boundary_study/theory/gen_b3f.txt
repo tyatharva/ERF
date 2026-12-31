@@ -1,0 +1,6 @@
+hour 0: weather moves at u 0, v 0 m/s; mismatch between the two files falls to 34% (variance)
+hour 1: weather moves at u 0, v 0 m/s; mismatch between the two files falls to 28% (variance)
+hour 2: weather moves at u 0, v 0 m/s; mismatch between the two files falls to 25% (variance)
+hour 3: weather moves at u 0, v 0 m/s; mismatch between the two files falls to 31% (variance)
+hour 4: weather moves at u 0, v 0 m/s; mismatch between the two files falls to 41% (variance)
+60 files every 5 min

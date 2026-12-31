@@ -1,0 +1,7 @@
+1 Oregon winter | first dates drawn: 2004-01-02 2013-01-22 2010-01-05 2008-02-07
+2 Oregon summer | first dates drawn: 2016-07-17 2008-07-03 2001-08-03 2020-08-05
+3 west Gulf winter | first dates drawn: 2011-02-02 2002-01-08 2002-01-22 2017-02-13
+4 west Gulf summer | first dates drawn: 2017-07-06 2005-07-13 2008-07-08 2004-08-31
+5 Carolina winter | first dates drawn: 2019-01-31 2015-01-01 2015-02-05 2004-01-27
+6 Carolina summer | first dates drawn: 2016-07-20 2005-08-23 2006-07-13 2016-07-06
+7 New England summer | first dates drawn: 2009-08-23 2002-08-10 2015-08-18 2020-08-26

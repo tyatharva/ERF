@@ -1,0 +1,9 @@
+     z theta std  change1h | model 1h like: start, driving 1h | start moved by the wind; share explained | w rms: driving, needed to hold pattern, model 0h, 1h | corr(driving, needed)
+  5914      2.26      1.36 | corr 0.90, 0.95                | corr 0.83 (driving on same cells 0.89)        | 0.166 0.262 0.173 0.376 | 0.61
+  8984      1.02      1.02 | corr 0.46, 0.84                | corr 0.25 (driving on same cells 0.70)        | 0.149 0.235 0.142 0.436 | 0.94
+ 10817      2.36      2.50 | corr 0.78, 0.95                | corr 0.56 (driving on same cells 0.95)        | 0.097 0.157 0.099 0.536 | 0.93
+ 12529      2.39      2.61 | corr 0.64, 0.95                | corr 0.63 (driving on same cells 0.95)        | 0.135 0.206 0.115 0.699 | 0.95
+ 13979      1.87      1.68 | corr 0.56, 0.87                | corr 0.29 (driving on same cells 0.88)        | 0.100 0.167 0.089 0.657 | 0.92
+ 16161      2.01      1.16 | corr 0.76, 0.92                | corr 0.63 (driving on same cells 0.90)        | 0.061 0.086 0.060 0.446 | 0.82
+ 18008      1.84      1.26 | corr 0.83, 0.87                | corr 0.73 (driving on same cells 0.85)        | 0.026 0.041 0.019 0.187 | 0.66
+pressure departure from hydrostatic weight of the theta error above 10 km, Pa rms at 10 km, hours 1,2,3: 256  138  179  

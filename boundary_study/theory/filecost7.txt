@@ -1,0 +1,8 @@
+e1 files alone, 3-hourly 1.15 m/s, adds 0.83 in quadrature | hourly 1.257 | expected 3-hourly 1.50, found 1.387, off by -0.12
+e2 files alone, 3-hourly 1.07 m/s, adds 0.77 in quadrature | hourly 0.821 | expected 3-hourly 1.12, found 1.241, off by +0.12
+e3 files alone, 3-hourly 2.35 m/s, adds 1.70 in quadrature | hourly 1.963 | expected 3-hourly 2.59, found 2.644, off by +0.05
+e4 files alone, 3-hourly 1.19 m/s, adds 0.86 in quadrature | hourly 1.076 | expected 3-hourly 1.37, found 1.263, off by -0.11
+e5 files alone, 3-hourly 1.69 m/s, adds 1.22 in quadrature | hourly 1.372 | expected 3-hourly 1.83, found 1.853, off by +0.02
+e6 files alone, 3-hourly 0.97 m/s, adds 0.69 in quadrature | hourly 0.729 | expected 3-hourly 1.01, found 1.197, off by +0.19
+e7 files alone, 3-hourly 3.42 m/s, adds 2.47 in quadrature | hourly 2.529 | expected 3-hourly 3.53, found 3.163, off by -0.37
+within 0.1: 2 of 7

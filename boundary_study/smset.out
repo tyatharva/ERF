@@ -1,0 +1,9 @@
+run_rp_smset_1e3 exit 0, 33 s, Coarse STEP 700 ends. TIME = 2054.504129 DT = 3
+run_rp_smset_1e4 exit 1, 30 s, Coarse STEP 581 ends. TIME = 1697.504129 DT = 3
+Temperature too low or not finite in cell: 48 17 20
+amrex::Abort::0::Temperature too low or not finite in check_for_low_temp !!!
+application called MPI_Abort(comm=0x84000000, 6) - process 0
+run_rp_smset_1e5 exit 1, 25 s, Coarse STEP 403 ends. TIME = 1163.504129 DT = 3
+Temperature too low or not finite in cell: 37 57 9
+amrex::Abort::0::Temperature too low or not finite in check_for_low_temp !!!
+application called MPI_Abort(comm=0x84000000, 6) - process 0

@@ -1,0 +1,9 @@
+3-hourly moved, ten cases: files alone [1.49 1.91 0.95 1.15 1.07 2.35 1.19 1.69 0.97 3.42] added in quadrature [0.87 1.57 0.62 0.59 0.93 1.77 0.66 1.24 0.95 1.9 ] ratio [0.59 0.82 0.65 0.51 0.87 0.75 0.56 0.74 0.98 0.55]
+corr F-added 0.90, rank 0.77 | F - (3h-1h) 0.71, rank 0.71
+3-hourly cost          rank corr with crossing time -0.45 p 0.187 | with Davies error +0.62 p 0.054 | fast (>=14) mean +0.464, slow (<6) mean +0.293
+plain-Davies           rank corr with crossing time +0.09 p 0.803 | with Davies error +0.36 p 0.310 | fast (>=14) mean +0.129, slow (<6) mean +0.091
+characteristic-Davies  rank corr with crossing time -0.27 p 0.488 | with Davies error +0.75 p 0.020 | fast (>=14) mean +0.141, slow (<6) mean +0.027
+blended-moved          rank corr with crossing time -0.68 p 0.029 | with Davies error +0.83 p 0.003 | fast (>=14) mean +0.179, slow (<6) mean -0.019
+hourly Davies error    rank corr with crossing time -0.50 p 0.138 | with Davies error +1.00 p 0.000 | fast (>=14) mean +1.544, slow (<6) mean +0.849
+files alone, 3-hourly blended [2.5  2.34 0.93 1.31 1.08 2.34 1.16 2.21 1.06 4.89] moved [1.49 1.91 0.95 1.15 1.07 2.35 1.19 1.69 0.97 3.42]
+ratio of means: wall 0.118, interval 0.413, interval/wall 3.5; in % of Davies: 9.3 32.9

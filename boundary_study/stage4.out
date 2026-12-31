@@ -1,0 +1,13 @@
+run_c4_g_davies_h1_s1 exit 0, 345 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_g_wind_h1_s1 exit 0, 353 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_d_davies_f1 exit 0, 365 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_d_wall_f1 exit 0, 321 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_j_davies_f1 exit 0, 344 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_j_wall_f1 exit 0, 339 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_d_davies_f3 exit 0, 355 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_d_wall_f3 exit 0, 321 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_j_davies_f3 exit 0, 346 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_j_wall_f3 exit 0, 320 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_g_davies_h3 exit 0, 341 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_g_wall_h3 exit 0, 318 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_g_wind_h3 exit 0, 351 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518

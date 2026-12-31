@@ -1,0 +1,1 @@
+nscbc_char skipped: see tools/skip

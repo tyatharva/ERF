@@ -1,0 +1,4 @@
+aug wall_moist exit 127, 1043 s, Coarse STEP 15205 ends. TIME = 11392 DT = 0.3739682138
+aug nscbc_nomoist exit 6, 2 s, 
+aug nscbc_nomoist1 exit 127, 1149 s, Coarse STEP 15205 ends. TIME = 11392 DT = 0.3739682138
+aug wall1 exit 127, 987 s, Coarse STEP 15205 ends. TIME = 11392 DT = 0.3739682138

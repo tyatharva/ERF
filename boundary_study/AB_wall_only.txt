@@ -1,0 +1,45 @@
+== wall_only_ab: exit 0, 1319 s, Coarse STEP 15216 ends. TIME = 11400 DT = 0.123967788
+ TIME= 0 excess[%]= 0 net outflow[%/h]= 0.1939511678 du wanted= -0.0763199415 applied= -0.07631994039
+ TIME= 551.1260322 excess[%]= 0.00198873963 net outflow[%/h]= 0.1172827003 du wanted= 0.0008051618464 applied= 0.0008051618352
+ TIME= 1113.626032 excess[%]= 0.00193796099 net outflow[%/h]= 0.1240099964 du wanted= -0.003054390723 applied= -0.003054390661
+ TIME= 1676.126032 excess[%]= 0.001852808227 net outflow[%/h]= 0.06149423034 du wanted= 0.01964629589 applied= 0.01964629628
+ TIME= 2238.626032 excess[%]= 0.001752002392 net outflow[%/h]= -0.08898943896 du wanted= 0.07702981415 applied= 0.07702981681
+ TIME= 2801.126032 excess[%]= 0.00171398668 net outflow[%/h]= -0.1027488488 du wanted= 0.08183888977 applied= 0.08183889091
+ TIME= 3363.626032 excess[%]= 0.00175275515 net outflow[%/h]= -0.08903548159 du wanted= 0.0773158061 applied= 0.07731580734
+ TIME= 3926.126032 excess[%]= 0.0006565645291 net outflow[%/h]= -0.2646428091 du wanted= 0.1210962675 applied= 0.1210962683
+ TIME= 4488.626032 excess[%]= 0.0005056079024 net outflow[%/h]= -0.4283866981 du wanted= 0.18323101 applied= 0.183231011
+ TIME= 5051.126032 excess[%]= 0.0003709001305 net outflow[%/h]= -0.3887513962 du wanted= 0.164027273 applied= 0.1640272737
+ TIME= 5613.626032 excess[%]= 0.0002003318287 net outflow[%/h]= -0.4784409651 du wanted= 0.1956085249 applied= 0.1956085265
+ TIME= 6176.126032 excess[%]= 5.377290103e-05 net outflow[%/h]= -0.7162573901 du wanted= 0.2874296195 applied= 0.2874296308
+ TIME= 6738.626032 excess[%]= 1.687881953e-05 net outflow[%/h]= -0.7894415461 du wanted= 0.3160831587 applied= 0.316083163
+ TIME= 7301.126032 excess[%]= 9.504583927e-05 net outflow[%/h]= -0.7868987945 du wanted= 0.3162098716 applied= 0.3162098825
+ TIME= 7863.626032 excess[%]= 1.869224884e-05 net outflow[%/h]= -0.9925798781 du wanted= 0.3963365707 applied= 0.3963365853
+ TIME= 8426.126032 excess[%]= -4.861559635e-05 net outflow[%/h]= -1.130288468 du wanted= 0.4489094394 applied= 0.4489094317
+ TIME= 8988.626032 excess[%]= -6.387932968e-05 net outflow[%/h]= -1.054300394 du wanted= 0.4168673867 applied= 0.4168673754
+ TIME= 9551.126032 excess[%]= -7.182723306e-05 net outflow[%/h]= -1.126946387 du wanted= 0.4437373474 applied= 0.4437373579
+ TIME= 10113.62603 excess[%]= -6.244335223e-05 net outflow[%/h]= -1.323306747 du wanted= 0.5202614435 applied= 0.5202614665
+ TIME= 10676.12603 excess[%]= -2.624765924e-05 net outflow[%/h]= -1.274420403 du wanted= 0.4998093043 applied= 0.4998092949
+ TIME= 11238.43853 excess[%]= 0.0001631941788 net outflow[%/h]= -1.199874947 du wanted= 0.472656873 applied= 0.4726568758
+run_AB_wall_only
+  t  1.00 h z  1007 m  p/p0 W 0.998 E 1.002 S 1.002 N 0.998 centre 0.999 | whole level min 0.995 max 1.003
+  t  1.00 h z  8984 m  p/p0 W 0.991 E 1.004 S 1.006 N 0.989 centre 0.997 | whole level min 0.982 max 1.012
+  t  1.00 h z 18667 m  p/p0 W 1.007 E 0.983 S 0.966 N 1.023 centre 0.995 | whole level min 0.953 max 1.038
+          max|w| outer 5 cells 12.11, inside 7.79
+  t  2.00 h z  1007 m  p/p0 W 0.999 E 1.001 S 1.002 N 0.999 centre 1.000 | whole level min 0.997 max 1.003
+  t  2.00 h z  8984 m  p/p0 W 0.988 E 1.004 S 1.006 N 0.986 centre 0.995 | whole level min 0.981 max 1.013
+  t  2.00 h z 18667 m  p/p0 W 0.981 E 1.008 S 1.004 N 0.988 centre 0.993 | whole level min 0.972 max 1.018
+          max|w| outer 5 cells 8.60, inside 8.56
+  t  3.00 h z  1007 m  p/p0 W 0.999 E 1.002 S 1.003 N 0.998 centre 1.000 | whole level min 0.995 max 1.005
+  t  3.00 h z  8984 m  p/p0 W 0.987 E 1.002 S 1.007 N 0.982 centre 0.993 | whole level min 0.976 max 1.015
+  t  3.00 h z 18667 m  p/p0 W 0.986 E 1.000 S 1.001 N 0.982 centre 0.989 | whole level min 0.971 max 1.012
+          max|w| outer 5 cells 10.48, inside 7.20
+  t  3.17 h z  1007 m  p/p0 W 0.999 E 1.002 S 1.002 N 0.999 centre 1.000 | whole level min 0.997 max 1.003
+  t  3.17 h z  8984 m  p/p0 W 0.987 E 1.000 S 1.002 N 0.985 centre 0.994 | whole level min 0.980 max 1.010
+  t  3.17 h z 18667 m  p/p0 W 0.989 E 0.993 S 0.977 N 1.005 centre 0.990 | whole level min 0.969 max 1.007
+          max|w| outer 5 cells 10.46, inside 7.43
+hours 0-3, 5776 interior cells, MRMS mean 3.633 mm
+run                          bias    corr   c.d02  >10mm   FSS1   FSS5  FSS10
+wall_only_ab                 1.17  +0.564  +0.500   9.4%   92.2   77.8   13.0
+WRF d02                      1.09  +0.596  +1.000   4.6%   95.4   87.3   24.8
+HRRR                         1.18  +0.684  +0.559   4.6%   96.9   80.1   34.0
+MRMS                         1.00  +1.000  +0.596   0.8%  100.0  100.0  100.0

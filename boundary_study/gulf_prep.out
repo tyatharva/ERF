@@ -1,0 +1,54 @@
+2021-07-07 steering 3.5 m/s, levels 3.4 4.7 5.6, rain 0.00 0.01 0.00 0.02 mm/h, mean 0.01
+2021-07-15 steering 2.3 m/s, levels 5.1 3.6 2.0, rain 0.05 0.14 0.03 0.05 mm/h, mean 0.07
+2021-07-16 steering 1.6 m/s, levels 4.4 2.5 2.4, rain 0.01 0.02 0.04 0.11 mm/h, mean 0.04
+2021-07-21 steering 5.8 m/s, levels 5.1 6.2 7.0, rain 0.08 0.08 0.30 0.29 mm/h, mean 0.19
+31 nights read; 5 with 0.1 mm/h or more
+  2021-07-01 steering 2.9 m/s, rain 0.15 mm/h
+  2021-07-28 steering 3.7 m/s, rain 0.25 mm/h
+  2021-07-06 steering 4.6 m/s, rain 0.86 mm/h
+  2021-07-21 steering 5.8 m/s, rain 0.19 mm/h
+  2021-07-05 steering 7.5 m/s, rain 0.19 mm/h
+all nights: steering 0.6 to 7.5, median 3.6 m/s
+picked 2021-07-01
+RuntimeError: OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000/wy2021/202107/wrf3d_d01_2021-07-01_00%3A00%3A00.nc.dods?QICE[
+2021-07-01T01 ok, 34 MB, rain mean 0.16 mm, wind max 17 m/s
+2021-07-01T02 ok, 34 MB, rain mean 0.07 mm, wind max 18 m/s
+2021-07-01T03 ok, 34 MB, rain mean 0.07 mm, wind max 17 m/s
+2021-07-01T04 ok, 34 MB, rain mean 0.07 mm, wind max 18 m/s
+2021-07-01T05 ok, 34 MB, rain mean 0.10 mm, wind max 19 m/s
+2021-07-01T06 ok, 34 MB, rain mean 0.10 mm, wind max 20 m/s
+2021-07-01T07 ok, 34 MB, rain mean 0.11 mm, wind max 18 m/s
+2021-07-01T08 ok, 34 MB, rain mean 0.13 mm, wind max 18 m/s
+2021-07-01T09 ok, 34 MB, rain mean 0.17 mm, wind max 20 m/s
+2021-07-01T10 ok, 34 MB, rain mean 0.21 mm, wind max 21 m/s
+2021-07-01T12 ok, 34 MB, rain mean 0.24 mm, wind max 20 m/s
+2021-07-01T11 ok, 34 MB, rain mean 0.28 mm, wind max 20 m/s
+2021-07-01T00 ok, 37 MB, rain mean 0.38 mm, wind max 20 m/s
+00 rho 0.7997 p at 0 m 1016.3 hPa wind 5.2 sst 300.8..302.2 land 11
+01 rho 0.7996 p at 0 m 1016.1 hPa wind 5.3 sst 300.9..302.4 land 11
+02 rho 0.7998 p at 0 m 1016.4 hPa wind 5.4 sst 300.9..302.4 land 11
+03 rho 0.7999 p at 0 m 1016.6 hPa wind 5.5 sst 300.9..302.4 land 11
+04 rho 0.7999 p at 0 m 1016.5 hPa wind 5.7 sst 300.9..302.4 land 11
+05 rho 0.7998 p at 0 m 1016.3 hPa wind 5.8 sst 300.9..302.4 land 11
+06 rho 0.7997 p at 0 m 1016.1 hPa wind 5.7 sst 300.9..302.4 land 11
+07 rho 0.7995 p at 0 m 1015.7 hPa wind 5.6 sst 300.9..302.4 land 11
+08 rho 0.7992 p at 0 m 1015.3 hPa wind 5.6 sst 300.9..302.4 land 11
+09 rho 0.7990 p at 0 m 1015.0 hPa wind 5.5 sst 300.9..302.4 land 11
+10 rho 0.7990 p at 0 m 1014.9 hPa wind 5.5 sst 300.9..302.4 land 11
+11 rho 0.7992 p at 0 m 1015.2 hPa wind 5.5 sst 300.9..302.4 land 11
+12 rho 0.7995 p at 0 m 1015.7 hPa wind 5.4 sst 300.9..302.4 land 11
+model top 18969.217 m, levels at [12.5 38.3 65.7] [17294. 18400.]
+every 1 h, moves at (u, v, mismatch left): [(0, -3, 1, 0.83), (1, -3, -1, 0.8), (2, -4, 1, 0.76), (3, -4, 1, 0.75), (4, -5, 1, 0.7), (5, -3, 1, 0.72), (6, -3, 1, 0.73), (7, -3, 3, 0.73), (8, -3, 3, 0.73), (9, -3, 3, 0.7), (10, -3, 3, 0.71), (11, -3, 1, 0.76)]
+  files 146
+every 3 h, moves at (u, v, mismatch left): [(0, -2, -4, 0.8), (3, -4, 1, 0.78), (6, -2, 1, 0.87), (9, -2, 2, 0.83)]
+  files 146
+model top 18969.217
+decks/inputs_c4_g_comb_h1
+decks/inputs_c4_g_comb_h3
+decks/inputs_c4_g_davies_h1
+decks/inputs_c4_g_davies_h1_big
+decks/inputs_c4_g_davies_h3
+decks/inputs_c4_g_wall_h1
+decks/inputs_c4_g_wall_h3
+decks/inputs_c4_g_wind_h1
+decks/inputs_c4_g_wind_h3

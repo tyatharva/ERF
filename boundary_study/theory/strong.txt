@@ -1,0 +1,22 @@
+d davies  mean over 25 outflow walls and hours: hole -0.03 hPa, rule -0.02, du +0.02 m/s; |hole| within |rule| in 14
+   east   hole  -0.0  -0.0  +0.0  -0.1  -0.0  -0.0  -0.0  -0.0  -0.1  -0.0  -0.1  -0.0 | rule  -0.0  -0.0  -0.1  -0.0  +0.1  +0.0  -0.1  -0.0  -0.1  -0.0  +0.0  +0.1
+   north  hole  -0.1  +0.0  -0.0 | rule  -0.0  -0.1  -0.1
+   south  hole  -0.0  -0.0  -0.0  -0.0  -0.0  -0.0  -0.0  -0.0  -0.0  -0.0 | rule  -0.0  +0.0  -0.0  -0.0  +0.0  -0.0  -0.0  -0.0  +0.0  -0.0
+d strong  mean over 25 outflow walls and hours: hole -0.08 hPa, rule -0.11, du +0.01 m/s; |hole| within |rule| in 20
+   east   hole  -0.1  -0.1  -0.2  -0.1  -0.2  -0.1  -0.1  -0.1  -0.2  -0.0  +0.0  +0.1 | rule  -0.1  -0.0  -0.7  +0.6  +0.2  -0.2  -0.9  -0.3  +0.2  +0.3  +0.8  +0.2
+   north  hole  -0.2  -0.1  -0.1 | rule  -0.0  -0.7  -0.4
+   south  hole  -0.1  -0.1  -0.1  -0.1  -0.1  -0.1  -0.1  -0.0  +0.0  +0.1 | rule  -0.2  -0.3  -0.2  -0.3  +0.0  -0.1  -0.3  -0.5  -0.1  +0.1
+j davies  mean over 24 outflow walls and hours: hole -0.04 hPa, rule -0.05, du +0.07 m/s; |hole| within |rule| in 14
+   east   hole  -0.0  -0.0  -0.0  -0.0  -0.0  +0.0  -0.0  -0.0  -0.0  -0.0  -0.1  -0.1 | rule  -0.0  -0.0  +0.0  +0.1  -0.1  -0.1  -0.1  -0.1  -0.0  +0.0  -0.0  +0.0
+   north  hole  -0.0  -0.1  -0.1  -0.1  -0.1  -0.1  -0.0  -0.0  -0.1  -0.1  -0.0  -0.0 | rule  +0.0  -0.0  -0.0  -0.1  -0.1  -0.1  -0.1  -0.1  -0.1  -0.1  -0.1  -0.1
+j strong  mean over 24 outflow walls and hours: hole -0.34 hPa, rule -0.49, du +0.03 m/s; |hole| within |rule| in 15
+   east   hole  -0.3  -0.4  -0.3  -0.3  -0.3  -0.3  -0.3  -0.4  -0.5  -0.4  -0.4  -0.4 | rule  -0.2  -0.2  -0.1  -0.2  -0.6  -1.0  -0.3  -0.8  -0.3  -0.3  -0.5  -0.5
+   north  hole  -0.3  -0.4  -0.3  -0.3  -0.3  -0.3  -0.3  -0.4  -0.4  -0.4  -0.3  -0.3 | rule  -0.3  -0.4  -0.0  -0.4  -0.7  -0.6  -0.7  -0.8  -0.7  -0.8  -0.7  -0.6
+g davies  mean over 23 outflow walls and hours: hole -0.01 hPa, rule -0.01, du +0.01 m/s; |hole| within |rule| in 13
+   west   hole  -0.0  -0.0  +0.0  -0.0  -0.0  -0.0  +0.0  -0.0  +0.0  -0.0  -0.0  -0.0 | rule  -0.0  -0.0  -0.0  -0.0  -0.0  -0.0  -0.0  -0.0  -0.0  +0.0  -0.0  -0.0
+   south  hole  +0.0  +0.0  +0.0 | rule  +0.0  +0.0  -0.0
+   north  hole  +0.0  +0.0  -0.0  -0.0  +0.0  -0.0  -0.0  -0.0 | rule  +0.0  +0.0  -0.0  -0.0  -0.0  -0.0  -0.0  +0.0
+g strong  mean over 23 outflow walls and hours: hole -0.01 hPa, rule -0.07, du +0.00 m/s; |hole| within |rule| in 19
+   west   hole  +0.0  +0.0  +0.0  +0.1  +0.1  +0.0  -0.0  -0.0  -0.0  -0.2  -0.1  +0.0 | rule  -0.3  -0.0  -0.2  -0.2  +0.1  +0.1  +0.1  -0.1  -0.0  -0.3  -0.1  -0.2
+   south  hole  +0.0  +0.1  +0.0 | rule  +0.1  +0.1  -0.0
+   north  hole  +0.1  +0.0  -0.0  +0.0  +0.0  -0.2  -0.1  +0.0 | rule  +0.2  -0.0  -0.2  -0.3  +0.0  -0.5  +0.2  -0.2

@@ -1,0 +1,3 @@
+NSCBC - Davies                               0.533 and 0.520: gap +0.012, 90% range -0.01 to +0.04, first ahead in 85%
+NSCBC - plain wall                           0.533 and 0.524: gap +0.009, 90% range +0.00 to +0.02, first ahead in 96%
+WRF - NSCBC                                  0.596 and 0.533: gap +0.063, 90% range +0.03 to +0.20, first ahead in 99%

@@ -1,0 +1,14 @@
+run_96_davies_fl exit 0, 382 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_st_big_plain exit 0, 469 s, Coarse STEP 3636 ends. TIME = 10860 DT = 0.4958711518
+run_st_big_storm exit 0, 473 s, Coarse STEP 3636 ends. TIME = 10860 DT = 0.4958711518
+run_st_wall_plain exit 0, 110 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_st_wall_fl_plain exit 0, 107 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_st_wall_storm exit 0, 125 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_st_wall_fl_storm exit 0, 108 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_st_davies_tuned_storm exit 0, 116 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_st_davies_aug_storm exit 0, 115 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_st_char_storm exit 0, 112 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_st_hybrid_storm exit 0, 404 s, Coarse STEP 15216 ends. TIME = 11400 DT = 0.123967788
+run_96_hybrid exit 0, 1412 s, Coarse STEP 15216 ends. TIME = 11400 DT = 0.123967788
+run_96_wall_fl exit 0, 355 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_st_modal_storm exit 0, 394 s, Coarse STEP 15216 ends. TIME = 11400 DT = 0.123967788

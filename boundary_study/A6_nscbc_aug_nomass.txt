@@ -1,0 +1,24 @@
+== nscbc_aug_nomass: exit 0, 1291 s, Coarse STEP 15216 ends. TIME = 11400 DT = 0.123967788
+run_A6_nscbc_aug_nomass
+  t  1.00 h z  1007 m  p/p0 W 0.998 E 1.001 S 1.000 N 0.998 centre 0.999 | whole level min 0.996 max 1.002
+  t  1.00 h z  8984 m  p/p0 W 0.989 E 1.003 S 1.002 N 0.989 centre 0.995 | whole level min 0.983 max 1.007
+  t  1.00 h z 18667 m  p/p0 W 0.990 E 1.000 S 0.989 N 1.002 centre 0.993 | whole level min 0.938 max 1.039
+          max|w| outer 5 cells 3.24, inside 5.84
+  t  2.00 h z  1007 m  p/p0 W 1.004 E 1.007 S 1.006 N 1.004 centre 1.005 | whole level min 1.002 max 1.009
+  t  2.00 h z  8984 m  p/p0 W 1.005 E 1.024 S 1.023 N 1.007 centre 1.013 | whole level min 1.000 max 1.033
+  t  2.00 h z 18667 m  p/p0 W 1.125 E 1.139 S 1.144 N 1.120 centre 1.136 | whole level min 1.102 max 1.169
+          max|w| outer 5 cells 3.26, inside 7.57
+  t  3.00 h z  1007 m  p/p0 W 1.010 E 1.013 S 1.014 N 1.009 centre 1.011 | whole level min 1.006 max 1.015
+  t  3.00 h z  8984 m  p/p0 W 1.020 E 1.044 S 1.042 N 1.022 centre 1.030 | whole level min 1.013 max 1.051
+  t  3.00 h z 18667 m  p/p0 W 1.171 E 1.250 S 1.190 N 1.205 centre 1.209 | whole level min 1.129 max 1.278
+          max|w| outer 5 cells 7.29, inside 7.11
+  t  3.17 h z  1007 m  p/p0 W 1.013 E 1.013 S 1.015 N 1.010 centre 1.013 | whole level min 1.009 max 1.016
+  t  3.17 h z  8984 m  p/p0 W 1.032 E 1.043 S 1.049 N 1.026 centre 1.036 | whole level min 1.019 max 1.051
+  t  3.17 h z 18667 m  p/p0 W 1.252 E 1.240 S 1.245 N 1.231 centre 1.239 | whole level min 1.211 max 1.271
+          max|w| outer 5 cells 9.14, inside 8.32
+hours 0-3, 5776 interior cells, MRMS mean 3.633 mm
+run                          bias    corr   c.d02  >10mm   FSS1   FSS5  FSS10
+nscbc_aug_nomass             0.92  +0.482  +0.450   7.1%   88.9   71.7   16.0
+WRF d02                      1.09  +0.596  +1.000   4.6%   95.4   87.3   24.8
+HRRR                         1.18  +0.684  +0.559   4.6%   96.9   80.1   34.0
+MRMS                         1.00  +1.000  +0.596   0.8%  100.0  100.0  100.0

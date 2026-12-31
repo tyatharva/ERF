@@ -1,0 +1,7 @@
+august     Davies, as in August               match 0.38, amount 1.35 x  max 123
+august     NSCBC, as in August                match 0.53, amount 1.24 x  max 20
+august     Radar (MRMS)                       mean 3.6 mm  max 13
+august     Davies, buoyancy fixed             match 0.54, amount 0.80 x  max 713
+august     NSCBC, buoyancy fixed              match 0.58, amount 1.04 x  max 18
+august     Nested WRF                         match 0.60, amount 1.09 x  max 17
+wrote figs/august.png

@@ -1,0 +1,3 @@
+run_96_nscbc_char exit 0, 373 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_96_nscbc_aug exit 0, 413 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_96_davies_aug exit 0, 387 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518

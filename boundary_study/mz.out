@@ -1,0 +1,10 @@
+dav_SW exit 0 t/mz_dav_SW/plt00200
+dav_MZ exit 0 t/mz_dav_MZ/plt00200
+moist_MZ exit 0 t/mz_moist_MZ/plt00200
+wall_MZ exit 0 t/mz_wall_MZ/plt00200
+times [554.504150390625, 554.504150390625, 554.504150390625, 554.504150390625]
+default off = same: SW - MZ rms u 0.0002 m/s, theta 0.0003 K, qv 1.6e-07
+x_velocity outer 5 cells: moisture-only against Davies 0.1155, against plain wall 0.0240 | Davies against plain wall 0.1184
+y_velocity outer 5 cells: moisture-only against Davies 0.1640, against plain wall 0.0263 | Davies against plain wall 0.1772
+theta      outer 5 cells: moisture-only against Davies 0.0301, against plain wall 0.0236 | Davies against plain wall 0.0386
+qv         outer 5 cells: moisture-only against Davies 0.0077, against plain wall 0.0413 | Davies against plain wall 0.0422

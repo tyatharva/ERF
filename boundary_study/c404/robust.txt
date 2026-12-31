@@ -1,0 +1,110 @@
+EVALUATION CASES
+ strong zone - Davies
+  wind, middle                     -7.5%  t p 0.0000  rank p 0.0156  positive in 0 of 7
+  theta, middle                    -6.0%  t p 0.0001  rank p 0.0156  positive in 0 of 7
+  vapour, middle                   -6.1%  t p 0.0024  rank p 0.0156  positive in 0 of 7
+  wind, outer                     -61.8%  t p 0.0000  rank p 0.0156  positive in 0 of 7
+  theta, outer                    -62.2%  t p 0.0000  rank p 0.0156  positive in 0 of 7
+  vapour, outer                   -65.5%  t p 0.0000  rank p 0.0156  positive in 0 of 7
+  wind, middle, hours 1 to 6       -4.6%  t p 0.0322  rank p 0.0469  positive in 1 of 7
+  wind, middle, hours 7 to 12      -9.5%  t p 0.0002  rank p 0.0156  positive in 0 of 7
+ plain wall - Davies
+  wind, middle                    +10.2%  t p 0.0002  rank p 0.0156  positive in 7 of 7
+  theta, middle                   +11.4%  t p 0.0030  rank p 0.0156  positive in 7 of 7
+  vapour, middle                   +2.8%  t p 0.2118  rank p 0.2969  positive in 6 of 7
+  wind, outer                     +32.1%  t p 0.0000  rank p 0.0156  positive in 7 of 7
+  theta, outer                    +46.1%  t p 0.0001  rank p 0.0156  positive in 7 of 7
+  vapour, outer                   +32.4%  t p 0.0000  rank p 0.0156  positive in 7 of 7
+  wind, middle, hours 1 to 6       +7.3%  t p 0.0302  rank p 0.0156  positive in 7 of 7
+  wind, middle, hours 7 to 12     +13.2%  t p 0.0003  rank p 0.0156  positive in 7 of 7
+ characteristic - Davies
+  wind, middle                     +9.7%  t p 0.0043  rank p 0.0312  positive in 6 of 6
+  theta, middle                    +5.7%  t p 0.0046  rank p 0.0312  positive in 6 of 6
+  vapour, middle                   +4.2%  t p 0.0087  rank p 0.0312  positive in 6 of 6
+  wind, outer                     +36.1%  t p 0.0002  rank p 0.0312  positive in 6 of 6
+  theta, outer                    +37.4%  t p 0.0116  rank p 0.0312  positive in 6 of 6
+  vapour, outer                   +31.1%  t p 0.0000  rank p 0.0312  positive in 6 of 6
+  wind, middle, hours 1 to 6       +6.1%  t p 0.0084  rank p 0.0312  positive in 6 of 6
+  wind, middle, hours 7 to 12     +12.4%  t p 0.0086  rank p 0.0312  positive in 6 of 6
+ characteristic - plain
+  wind, middle                     -0.1%  t p 0.9605  rank p 0.8438  positive in 2 of 6
+  theta, middle                    -3.5%  t p 0.1576  rank p 0.1562  positive in 2 of 6
+  vapour, middle                   +2.2%  t p 0.2754  rank p 0.3125  positive in 4 of 6
+  wind, outer                      +4.6%  t p 0.2746  rank p 0.3125  positive in 5 of 6
+  theta, outer                     -6.5%  t p 0.5885  rank p 0.4375  positive in 2 of 6
+  vapour, outer                    -1.1%  t p 0.2461  rank p 0.4375  positive in 3 of 6
+  wind, middle, hours 1 to 6       -0.3%  t p 0.8756  rank p 0.5625  positive in 4 of 6
+  wind, middle, hours 7 to 12      -1.0%  t p 0.8218  rank p 1.0000  positive in 3 of 6
+ 3-hourly - hourly
+  wind, middle                    +34.0%  t p 0.0031  rank p 0.0156  positive in 7 of 7
+  theta, middle                   +19.8%  t p 0.0013  rank p 0.0156  positive in 7 of 7
+  vapour, middle                  +18.1%  t p 0.0046  rank p 0.0156  positive in 7 of 7
+  wind, outer                     +64.7%  t p 0.0000  rank p 0.0156  positive in 7 of 7
+  theta, outer                    +46.5%  t p 0.0000  rank p 0.0156  positive in 7 of 7
+  vapour, outer                   +49.0%  t p 0.0002  rank p 0.0156  positive in 7 of 7
+  wind, middle, hours 1 to 6      +36.5%  t p 0.0097  rank p 0.0156  positive in 7 of 7
+  wind, middle, hours 7 to 12     +38.3%  t p 0.0048  rank p 0.0156  positive in 7 of 7
+ blended - moved
+  wind, middle                     +7.2%  t p 0.0735  rank p 0.1094  positive in 5 of 7
+  theta, middle                    +4.2%  t p 0.0402  rank p 0.0781  positive in 5 of 7
+  vapour, middle                   +4.6%  t p 0.0380  rank p 0.0781  positive in 5 of 7
+  wind, outer                     +10.1%  t p 0.0222  rank p 0.0469  positive in 6 of 7
+  theta, outer                     +4.9%  t p 0.0277  rank p 0.0781  positive in 5 of 7
+  vapour, outer                    +6.9%  t p 0.0593  rank p 0.0781  positive in 6 of 7
+  wind, middle, hours 1 to 6       +5.7%  t p 0.0684  rank p 0.0781  positive in 6 of 7
+  wind, middle, hours 7 to 12      +7.7%  t p 0.0884  rank p 0.1094  positive in 5 of 7
+ALL CASES
+ strong zone - Davies
+  wind, middle                     -7.3%  t p 0.0000  rank p 0.0020  positive in 0 of 10
+  theta, middle                    -6.0%  t p 0.0000  rank p 0.0020  positive in 0 of 10
+  vapour, middle                   -6.6%  t p 0.0001  rank p 0.0020  positive in 0 of 10
+  wind, outer                     -61.8%  t p 0.0000  rank p 0.0020  positive in 0 of 10
+  theta, outer                    -62.3%  t p 0.0000  rank p 0.0020  positive in 0 of 10
+  vapour, outer                   -65.7%  t p 0.0000  rank p 0.0020  positive in 0 of 10
+  wind, middle, hours 1 to 6       -4.5%  t p 0.0081  rank p 0.0137  positive in 1 of 10
+  wind, middle, hours 7 to 12      -9.2%  t p 0.0000  rank p 0.0020  positive in 0 of 10
+ plain wall - Davies
+  wind, middle                     +9.3%  t p 0.0000  rank p 0.0020  positive in 10 of 10
+  theta, middle                   +11.6%  t p 0.0007  rank p 0.0020  positive in 10 of 10
+  vapour, middle                   +3.0%  t p 0.0629  rank p 0.0840  positive in 9 of 10
+  wind, outer                     +32.7%  t p 0.0000  rank p 0.0020  positive in 10 of 10
+  theta, outer                    +47.7%  t p 0.0000  rank p 0.0020  positive in 10 of 10
+  vapour, outer                   +33.3%  t p 0.0000  rank p 0.0020  positive in 10 of 10
+  wind, middle, hours 1 to 6       +6.9%  t p 0.0036  rank p 0.0020  positive in 10 of 10
+  wind, middle, hours 7 to 12     +11.6%  t p 0.0001  rank p 0.0020  positive in 10 of 10
+ characteristic - Davies
+  wind, middle                     +8.2%  t p 0.0005  rank p 0.0039  positive in 9 of 9
+  theta, middle                    +5.6%  t p 0.0003  rank p 0.0039  positive in 9 of 9
+  vapour, middle                   +4.3%  t p 0.0002  rank p 0.0039  positive in 9 of 9
+  wind, outer                     +35.1%  t p 0.0000  rank p 0.0039  positive in 9 of 9
+  theta, outer                    +35.1%  t p 0.0006  rank p 0.0039  positive in 9 of 9
+  vapour, outer                   +32.1%  t p 0.0000  rank p 0.0039  positive in 9 of 9
+  wind, middle, hours 1 to 6       +5.7%  t p 0.0003  rank p 0.0039  positive in 9 of 9
+  wind, middle, hours 7 to 12     +10.1%  t p 0.0020  rank p 0.0039  positive in 9 of 9
+ characteristic - plain
+  wind, middle                     -0.7%  t p 0.6443  rank p 0.4961  positive in 3 of 9
+  theta, middle                    -4.6%  t p 0.0887  rank p 0.0742  positive in 2 of 9
+  vapour, middle                   +1.8%  t p 0.1591  rank p 0.0977  positive in 7 of 9
+  wind, outer                      +2.8%  t p 0.3160  rank p 0.4258  positive in 6 of 9
+  theta, outer                    -11.3%  t p 0.2193  rank p 0.0977  positive in 2 of 9
+  vapour, outer                    -1.2%  t p 0.0928  rank p 0.2031  positive in 4 of 9
+  wind, middle, hours 1 to 6       -0.5%  t p 0.6460  rank p 1.0000  positive in 5 of 9
+  wind, middle, hours 7 to 12      -1.5%  t p 0.6116  rank p 0.7344  positive in 4 of 9
+ 3-hourly - hourly
+  wind, middle                    +32.9%  t p 0.0001  rank p 0.0020  positive in 10 of 10
+  theta, middle                   +22.1%  t p 0.0000  rank p 0.0020  positive in 10 of 10
+  vapour, middle                  +18.0%  t p 0.0002  rank p 0.0020  positive in 10 of 10
+  wind, outer                     +65.0%  t p 0.0000  rank p 0.0020  positive in 10 of 10
+  theta, outer                    +50.3%  t p 0.0000  rank p 0.0020  positive in 10 of 10
+  vapour, outer                   +48.2%  t p 0.0000  rank p 0.0020  positive in 10 of 10
+  wind, middle, hours 1 to 6      +34.3%  t p 0.0007  rank p 0.0020  positive in 10 of 10
+  wind, middle, hours 7 to 12     +36.6%  t p 0.0003  rank p 0.0020  positive in 10 of 10
+ blended - moved
+  wind, middle                     +7.5%  t p 0.0147  rank p 0.0273  positive in 8 of 10
+  theta, middle                    +4.6%  t p 0.0065  rank p 0.0195  positive in 8 of 10
+  vapour, middle                   +5.3%  t p 0.0052  rank p 0.0137  positive in 8 of 10
+  wind, outer                     +10.3%  t p 0.0033  rank p 0.0098  positive in 9 of 10
+  theta, outer                     +5.8%  t p 0.0050  rank p 0.0195  positive in 8 of 10
+  vapour, outer                    +8.0%  t p 0.0074  rank p 0.0137  positive in 9 of 10
+  wind, middle, hours 1 to 6       +6.8%  t p 0.0118  rank p 0.0137  positive in 9 of 10
+  wind, middle, hours 7 to 12      +7.6%  t p 0.0227  rank p 0.0371  positive in 7 of 10

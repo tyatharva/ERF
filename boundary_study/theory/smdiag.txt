@@ -1,0 +1,18 @@
+run_rp_g_davies_diag steps 14436 | states with old SM > 1.5: 299
+  shear number GM: largest 8.41e-08 (single-precision floor 1.19e-07) | GH 0.037 to 0.2 | levels 1 to 16
+  old SM > 10: 29, > 100: 2, > 1000: 0, largest 218 | fixed formula, same states: largest SM 0.823
+  all steps: median change of the possible step -0.008%; steps in which it fell by over 10%: 0
+  the 12 strongest: step, cell, old SM, mixing m2/s, fixed SM, possible step before and after
+     9121 (62, 4, 8)      217.8  2.704e+04  0.554 |   68.7 ->   68.5 s
+     6170 (41,60, 8)      145.3   1.85e+04  0.740 |   39.6 ->   39.7 s
+     2820 (40,53,10)      82.01  1.735e+04  0.532 |  109.6 ->  109.5 s
+     3670 (19,27, 9)      59.06  1.548e+04  0.521 |  107.2 ->  107.0 s
+     3767 (22,59,13)       65.5  1.237e+04  0.408 |   99.9 ->  100.0 s
+     9826 (30,33,10)      73.67       8076  0.649 |   42.3 ->   42.3 s
+     8869 (46,15,14)      44.61       6400  0.637 |   87.0 ->   87.3 s
+    12590 ( 3,54,11)      55.21       6344  0.659 |   27.5 ->   27.4 s
+     9277 (13,31,13)      35.77       4429  0.395 |   52.7 ->   52.6 s
+    11672 (38,20,11)      34.87       4255  0.586 |   38.1 ->   38.1 s
+     5465 (32,59,12)      23.22       3986  0.424 |   50.1 ->   50.2 s
+     1889 ( 8,61,13)      11.45       3213  0.608 |   94.9 ->   94.6 s
+  steps that fell by over 10%, and the strongest mixing in the two steps before:

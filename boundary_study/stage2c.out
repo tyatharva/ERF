@@ -1,0 +1,5 @@
+run_c4_d_dfull_h1 exit 0, 342 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_j_dfull_h1 exit 0, 367 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_d_dfull_h3 exit 0, 366 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_j_dfull_h3 exit 0, 344 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518
+run_c4_g_dfull_h1 exit 0, 344 s, Coarse STEP 14436 ends. TIME = 43260 DT = 0.4958711518

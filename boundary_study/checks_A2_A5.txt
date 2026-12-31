@@ -1,0 +1,288 @@
+=== A2
+-- up1: exit 0, Coarse STEP 100 ends. TIME = 63.62603221 DT = 0.75, 11 s
+-- up2: exit 0, Coarse STEP 100 ends. TIME = 63.62603221 DT = 0.75, 11 s
+-- a2_8: exit 0, Coarse STEP 100 ends. TIME = 63.62603221 DT = 0.75, 11 s
+-- a2_11: exit 0, , 2 s
+DIFFERENT 21 fields t/up1/plt00100 t/up2/plt00100
+   density        max diff 6.318e-06 of max 1.236e+00
+   precip_accum   max diff 2.295e-06 of max 8.808e-01
+   pressure       max diff 1.641e-01 of max 1.022e+05
+   qc             max diff 2.779e-07 of max 1.058e-03
+   qgraup         max diff 4.964e-10 of max 3.929e-07
+   qi             max diff 8.138e-09 of max 9.702e-06
+   qrain          max diff 4.290e-08 of max 1.273e-03
+   qsnow          max diff 1.230e-09 of max 9.170e-07
+   qv             max diff 7.299e-06 of max 8.921e-03
+   rain_accum     max diff 2.295e-06 of max 8.808e-01
+   rhotheta       max diff 3.876e-03 of max 3.494e+02
+   temp           max diff 1.709e-03 of max 2.891e+02
+   theta          max diff 1.740e-03 of max 4.631e+02
+   vorticity_x    max diff 1.311e-05 of max 1.762e-02
+   vorticity_y    max diff 1.849e-05 of max 3.649e-02
+   vorticity_z    max diff 1.624e-07 of max 2.862e-03
+   x_velocity     max diff 7.925e-04 of max 5.120e+01
+   y_velocity     max diff 4.826e-04 of max 3.114e+01
+   z_velocity     max diff 5.607e-04 of max 3.816e+00
+DIFFERENT 21 fields t/up1/plt00100 t/a2_8/plt00100
+   density        max diff 6.199e-06 of max 1.236e+00
+   precip_accum   max diff 1.401e-06 of max 8.808e-01
+   pressure       max diff 1.797e-01 of max 1.022e+05
+   qc             max diff 2.702e-07 of max 1.058e-03
+   qgraup         max diff 2.406e-10 of max 3.929e-07
+   qi             max diff 1.113e-08 of max 9.702e-06
+   qrain          max diff 4.910e-08 of max 1.273e-03
+   qsnow          max diff 1.230e-09 of max 9.170e-07
+   qv             max diff 7.810e-06 of max 8.921e-03
+   rain_accum     max diff 1.401e-06 of max 8.808e-01
+   rhotheta       max diff 4.089e-03 of max 3.494e+02
+   temp           max diff 1.923e-03 of max 2.891e+02
+   theta          max diff 2.014e-03 of max 4.631e+02
+   vorticity_x    max diff 1.486e-05 of max 1.762e-02
+   vorticity_y    max diff 1.779e-05 of max 3.649e-02
+   vorticity_z    max diff 1.644e-07 of max 2.862e-03
+   x_velocity     max diff 8.008e-04 of max 5.120e+01
+   y_velocity     max diff 5.045e-04 of max 3.114e+01
+   z_velocity     max diff 5.620e-04 of max 3.816e+00
+t/a2_11/plt00000 t = 0.00 s
+  theta   frame max 4.6308e+02 model max 4.6308e+02 | max diff: edge 1.21e-04 interior 1.27e-04 | frame A-B at edge 6.84e+00
+  qv      frame max 8.9322e-03 model max 8.9322e-03 | max diff: edge 2.07e-09 interior 2.44e-09 | frame A-B at edge 3.21e-03
+  qc      frame max 1.1657e-03 model max 1.1657e-03 | max diff: edge 6.87e-10 interior 5.04e-10 | frame A-B at edge 1.11e-03
+  qrain   frame max 1.4033e-03 model max 1.4033e-03 | max diff: edge 2.53e-10 interior 3.17e-10 | frame A-B at edge 1.13e-03
+  qi      frame max 1.4295e-05 model max 1.4295e-05 | max diff: edge 9.15e-12 interior 2.75e-11 | frame A-B at edge 2.62e-05
+  qsnow   frame max 3.3888e-03 model max 3.3888e-03 | max diff: edge 1.98e-09 interior 1.43e-09 | frame A-B at edge 3.23e-03
+  qgraup  frame max 1.1394e-03 model max 1.1394e-03 | max diff: edge 2.76e-10 interior 2.93e-10 | frame A-B at edge 9.28e-04
+=== A3
+-- a3_off: exit 0, Coarse STEP 100 ends. TIME = 63.62603221 DT = 0.75, 11 s
+DIFFERENT 21 fields t/up1/plt00100 t/a3_off/plt00100
+   density        max diff 8.702e-06 of max 1.236e+00
+   precip_accum   max diff 1.326e-06 of max 8.808e-01
+   pressure       max diff 1.719e-01 of max 1.022e+05
+   qc             max diff 2.551e-07 of max 1.058e-03
+   qgraup         max diff 2.886e-10 of max 3.929e-07
+   qi             max diff 2.912e-08 of max 9.702e-06
+   qrain          max diff 4.098e-08 of max 1.273e-03
+   qsnow          max diff 4.704e-10 of max 9.170e-07
+   qv             max diff 9.470e-06 of max 8.921e-03
+   rain_accum     max diff 1.326e-06 of max 8.808e-01
+   rhotheta       max diff 4.669e-03 of max 3.494e+02
+   temp           max diff 2.228e-03 of max 2.891e+02
+   theta          max diff 2.350e-03 of max 4.631e+02
+   vorticity_x    max diff 1.152e-05 of max 1.762e-02
+   vorticity_y    max diff 1.443e-05 of max 3.649e-02
+   vorticity_z    max diff 1.532e-07 of max 2.862e-03
+   x_velocity     max diff 6.502e-04 of max 5.120e+01
+   y_velocity     max diff 4.568e-04 of max 3.114e+01
+   z_velocity     max diff 5.362e-04 of max 3.816e+00
+-- a3_mid: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 20 s
+-- a3_200: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 21 s
+t/a3_200/plt00200 t = 138.6 s
+  density             0.10949       1.2358 
+  precip_accum              0       1.5946 
+  pres_hse             6715.9   1.0207e+05 
+  pressure             6692.9   1.0212e+05 
+  qc                        0   0.00096292 
+  qgraup                    0    0.0010825 
+  qi                        0   2.6922e-06 
+  qrain                     0   0.00092298 
+  qsnow                     0    0.0037918 
+  qv                2.816e-06    0.0088998 
+  rain_accum                0       1.5946 
+  rhotheta             50.498       349.38 
+  temp                 210.03       289.14 
+  theta                282.24       463.09 
+  vorticity_x       -0.022167     0.015428 
+  vorticity_y       -0.012699     0.036736 
+  vorticity_z      -0.0017689    0.0029315 
+  x_velocity          -7.6261       51.643 
+  y_velocity          -3.5297       31.267 
+  z_phys                 12.5        18667 
+  z_velocity          -1.5734        3.021 
+PASS all finite
+t/a3_mid/plt00000 t = 0.00 s
+  theta   frame max 4.6308e+02 model max 4.6308e+02 | max diff: edge 1.21e-04 interior 1.27e-04 | frame A-B at edge 1.22e+01
+  qv      frame max 8.9322e-03 model max 8.9322e-03 | max diff: edge 2.07e-09 interior 2.44e-09 | frame A-B at edge 5.26e-03
+t/a3_mid/plt00200 t = 138.63 s
+  theta   frame max 4.6386e+02 model max 4.6366e+02 | max diff: edge 5.47e-01 interior 7.60e+00 | frame A-B at edge 1.22e+01
+  qv      frame max 8.2793e-03 model max 8.8305e-03 | max diff: edge 2.06e-04 interior 3.20e-03 | frame A-B at edge 5.26e-03
+=== A45
+-- a45_off: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 21 s
+DIFFERENT 21 fields t/a3_200/plt00200 t/a45_off/plt00200
+   density        max diff 1.013e-05 of max 1.236e+00
+   precip_accum   max diff 7.391e-06 of max 1.595e+00
+   pressure       max diff 2.109e-01 of max 1.021e+05
+   qc             max diff 1.219e-06 of max 9.629e-04
+   qgraup         max diff 1.022e-06 of max 1.082e-03
+   qi             max diff 3.343e-07 of max 2.692e-06
+   qrain          max diff 1.087e-07 of max 9.230e-04
+   qsnow          max diff 6.540e-07 of max 3.792e-03
+   qv             max diff 8.497e-06 of max 8.900e-03
+   rain_accum     max diff 2.968e-05 of max 1.595e+00
+   rhotheta       max diff 4.700e-03 of max 3.494e+02
+   temp           max diff 3.143e-03 of max 2.891e+02
+   theta          max diff 3.296e-03 of max 4.631e+02
+   vorticity_x    max diff 3.036e-05 of max 2.217e-02
+   vorticity_y    max diff 4.738e-05 of max 3.674e-02
+   vorticity_z    max diff 3.788e-07 of max 2.932e-03
+   x_velocity     max diff 2.278e-03 of max 5.164e+01
+   y_velocity     max diff 1.290e-03 of max 3.127e+01
+   z_velocity     max diff 7.931e-04 of max 3.021e+00
+-- a45_davies_aug: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 21 s
+t/a45_davies_aug/plt00200 t = 138.6 s
+  density            0.081442       1.2312 
+  precip_accum              0       1.5946 
+  pres_hse             6715.9   1.0207e+05 
+  pressure             4432.8   1.0212e+05 
+  qc                        0   0.00096776 
+  qgraup                    0    0.0010825 
+  qi                        0   1.9076e-05 
+  qrain                     0   0.00092298 
+  qsnow                     0    0.0038743 
+  qv               2.8163e-06    0.0088999 
+  rain_accum                0       1.5946 
+  rhotheta             37.623       349.32 
+  temp                 189.65       289.14 
+  theta                282.26       463.09 
+  vorticity_x       -0.022166     0.022138 
+  vorticity_y       -0.012699     0.036742 
+  vorticity_z      -0.0017689    0.0029314 
+  x_velocity           -7.626       51.733 
+  y_velocity          -4.7807       33.241 
+  z_phys                 12.5        18667 
+  z_velocity          -7.1513       3.0396 
+PASS all finite
+ TIME= 0 excess[%]= 46.78120156 net outflow[%/h]= 2.110420045 du wanted= 1101.179091 applied= 2
+ TIME= 0 excess[%]= 0.4147234193 net outflow[%/h]= 0.1986862615 du wanted= 9.715897023 applied= 2
+ TIME= 0.402978773 excess[%]= 0.4141453931 net outflow[%/h]= 0.1854571665 du wanted= 9.710049122 applied= 2
+ TIME= 2.24053038 excess[%]= 0.4115346976 net outflow[%/h]= 0.1260140744 du wanted= 9.683734854 applied= 2
+ TIME= 10.75103221 excess[%]= 0.3998458625 net outflow[%/h]= -0.1057102112 du wanted= 9.542021003 applied= 2
+ TIME= 138.6260322 excess[%]= 0.2502234247 net outflow[%/h]= -0.9792583492 du wanted= 6.424371544 applied= 2
+-- a45_wall_only: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 20 s
+t/a45_wall_only/plt00200 t = 138.6 s
+  density            0.096111       1.2308 
+  precip_accum              0       1.5946 
+  pres_hse             6715.9   1.0207e+05 
+  pressure             5583.3   1.0212e+05 
+  qc                        0    0.0010344 
+  qgraup                    0    0.0011004 
+  qi                        0   1.4242e-05 
+  qrain                     0   0.00092298 
+  qsnow                     0     0.003865 
+  qv               2.8188e-06    0.0089171 
+  rain_accum                0       1.5946 
+  rhotheta             44.365       349.36 
+  temp                 202.41       289.14 
+  theta                282.16       463.03 
+  vorticity_x       -0.022171     0.022226 
+  vorticity_y       -0.012949     0.040887 
+  vorticity_z      -0.0017689    0.0031315 
+  x_velocity          -7.8424       52.685 
+  y_velocity          -5.0202       33.506 
+  z_phys                 12.5        18667 
+  z_velocity          -2.7216       2.9806 
+PASS all finite
+ TIME= 0 excess[%]= 46.78120156 net outflow[%/h]= 2.110420045 du wanted= 1101.179091 applied= 2
+ TIME= 0 excess[%]= 0.4147234193 net outflow[%/h]= 0.1986862615 du wanted= 9.715897023 applied= 2
+ TIME= 0.402978773 excess[%]= 0.4141454509 net outflow[%/h]= 0.1854589132 du wanted= 9.710049491 applied= 2
+ TIME= 2.24053038 excess[%]= 0.4115352843 net outflow[%/h]= 0.12616711 du wanted= 9.68365959 applied= 2
+ TIME= 10.75103221 excess[%]= 0.3998365845 net outflow[%/h]= -0.0899169779 du wanted= 9.532355783 applied= 2
+ TIME= 138.6260322 excess[%]= 0.2323497157 net outflow[%/h]= -0.2894126582 du wanted= 5.644172707 applied= 2
+-- a45_open_outflow: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 20 s
+t/a45_open_outflow/plt00200 t = 138.6 s
+  density            0.064534       1.2308 
+  precip_accum              0       1.5946 
+  pres_hse             6715.9   1.0207e+05 
+  pressure               3198   1.0212e+05 
+  qc                        0    0.0011013 
+  qgraup                    0    0.0011002 
+  qi                        0   3.7621e-05 
+  qrain                     0   0.00092298 
+  qsnow                     0    0.0033482 
+  qv               2.1746e-07    0.0089339 
+  rain_accum                0       1.5946 
+  rhotheta             29.797       349.39 
+  temp                 172.67       289.13 
+  theta                282.27       461.88 
+  vorticity_x       -0.022168      0.01543 
+  vorticity_y       -0.012947     0.040923 
+  vorticity_z       -0.001769    0.0031273 
+  x_velocity          -7.6259       76.177 
+  y_velocity           -3.443       68.482 
+  z_phys                 12.5        18667 
+  z_velocity          -5.9939       17.909 
+PASS all finite
+ TIME= 0 excess[%]= 46.78120156 net outflow[%/h]= 2.176723348 du wanted= 1101.073811 applied= 2
+ TIME= 0 excess[%]= 0.4147234193 net outflow[%/h]= 0.26492265 du wanted= 9.688797486 applied= 2
+ TIME= 0.402978773 excess[%]= 0.4141381 net outflow[%/h]= 0.2529192803 du wanted= 9.683019747 applied= 2
+ TIME= 2.24053038 excess[%]= 0.411467142 net outflow[%/h]= 0.3283465247 du wanted= 9.602329644 applied= 2
+ TIME= 10.75103221 excess[%]= 0.3969064575 net outflow[%/h]= 2.696818681 du wanted= 8.370108832 applied= 2
+ TIME= 138.6260322 excess[%]= 0.05611919952 net outflow[%/h]= 4.713849811 du wanted= -0.5328713346 applied= -0.5328713059
+-- a45_nscbc_aug: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 20 s
+t/a45_nscbc_aug/plt00200 t = 138.6 s
+  density            0.064532       1.2308 
+  precip_accum              0       1.5946 
+  pres_hse             6715.9   1.0207e+05 
+  pressure             3197.9   1.0212e+05 
+  qc                        0    0.0011011 
+  qgraup                    0    0.0011002 
+  qi                        0    3.754e-05 
+  qrain                     0   0.00092298 
+  qsnow                     0    0.0033483 
+  qv               2.1739e-07     0.008951 
+  rain_accum                0       1.5946 
+  rhotheta             29.796       349.39 
+  temp                 172.66        289.2 
+  theta                282.27       461.88 
+  vorticity_x       -0.022169     0.015427 
+  vorticity_y       -0.012958     0.040922 
+  vorticity_z      -0.0017689    0.0031273 
+  x_velocity          -7.6245       76.181 
+  y_velocity          -3.4346       68.488 
+  z_phys                 12.5        18667 
+  z_velocity          -5.9941        17.91 
+PASS all finite
+ TIME= 0 excess[%]= 46.78120156 net outflow[%/h]= 2.179493467 du wanted= 1101.073347 applied= 2
+ TIME= 0 excess[%]= 0.4147234193 net outflow[%/h]= 0.2677368306 du wanted= 9.687690867 applied= 2
+ TIME= 0.402978773 excess[%]= 0.4141379836 net outflow[%/h]= 0.2529240334 du wanted= 9.683015123 applied= 2
+ TIME= 2.24053038 excess[%]= 0.4114664391 net outflow[%/h]= 0.3283715344 du wanted= 9.602303188 applied= 2
+ TIME= 10.75103221 excess[%]= 0.3969025547 net outflow[%/h]= 2.696745406 du wanted= 8.370045837 applied= 2
+ TIME= 138.6260322 excess[%]= 0.05610738252 net outflow[%/h]= 4.715316768 du wanted= -0.5338207758 applied= -0.5338207483
+-- a45_nscbc_char: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 21 s
+t/a45_nscbc_char/plt00200 t = 138.6 s
+  density            0.081411       1.2308 
+  precip_accum              0       1.5946 
+  pres_hse             6715.9   1.0207e+05 
+  pressure             4428.8   1.0212e+05 
+  qc                        0    0.0010365 
+  qgraup                    0    0.0011032 
+  qi                        0   2.5709e-05 
+  qrain                     0   0.00092298 
+  qsnow                     0    0.0033483 
+  qv               2.8219e-06    0.0089511 
+  rain_accum                0       1.5946 
+  rhotheta             37.599        349.5 
+  temp                 189.55        289.2 
+  theta                282.18       462.83 
+  vorticity_x       -0.022187     0.015429 
+  vorticity_y       -0.012958     0.040938 
+  vorticity_z      -0.0017689    0.0031245 
+  x_velocity          -7.6968       58.658 
+  y_velocity           -3.418       42.594 
+  z_phys                 12.5        18667 
+  z_velocity          -3.2659       6.8694 
+PASS all finite
+ TIME= 0 excess[%]= 46.78120156 net outflow[%/h]= 1.255592661 du wanted= 1107.379324 applied= 2
+ TIME= 0 excess[%]= 0.4147234193 net outflow[%/h]= -0.6567045269 du wanted= 10.13810959 applied= 2
+ TIME= 0.402978773 excess[%]= 0.4142481947 net outflow[%/h]= -0.6928590306 du wanted= 10.15139298 applied= 2
+ TIME= 2.24053038 excess[%]= 0.4120884398 net outflow[%/h]= -0.6556115498 du wanted= 10.09473109 applied= 2
+ TIME= 10.75103221 excess[%]= 0.4007606466 net outflow[%/h]= 0.8275105932 du wanted= 9.270002308 applied= 2
+ TIME= 138.6260322 excess[%]= 0.07336299331 net outflow[%/h]= 3.317219966 du wanted= 0.4351243279 applied= 0.4351243377
+wall_only
+xlo: inflow 100% |theta-data| 0.031 |theta-interior| 0.046   outflow   0% |theta-data| - |theta-interior| -
+xhi: inflow   0% |theta-data| - |theta-interior| -   outflow 100% |theta-data| 0.277 |theta-interior| 0.163
+ylo: inflow  91% |theta-data| 0.046 |theta-interior| 0.043   outflow   5% |theta-data| 0.077 |theta-interior| 0.033
+yhi: inflow   0% |theta-data| - |theta-interior| -   outflow 100% |theta-data| 0.249 |theta-interior| 0.116
+nscbc_aug
+xlo: inflow 100% |theta-data| 0.089 |theta-interior| 0.034   outflow   0% |theta-data| - |theta-interior| -
+xhi: inflow   0% |theta-data| - |theta-interior| -   outflow 100% |theta-data| 0.098 |theta-interior| 0.052
+ylo: inflow  91% |theta-data| 0.056 |theta-interior| 0.028   outflow   3% |theta-data| 0.012 |theta-interior| 0.011
+yhi: inflow   0% |theta-data| - |theta-interior| -   outflow 100% |theta-data| 0.111 |theta-interior| 0.093

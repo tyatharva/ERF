@@ -1,0 +1,3 @@
+run_landb3_wm exit 0, 111 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_96_wm exit 0, 401 s, Coarse STEP 3816 ends. TIME = 11400 DT = 0.4958711518
+run_s2_wm_48 exit 0, 423 s, Coarse STEP 13236 ends. TIME = 39660 DT = 0.4958711518

@@ -1,0 +1,41 @@
+2021-07-01 steering 2.9 m/s, levels 4.1 3.5 5.7, rain 0.01 0.12 0.22 0.24 mm/h, mean 0.15
+2021-07-02 steering 2.0 m/s, levels 4.0 0.6 3.0, rain 0.06 0.07 0.10 0.03 mm/h, mean 0.07
+2021-07-03 steering 4.8 m/s, levels 6.2 6.2 2.1, rain 0.01 0.00 0.00 0.00 mm/h, mean 0.00
+2021-07-04 steering 6.1 m/s, levels 5.8 7.0 6.5, rain 0.00 0.00 0.02 0.20 mm/h, mean 0.06
+2021-07-13 steering 4.0 m/s, levels 6.7 5.0 3.5, rain 0.04 0.01 0.01 0.02 mm/h, mean 0.02
+2021-07-14 steering 4.9 m/s, levels 8.0 5.7 2.6, rain 0.03 0.03 0.15 0.15 mm/h, mean 0.09
+2021-07-15 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-16 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-09 steering 6.4 m/s, levels 9.2 6.4 6.5, rain 0.00 0.00 0.00 0.00 mm/h, mean 0.00
+2021-07-10 steering 2.8 m/s, levels 6.6 4.5 3.5, rain 0.00 0.00 0.00 0.00 mm/h, mean 0.00
+2021-07-11 steering 1.1 m/s, levels 2.6 0.6 3.8, rain 0.00 0.00 0.00 0.02 mm/h, mean 0.01
+2021-07-12 steering 2.8 m/s, levels 5.4 2.1 2.2, rain 0.00 0.01 0.03 0.05 mm/h, mean 0.02
+2021-07-05 steering 7.5 m/s, levels 4.0 10.4 9.1, rain 0.08 0.01 0.32 0.37 mm/h, mean 0.19
+2021-07-06 steering 4.6 m/s, levels 2.9 5.3 7.1, rain 2.01 1.16 0.25 0.01 mm/h, mean 0.86
+2021-07-07 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-08 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-17 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-18 steering 3.2 m/s, levels 6.4 2.9 1.1, rain 0.01 0.02 0.03 0.02 mm/h, mean 0.02
+2021-07-19 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-20 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-29 steering 2.3 m/s, levels 4.6 3.7 1.3, rain 0.05 0.02 0.01 0.06 mm/h, mean 0.04
+2021-07-30 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-31 steering 2.3 m/s, levels 1.6 0.5 6.3, rain 0.02 0.01 0.01 0.09 mm/h, mean 0.03
+2021-07-21 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-22 steering 4.3 m/s, levels 4.9 5.4 3.0, rain 0.04 0.01 0.05 0.04 mm/h, mean 0.03
+2021-07-23 steering 1.3 m/s, levels 0.4 0.8 4.6, rain 0.01 0.02 0.01 0.00 mm/h, mean 0.01
+2021-07-24 steering 3.9 m/s, levels 4.9 3.8 3.5, rain 0.00 0.00 0.00 0.00 mm/h, mean 0.00
+2021-07-25 steering 5.3 m/s, levels 4.3 7.5 7.1, rain 0.00 0.01 0.03 0.05 mm/h, mean 0.02
+2021-07-26 steering 4.7 m/s, levels 5.2 5.3 3.6, rain 0.12 0.10 0.05 0.05 mm/h, mean 0.08
+2021-07-27 steering 2.6 m/s, levels 4.5 2.7 2.7, rain 0.02 0.00 0.01 0.01 mm/h, mean 0.01
+2021-07-28 steering 3.7 m/s, levels 4.6 2.4 4.4, rain 0.01 0.03 0.51 0.45 mm/h, mean 0.25
+2021-07-21 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-15 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-16 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-07 failed OPeNDAP fetch failed: https://thredds.rda.ucar.edu/thredds/dodsC/files/g/d559000
+2021-07-08 steering 4.7 m/s, levels 8.3 2.6 7.4, rain 0.00 0.00 0.00 0.00 mm/h, mean 0.00
+2021-07-30 steering 2.4 m/s, levels 1.9 1.2 5.6, rain 0.00 0.01 0.07 0.12 mm/h, mean 0.05
+2021-07-17 steering 3.6 m/s, levels 6.9 3.1 1.3, rain 0.02 0.02 0.00 0.08 mm/h, mean 0.03
+2021-07-19 steering 0.6 m/s, levels 2.7 1.3 5.4, rain 0.02 0.01 0.03 0.05 mm/h, mean 0.03
+2021-07-20 steering 4.8 m/s, levels 2.3 3.6 10.5, rain 0.02 0.04 0.09 0.11 mm/h, mean 0.07
+27

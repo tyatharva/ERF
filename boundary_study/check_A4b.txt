@@ -1,0 +1,56 @@
+-- h_off: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 23 s
+-- h_davies_aug: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 23 s
+ the domain starts 0.4147234193 % heavier than the target; holding it there
+ TIME= 0 excess[%]= 0 net outflow[%/h]= 0.1986862615 du wanted= -0.07820284543 applied= -0.07820284367
+ TIME= 7.376032212 excess[%]= 0.0001731463682 net outflow[%/h]= 0.204618549 du wanted= -0.07644286553 applied= -0.07644286752
+ TIME= 138.6260322 excess[%]= 0.001491226286 net outflow[%/h]= 0.1971822294 du wanted= -0.04240106289 applied= -0.04240106419
+-- h_wall_only: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 22 s
+ the domain starts 0.4147234193 % heavier than the target; holding it there
+ TIME= 0 excess[%]= 0 net outflow[%/h]= 0.1986862615 du wanted= -0.07820284543 applied= -0.07820284367
+ TIME= 7.376032212 excess[%]= 0.0001740594469 net outflow[%/h]= 0.2044898822 du wanted= -0.07637091531 applied= -0.07637091726
+ TIME= 138.6260322 excess[%]= 0.001521066542 net outflow[%/h]= 0.191690633 du wanted= -0.03954467864 applied= -0.03954467922
+-- h_open_outflow: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 23 s
+ the domain starts 0.4147234193 % heavier than the target; holding it there
+ TIME= 0 excess[%]= 0 net outflow[%/h]= 0.26492265 du wanted= -0.1042623933 applied= -0.1042623967
+ TIME= 7.376032212 excess[%]= 0.0001743445147 net outflow[%/h]= 0.2255532113 du wanted= -0.08465625405 applied= -0.08465625346
+ TIME= 138.6260322 excess[%]= 0.001535465231 net outflow[%/h]= 0.1608125787 du wanted= -0.02705339219 applied= -0.02705339156
+-- h_nscbc_aug: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 22 s
+ the domain starts 0.4147234193 % heavier than the target; holding it there
+ TIME= 0 excess[%]= 0 net outflow[%/h]= 0.2677368306 du wanted= -0.1053699463 applied= -0.1053699479
+ TIME= 7.376032212 excess[%]= 0.0001728586675 net outflow[%/h]= 0.2253879024 du wanted= -0.08462623506 applied= -0.08462623507
+ TIME= 138.6260322 excess[%]= 0.001519056081 net outflow[%/h]= 0.1617123125 du wanted= -0.02780075236 applied= -0.02780075185
+-- h_nscbc_char: exit 0, Coarse STEP 200 ends. TIME = 138.6260322 DT = 0.75, 23 s
+ the domain starts 0.4147234193 % heavier than the target; holding it there
+ TIME= 0 excess[%]= 0 net outflow[%/h]= -0.6567045269 du wanted= 0.2606779118 applied= 0.2606779039
+ TIME= 7.376032212 excess[%]= 0.0001950161073 net outflow[%/h]= -0.7546351759 du wanted= 0.3049697606 applied= 0.3049697578
+ TIME= 138.6260322 excess[%]= 0.001864261281 net outflow[%/h]= -0.8481083763 du wanted= 0.3833665105 applied= 0.3833665252
+DIFFERENT 21 fields t/a3_200/plt00200 t/h_off/plt00200
+   pressure       max diff 1.797e-01 of max 1.021e+05
+   x_velocity     max diff 2.251e-03 of max 5.164e+01
+   y_velocity     max diff 1.482e-03 of max 3.127e+01
+   z_velocity     max diff 8.120e-04 of max 3.021e+00
+t/h_davies_aug
+  t  0.04 h z  1007 m  p/p0 W 1.000 E 1.000 S 1.000 N 1.000 centre 1.000 | whole level min 0.999 max 1.002
+  t  0.04 h z  8984 m  p/p0 W 1.000 E 1.001 S 1.000 N 1.000 centre 1.000 | whole level min 0.998 max 1.004
+  t  0.04 h z 18667 m  p/p0 W 0.999 E 1.004 S 1.004 N 1.001 centre 0.999 | whole level min 0.987 max 1.013
+          max|w| outer 5 cells 3.02, inside 2.34
+t/h_wall_only
+  t  0.04 h z  1007 m  p/p0 W 1.000 E 1.000 S 1.000 N 1.000 centre 1.000 | whole level min 0.999 max 1.002
+  t  0.04 h z  8984 m  p/p0 W 0.999 E 1.001 S 1.002 N 0.999 centre 1.000 | whole level min 0.997 max 1.002
+  t  0.04 h z 18667 m  p/p0 W 0.996 E 1.002 S 1.007 N 0.996 centre 0.999 | whole level min 0.984 max 1.012
+          max|w| outer 5 cells 2.84, inside 2.35
+t/h_open_outflow
+  t  0.04 h z  1007 m  p/p0 W 1.000 E 1.000 S 1.000 N 1.000 centre 1.000 | whole level min 0.998 max 1.003
+  t  0.04 h z  8984 m  p/p0 W 0.999 E 1.000 S 1.002 N 1.000 centre 1.000 | whole level min 0.995 max 1.007
+  t  0.04 h z 18667 m  p/p0 W 0.998 E 1.001 S 1.007 N 1.002 centre 0.999 | whole level min 0.971 max 1.037
+          max|w| outer 5 cells 2.85, inside 2.35
+t/h_nscbc_aug
+  t  0.04 h z  1007 m  p/p0 W 1.000 E 1.000 S 1.000 N 1.000 centre 1.000 | whole level min 0.998 max 1.003
+  t  0.04 h z  8984 m  p/p0 W 0.999 E 1.000 S 1.001 N 1.000 centre 1.000 | whole level min 0.995 max 1.007
+  t  0.04 h z 18667 m  p/p0 W 0.998 E 1.001 S 1.007 N 1.002 centre 0.999 | whole level min 0.971 max 1.037
+          max|w| outer 5 cells 2.85, inside 2.35
+t/h_nscbc_char
+  t  0.04 h z  1007 m  p/p0 W 1.000 E 1.000 S 1.000 N 1.001 centre 1.000 | whole level min 0.999 max 1.004
+  t  0.04 h z  8984 m  p/p0 W 0.999 E 0.998 S 1.002 N 1.000 centre 1.000 | whole level min 0.997 max 1.007
+  t  0.04 h z 18667 m  p/p0 W 0.998 E 0.988 S 1.006 N 0.994 centre 0.999 | whole level min 0.983 max 1.040
+          max|w| outer 5 cells 2.84, inside 2.35

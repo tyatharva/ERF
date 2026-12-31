@@ -1,0 +1,12 @@
+run_wm_slow_perfect exit 0,run_wm_slow_mv exit 0, 115 s, Coarse STEP 3636 ends. TIME = 10860 DT = 0.4958711518
+run_wm_zone_perfect exit 0,run_wm_zone_mv exit 0, 119 s, Coarse STEP 3636 ends. TIME = 10860 DT = 0.4958711518
+run_wm_both_perfect exit 0,run_wm_both_mv exit 0, 120 s, Coarse STEP 3636 ends. TIME = 10860 DT = 0.4958711518
+run_wm_davin_perfect exit 0,run_wm_davin_mv exit 0, 109 s, Coarse STEP 3636 ends. TIME = 10860 DT = 0.4958711518
+wind error, m/s        | perfect, 0.5 to 3 h             | mean 1 2 3 | moved, 0.5 to 3 h               | mean 1 2 3 | both
+Davies tuned           | 0.74 0.75 0.66 0.70 0.39 0.38 | 0.611      | 0.84 1.56 1.83 1.98 1.31 1.13 | 1.559      | 1.085
+plain wall             | 0.75 0.79 0.82 0.92 0.53 0.47 | 0.728      | 0.85 1.26 1.81 2.10 1.29 1.09 | 1.484      | 1.106
+wind-aware             | 0.75 0.80 0.81 0.88 0.56 0.53 | 0.737      | 0.81 1.21 1.83 2.13 1.33 1.14 | 1.494      | 1.115
+  + slow part out      | 0.75 0.79 0.80 0.86 0.52 0.49 | 0.713      | 0.81 1.21 1.80 2.09 1.31 1.12 | 1.475      | 1.094
+  + inflow zone        | 0.74 0.75 0.65 0.69 0.38 0.39 | 0.608      | 0.83 1.53 1.80 1.95 1.32 1.14 | 1.540      | 1.074
+  + both               | 0.74 0.75 0.65 0.69 0.38 0.38 | 0.608      | 0.83 1.53 1.80 1.96 1.32 1.13 | 1.541      | 1.075
+Davies, inflow only    | 0.75 0.74 0.66 0.70 0.39 0.37 | 0.605      | 0.87 1.55 1.82 1.95 1.32 1.13 | 1.543      | 1.074
