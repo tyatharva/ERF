@@ -927,6 +927,12 @@ Against the predictions of 19:18: (a) error grows with the interval: holds, nine
 wall by .073 and .162 and NSCBC by .050 and .121. So sparse data do not favour the walls without a zone. In 12 pairs, three cases and four intervals, NSCBC is never ahead of Davies (level once, Gulf, 6 h). McDonald (2003) found the opposite in 2500 km.
 Against the rule of 19:58 (error of the files alone): 2 h 1.349, 1.967, .861 for 1.40, 1.93, .86; 6 h 2.310, 2.811, 1.253 for 1.90, 2.87, 1.20. Five of six within .1: it passes, by the least it could. The miss is large (.41, December at 6 h): one velocity over 6 h serves that storm worse inside the domain than the files' mean error says. Not looked into yet.
 
+**All seven evaluation cases prepared and checked; the first is run** (2026-12-30, 22:52). Files: 13 hours read, 146 files each of h1, h3, f1; moved files equal CONUS404 on the hour; the blended file halfway is the mean of the two hours; finite; velocities found lie inside the limits of the search (-11 to 35, -19 to 31 m/s). No land in any 64 x 64 domain; the nearest is 7 cells outside the wall (New England).
+Second test of the files' rule written before any 3-hourly run of these cases (`theory/filecost7.py`, commit 83dd150 of the runs folder): a = 0.72 for all, right if five of seven come within .1 m/s.
+Oregon winter: tuned Davies 1.257, plain wall 1.325, wind-aware NSCBC 1.409; Davies 3-hourly 1.387, hourly blended 1.321. Davies has the lowest error; NSCBC costs .152, more than 3-hourly data (.130): the first case in which a wall costs more than the interval. It keeps level for 6 h, then drifts, most in the outer cells (hour 12: 1.46 against .88), as in January.
+The files' rule: expected 1.50, found 1.387: off by .12, a miss.
+Why the rule missed December at 6 h (reading of the hourly errors, not a test): it has no memory. With 3-hourly data the error inside is cut back at every true file; with 6 h between them the domain, crossed in 2.4 h, fills with the files' error (added error over file error .85, against .61 at 3 h).
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
