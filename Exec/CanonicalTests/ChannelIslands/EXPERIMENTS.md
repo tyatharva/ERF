@@ -948,6 +948,33 @@ From the driving data alone: in hours 0 to 3, 42 of the 128 waves at this wall a
 Without the wind in its waves, and so without the waves slower than 20 m/s, the same wall at the same step stays smooth to the end of the test at 2.5 h: never over 5.1 m/s, noise 0.1 to 0.5. So the slow waves do it: at a wall with almost no wind through it their direction is undecided, and what is let out in one place and time comes in at another.
 What the paper may say: a characteristic wall that counts the wind and its shear needs a wind through the wall; with 42 of 128 waves almost standing it failed, with up to 15 it did not (one case, no threshold claimed). Leaving the slow waves out cures this wall but costs a quarter of the step and gained nothing over the plain wall in the calibration.
 
+**The seven evaluation cases, complete** (2026-12-31, 02:00; `c404/final.txt`, `c404/robust.py`, `c404/rainall.py`; `erf_MX`, files moved unless said). Wind error, middle, mean of hours 1 to 12, m/s.
+
+| Case | Davies | Plain wall | Wind-aware NSCBC | Davies, 3-hourly | Davies, blended |
+|---|---|---|---|---|---|
+| Oregon winter | 1.257 | 1.325 | 1.409 | 1.387 | 1.321 |
+| Oregon summer | .821 | .956 | .937 | 1.241 | .921 |
+| west Gulf winter | 1.963 | 2.151 | 2.136 | 2.644 | 2.312 |
+| west Gulf summer | 1.076 | 1.172 | 1.088 | 1.263 | 1.058 |
+| Carolina winter | 1.372 | 1.490 | 1.557 | 1.853 | 1.586 |
+| Carolina summer | .729 | .820 | stopped at 2.95 h | 1.197 | .687 |
+| New England summer | 2.529 | 2.777 | 2.745 | 3.163 | 2.706 |
+
+Differences, mean (95% range), paired t test. Seven new cases: plain - Davies +.135 (.076 to .193), p .0013; NSCBC - Davies +.142 (.066 to .218), p .005, n 6; 3-hourly - hourly +.428 (.237 to .620), p .0016; that less the worse wall +.255 (.056 to .454), p .022, n 6; blended - moved +.120 (-.007 to .248), p .06.
+Ten cases: +.118 (.076 to .160); +.116 (.062 to .170), n 9; +.413 (.271 to .555); +.269 (.127 to .411), n 9; +.119 (.032 to .206), p .013. NSCBC - plain -.005 (-.045 to .036), n 9: level.
+In parts of Davies' error: walls 9%, 3-hourly data 33%. In the outer 10 cells 33 to 35% and 65%. Temperature, vapour, both halves of the run: same signs; only vapour in the middle, plain - Davies, is not significant (+3%, p .06 in ten).
+
+The four expectations of 2026-12-30, 20:56:
+1. 3-hourly data costs Davies more than the worse other wall: **held** (p .022, six cases with all three walls; in five of six, not in Oregon winter). In the seventh the NSCBC run stopped, and there the choice of that wall costs the forecast.
+2. Davies lowest in at least six of seven and ahead of each on average, significantly: **held** (six of six, and of the two that finished in the seventh).
+3. NSCBC ahead by .05 or more in none: **held** (ahead in none).
+4. Moved better on average, never worse by .05, a tie in slow weather: **held** (worse by .019 and .042, both in calm summer cases). Over the seven alone the average gain is just short of the 5% level (p .06). All of the gain is in the seven of ten cases with a mean wind over 14 m/s (.06 to .35, mean .18); in the three under 6 m/s +.004, -.019, -.042.
+
+The files' rule (E3 = hypot(E1, .72 F), `theory/filecost7.py`): **failed**, 2 of 7 within .1 (needed 5); off by -.12 +.12 +.05 -.11 +.02 +.19 -.37. The added error follows the files' error (correlation .92 over 19 points, .90 over the ten 3-hourly ones), but their ratio runs from .51 to .98. A guide to which weather suffers, not a forecast of how much.
+
+Rain, nine cases together (without Carolina summer): the walls differ by .03 or less in equitable threat score at 1 to 25 mm; 3-hourly data costs up to .06 at 1 to 10 mm and .24 at 25 mm (.70 to .46; January and New England), where the fractions skill score at 28 km falls from .96 to .80.
+New England, 2009-08-23, is hurricane Bill: centre at 38.1 N 68.4 W at 00 UTC, 40.1 N 67.3 W at 06 UTC, 75 to 80 kt (NHC report AL032009, table 1), so it crossed the east of the domain during the run. Drawn by the generator, noticed only afterwards.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
