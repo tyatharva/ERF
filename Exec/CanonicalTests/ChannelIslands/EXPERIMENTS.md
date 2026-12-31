@@ -876,6 +876,11 @@ All seven are reported whatever they show. Then no more runs for this paper, apa
 larger domain's stop, with another wall. In all, 4 sudden drops in 13 Gulf runs with the old programs, two of them fatal. From here on every run uses the fixed program (`erf_MX`): the 2 and 6 hourly runs not yet made (`tools/stage5b.sh`; four were made with `erf_CB`), the evaluation cases (`tools/stage7.sh`),
 and then the main runs once more (`tools/stage8.sh`, folders `run_m_*`), so that the paper rests on one program.
 
+**The Gulf with blended data: a tie, as predicted** (2026-12-30, 21:05). Moved, blended, m/s: Davies hourly .742, .745; Davies 3-hourly .967, 1.009; plain wall hourly .828, .828; plain wall 3-hourly 1.068, 1.092. All four within .05. So moving gains .17 to .45 in the storms and costs nothing in slow weather.
+
+**Picking the evaluation cases: a technical fault, no change of the rule** (21:03). Sixteen requests at once were refused by the server, and the picker passed dates over as unreadable. Stopped before any date was taken; now three requests at a time with longer waits, same seed, same dates in the same order. Dates and their rain: `c404/pick7_*.out`.
+Scoring for all cases and the tests: `c404/final.py`; it gives the earlier scores again.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
