@@ -1046,6 +1046,13 @@ S4 **held**: interval less range +.186 (+.071 to +.300), p .005, ten cases; +.17
 S5 **held**: less rain in seven of seven, and in all ten (17% less on average, 33 to 47% in the calm cases). Nearer to CONUS404's amount in three of ten, further in seven. ETS within .03 of tuned Davies at every threshold.
 What changes in the paper: four walls instead of three. The interval costs 1.8 times the range from the best to the worst wall (.41 against .23 m/s; 33 against 18%), where giving up the gentle zone alone made it 3.5 times. The advice is a relaxation zone, strong if the data are frequent and trusted.
 
+**Strong zone with 3-hourly data in the seven evaluation cases: expectations** (2026-12-31, 09:45, written before the runs of `tools/strong3h.sh`; asked for by the author, closes limit 5 of the draft). Known so far: strong less tuned -.050, -.054, +.053 m/s in December, January and the Gulf.
+U1. The strong zone's gain is smaller than with hourly data in at least six of seven (the same as: 3-hourly data cost it more than tuned Davies).
+U2. In the five cases with fast flow (Oregon winter, Oregon summer, west Gulf winter, Carolina winter, New England summer) it still has the lower wind error in at least four.
+U3. In the two calm ones (west Gulf summer, Carolina summer) it is no better than tuned Davies, as in the Gulf.
+U4. Measured with the strong zone instead of tuned Davies, the interval still costs more on average over ten cases than the range of the four walls, p under .05.
+If U2 fails, the advice "strong if the data are frequent and trusted" stands and gets firmer; if U4 fails, the first answer holds for tuned Davies only and the paper says so. No further runs follow from this, whatever it shows.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
