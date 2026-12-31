@@ -1107,7 +1107,7 @@ Test of the first explanation, the undecided direction of slow waves (15:50, wri
 - C3. It is not ahead of the gentle zone on average over the ten cases against CONUS404, and in none by .05 m/s or more.
 In set 3 the characteristic scheme is this one (T4 stands as written).
 
-**3. The same model drives and scores** (`c404/truth.py`). CONUS404 (WRF) drives and scores the main test, which rewards a scheme that holds ERF close to it. Here ERF on 112 x 112 columns (gentle zone, hourly moved CONUS404 data) gives the driving data and the reference of the 64 x 64 runs; December, January, Gulf; gentle, strong, specified, characteristic; every 1 and 3 h, moved fields; same score, same cells.
+**3. The same model drives and scores** (`c404/truth.py`). CONUS404 (WRF) drives and scores the main test, which rewards a scheme that holds ERF close to it. Here ERF on 108 x 108 columns (gentle zone, hourly moved CONUS404 data) gives the driving data and the reference of the 64 x 64 runs; December, January, Gulf; gentle, strong, specified, characteristic; every 1 and 3 h, moved fields; same score, same cells.
 - T1. 3-hourly instead of hourly data cost the gentle zone more wind error than the range of the four schemes with hourly data, in all three cases.
 - T2. The specified scheme has a larger error than the gentle zone with hourly data in at least two of three.
 - T3. The strong zone's lead over the gentle one is smaller than against CONUS404 in all three, and gone in at least one.
