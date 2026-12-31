@@ -823,6 +823,8 @@ finished. To find it: run again with output every minute from 11 h (17 min, no r
 constant advecting velocity, and showed in a linear model that neglecting vertical shear in this way makes the boundaries lose their transparency (McDonald 2009). The HIRLAM formulation has been described as 'of quality comparable to the Davies scheme' (Termonia and Voitus 2008, citing a personal communication from McDonald), without published scores. We therefore cannot
 exclude that the report contains an earlier comparison with Davies relaxation." Sources: theory/NOTES.md 41, 42.
 
+**Premise, draft 1** (2026-12-30, 19:06): `~/ERF-port-runs/paper/premise.md`. Walls or data, in a box the weather crosses in 2 to 2.5 h in the storms and 15 h in the Gulf (`theory/crossing.py`)? August is how the question came up, not evidence for it. The question was settled after most answers were seen, so the first three cases are exploratory; predictions P1 to P5 are to be confirmed on new cases chosen by a rule. Awaits the author.
+
 **Scope, decided by the author on 2026-12-30:** the paper is about walls (lateral boundary conditions) for very small boxes. Whether a small box beats its driving data is a separate, larger question and is left out.
 
 What can be claimed, as of 2026-12-30, 18:20, after the literature review (`lit/reports/`, "not found" is not "new"):
