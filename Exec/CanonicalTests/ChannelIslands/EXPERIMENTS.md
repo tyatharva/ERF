@@ -891,6 +891,24 @@ Scoring for all cases and the tests: `c404/final.py`; it gives the earlier score
 taken by then (Oregon, 2004-01-02). (2) Added at the end of the night: Davies with a zone 6 times too strong (10 cells, 7.5 s) on the three main cases, hourly, fixed program (`tools/extra.sh`), since the claim on zone strength rests on August's program alone. Expected: a fall of pressure toward the outflow walls, smaller than
 dp = rho du W / (3 tau), which is an upper bound here, since the zone lets the density follow; if none shows, the claim is dropped from the paper.
 
+**The seven evaluation cases, as drawn** (2026-12-30, 21:57; `c404/e<n>.txt`, `pick7_*.out`). Rain is the mean of CONUS404 over the 64 x 64 domain in 12 h.
+
+| | Case | Date | Rain, mm | Draw |
+|---|---|---|---|---|
+| e1 | Oregon winter | 2004-01-02 | 1.29 | taken before the ERA5 filter |
+| e2 | Oregon summer | 2015-08-27 | see `pick7_2.out` | searched last |
+| e3 | west Gulf winter | 2018-01-24 | see `pick7_3.out` | |
+| e4 | west Gulf summer | 2003-07-02 | 3.28 | 11th |
+| e5 | Carolina winter | 2015-02-05 | 9.85 | 3rd |
+| e6 | Carolina summer | 2016-07-20 | 1.29 | 1st |
+| e7 | New England summer | 2009-08-23 | 28.05 | 1st |
+
+**Written before their runs** (2026-12-30, 22:05). `theory/strong.py`: how the zone 6 times too strong will be judged (a hole shows if its pressure in the outermost cell falls 1 hPa or more below that of tuned Davies, on average over the outflow walls of a case). With tuned Davies the wind blows out only .02 m/s faster than
+the files say, so the rule gives a hole of a few tenths of a hPa even for the strong zone: it may well not show. `c404/robust.py`: the paper's comparisons for temperature and vapour, for the outer 10 cells, for both halves of the run, and with a rank test beside the t test. In the first three cases all keep their sign, but for one: the
+characteristic wall is ahead of the plain wall in temperature (three of three) and behind it in vapour (three of three).
+
+**Paper:** introduction and method drafted, `~/ERF-port-runs/paper/draft.md`; every quotation checked against the papers' text; `paper/references.md` says what was read of each.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
