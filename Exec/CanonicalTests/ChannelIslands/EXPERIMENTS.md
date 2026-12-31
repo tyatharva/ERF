@@ -861,6 +861,17 @@ worse in all three cases: a smaller one is tied more tightly to CONUS404, which 
 
 **The Gulf with blended data: prediction, before the runs** (2026-12-30, 20:20; `tools/stage6.sh`). Davies and plain wall, hourly and 3-hourly, to complete the moved against blended test. The files' own error is the same either way there (.95 and .96 every 2 h, 1.16 and 1.14 every 3 h), so a tie is expected: moved and blended within .05 m/s in all four pairs.
 
+**Seven evaluation cases: rule and expectations, before any date is drawn** (2026-12-30, 20:56; `c404/pick7.py`; author: seven, so ten in all). Four new sea areas (off Oregon 44.5 N 128 W, western Gulf 26 N 94 W, off Carolina 32 N 75.5 W, off New England 39.5 N 69 W); winter and summer in the first three, one season by the generator in the
+fourth; random dates 2001 to 2020 (seed 2026), 00 to 12 UTC, the first with 1 mm or more of CONUS404 rain over the domain. Settings frozen, program `erf_MX` (MYNN fix). Five runs each: tuned Davies, plain wall, wind-aware NSCBC with hourly moved data; tuned Davies with 3-hourly moved and with hourly blended data.
+Expected (wind error, middle, mean of hours 1 to 12; paired t test over the seven, 5%, two-sided):
+
+1. 3-hourly data costs Davies more than the worse of the two other walls does, on average over the seven, significantly.
+2. Davies has the lowest error of the three walls in at least six of seven, and beats each of the others on average, significantly.
+3. Wind-aware NSCBC beats Davies by 0.05 m/s or more in none.
+4. Moved data beats blended on average; it loses by 0.05 or more in none. In slow weather a tie is expected.
+
+All seven are reported whatever they show. Then no more runs for this paper, apart from repeating the main ones with the same program.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
