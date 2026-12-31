@@ -872,6 +872,10 @@ Expected (wind error, middle, mean of hours 1 to 12; paired t test over the seve
 
 All seven are reported whatever they show. Then no more runs for this paper, apart from repeating the main ones with the same program.
 
+**The MYNN fault again, and one program for the paper** (2026-12-30, 20:57). The Gulf's plain wall with hourly blended data, old program, stopped at step 4490: turbulence energy not finite in one cell in the middle of the domain (21, 63, 12), the possible step falling from 100 to 4.4 s in one step. The same signature as the
+larger domain's stop, with another wall. In all, 4 sudden drops in 13 Gulf runs with the old programs, two of them fatal. From here on every run uses the fixed program (`erf_MX`): the 2 and 6 hourly runs not yet made (`tools/stage5b.sh`; four were made with `erf_CB`), the evaluation cases (`tools/stage7.sh`),
+and then the main runs once more (`tools/stage8.sh`, folders `run_m_*`), so that the paper rests on one program.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
