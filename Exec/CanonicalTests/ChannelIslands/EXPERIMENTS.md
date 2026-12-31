@@ -817,6 +817,11 @@ could have taken rose smoothly, 38.7 to 39.2 s, over the 12 steps before and fel
 even. So it does not look like the corner failure of the combined wall. Cause not known; the turbulence scheme, the surface fluxes and the edge between blocks are the places to look. The one tuned Davies run of all of ours to stop on CONUS404's columns; its 64 x 64 twin
 finished. To find it: run again with output every minute from 11 h (17 min, no restart files were kept).
 
+**Data every 2 and 6 hours: predictions, written before any run** (2026-12-30, 19:18; `c404/interval.py`, `tools/stage5.sh`). Tuned Davies, plain wall, wind-aware NSCBC; December, January, Gulf; files moved as in the main test, program `erf_CB`: 18 runs.
+With 1 and 3 h this gives four intervals. Time between files over time to cross the domain (2.4, 2.1, 15 h): storms 0.4, 0.8 to 1.0, 1.3 to 1.4, 2.5 to 2.9; Gulf 0.07, 0.13, 0.2, 0.4.
+Expected: (a) error grows with the interval in every case and for every wall; (b) in the storms data every 2 h already costs over 0.1 m/s against hourly, more than the choice of wall (0.06 to 0.09), and 6 h costs more than 3 h; (c) in the Gulf even 6 h costs under 0.1 m/s,
+because the ratio stays under 0.5; (d) Davies stays ahead by 0.05 or more at 2 h in both storms, and at 6 h the three walls tie (within 0.05). If (c) fails, the crossing time is not what decides, and the paper must not say so.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
