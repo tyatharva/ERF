@@ -1158,6 +1158,12 @@ All errors will be smaller than against CONUS404, since no difference between tw
 - X5. The strong zone makes less rain than the gentle zone in at least five of the seven; whether it is further from the reference's amount is open.
 Known weakness: the larger run is itself driven by hourly moved fields, 22 cells outside the small domain, so in strong wind the reference between the hours resembles what the hourly runs are given, and their error is understated. The calm cases, where that air needs hours to arrive, are the check.
 
+How the ten-case result will be worded, fixed at the advice of the statistics review before any of these runs was started (20:17): by the 95% interval of interval less range over the **seven new cases** (plain difference; squares reported beside it).
+- Above zero: "the interval also had the larger effect without a difference between two models", with the mean, its interval and the ratio in both measures.
+- Includes zero: "larger on average, but not significantly in the new cases", and no factor in the abstract.
+- Mean zero or negative: "not confirmed without a difference between two models".
+- The two zones with hourly data, ten cases: "equivalent within .05 m/s" only if the 90% interval of their difference lies inside +-.05; if one is ahead with a 95% interval off zero, that one is named; else "could not be determined".
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
