@@ -1175,6 +1175,20 @@ How the ten-case result will be worded, fixed at the advice of the statistics re
 - Tests, corrected together (Holm): (a) interval less range in the seven new cases, (b) strong less gentle zone, hourly, ten cases, (c) the change of that lead from CONUS404 to ERF as the reference, (d) specified and characteristic less gentle zone. All else (3-hourly zones, layers, temperature, vapour, rain) is descriptive.
 - The two zones with hourly data, ten cases: "equivalent within .05 m/s" only if the 90% interval of their difference lies inside +-.05; if one is ahead with a 95% interval off zero, that one is named; else "could not be determined".
 
+**Outcome of the ten-case test** (2027-01-01, 02:15; all 49 runs reached 12 h; `c404/truth.py score`, `theory/{same10,tests10,layers10,rain10}.py`, outputs in `t/`). All five expectations hold.
+- X1 holds: larger in seven of seven, in both measures. Ten cases: interval +.754 m/s (.508 to 1.000), range .140 (.068 to .213), difference +.614 (.385 to .842), p .0002; in squares 1.33 against .47, difference +.86 (.55 to 1.18). Ratio of the means 5.4 plain (1.9 to 15.7 by case), 2.8 in squares (1.5 to 5.2).
+- Wording, by the rule: seven new cases +.615 (.344 to .886), p .0014, with Holm .006: above zero, so "the interval also had the larger effect without a difference between two models".
+- X2 holds: strong less gentle -.011 (-.057 to +.034), p .59. 90% interval -.048 to +.026, inside +-.05, so by the rule "equivalent within .05 m/s" (narrowly; single cases -.155 to +.090). The lead against CONUS404 (.094) is .083 smaller here (.025 to .141), Holm .021.
+- X3 holds: characteristic less gentle +.102 (.042 to .162), Holm .012; ahead in one case (west Gulf summer, .012).
+- X4 holds: specified behind gentle in seven of seven; ten cases +.079 (.047 to .111), Holm .002.
+- X5 holds: less rain with the strong zone in seven of seven (ten of ten; -14% of the gentle zone's, p .016). Further from the reference's amount in eight of ten, but on average 11 against 7%, p .38: not settled.
+- Descriptive: larger in every case below .5 km, from .5 to 3 km and from 3 to 10 km (difference .58, .62, .61), for temperature (.145 against .026 K) and vapor (.164 against .024 g/kg). Rain amount: range .19, interval .16, no difference (p .29), unlike against CONUS404; correlation .84 to .66 with 3-hourly data, range of the schemes .07.
+- Values from beyond the driving columns: on average over a gap up to 10.5% at a boundary (west Gulf, both seasons), all with 3-hourly data.
+
+**5. Blended 3-hourly fields in the calm cases** (written 2027-01-01, 02:25, before these runs). In west Gulf summer the search finds 15 and 11 m/s for the first three hours, where the hourly data give 1 to 3 and 5: a false motion, which could make 3-hourly data look worse in calm weather than they are. Same-model test, gentle zone, 3-hourly data, blended, in the three calm cases (Gulf, west Gulf summer, Carolina summer; `run_tr_<case>_davies_f3`).
+- Y1. With blended fields the interval still costs more than the range of the four schemes in all three cases.
+- Y2. In west Gulf summer, blended 3-hourly fields are better than moved ones.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
