@@ -8,7 +8,7 @@ def deck(p):
     return d
 def scheme(d):
     g=lambda k,x='':d.get('erf.'+k,x); on=lambda k:g(k)=='true'; w=int(g('real_width','0') or 0); dt=float(g('fixed_dt','0') or 0); f=float(g('bdy_nudge_factor','0') or 0)
-    if on('nscbc_modal_wind'): s='NSCBC wind-aware'
+    if on('nscbc_modal_wind'): s='NSCBC wind-aware'+(', limit %g m/s'%float(g('nscbc_modal_wind_slow')) if g('nscbc_modal_wind_slow') else '')
     elif on('nscbc_modal'): s='NSCBC gravity-wave (cut %g)'%float(g('nscbc_modal_cut','20'))
     elif on('nscbc_ghost_cell'): s='NSCBC ghost cells'
     elif on('nscbc_characteristic_outflow'): s='NSCBC sound-wave'

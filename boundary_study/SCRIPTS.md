@@ -13,6 +13,7 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `fetch.sh`: 26 hourly CONUS404 files (0.85 GB), 3 at a time, up to 3 rounds for the ones that fail.
 - `fileerr.py`: error of the driving files alone at the hours they were not given, wind, middle, as score.py: from data every 2, 3, 6 h, moved (the files used) and blended (straight line in time). No model.
 - `final.py`: every number of the paper, from runs of one program (erf_MX). Scores each finished run once (c404/final/<run>.npz: errors by hour as score.py's err, rain by hour), then prints the tables and tests. Run folder: run_m_<cas
+- `hvel.py`: <case>...: v3 = the files of build.py's h3 (hours 0 3 6 9 12 of CONUS404), but moved with the mean of the three hourly velocities of each gap (from the logs of build.py) in place of the one found from the two states; and
 - `interval.py`: <day>: h2, h6 = driving files as build.py's h1 and h3 (moved, one velocity per gap), from every 2nd and every 6th hour only. Same code (build.gap); surface files stay the hourly ones.
 - `net.py`: conus404_to_bin's reader behind a gate. NCAR's server allows two connections at a time ("max connections reached: 2", 2026-12-30): two lock files in t/ shared by every process here, and patient retries.
 - `pick.py`: applies the rule of scan.py and writes c404/gulf_day.txt.
@@ -24,6 +25,9 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `scan.sh`: c404/scan.py for every night of July 2021, 4 at a time, two rounds.
 - `score.py`: <day d|j> LABEL=RUN...: runs on CONUS404's own columns against CONUS404, every hour. Wind (vector), theta: rms below 10 km, qv below 5 km, weighted by layer depth; middle = 10 or more cells from the walls, outer = the re
 - `start.py`: the first output of the 64-cell trial runs against CONUS404 at the same cells, and the pressure and wind over the first 20 min.
+- `tblend.py`: <case>...: Tf3 = the files of truth.py's Th3 (hours 0 3 6 9 12 of the larger ERF run), but blended in time at each point in place of moved, and the deck of the gentle zone that reads them.
+- `thvel.py`: <case>...: as hvel.py for the same-model test: Tv3 = the files of truth.py's Th3, moved with the mean of the three hourly velocities of each gap (t/truth_files.txt); and the deck of the gentle zone that reads them.
+- `truth.py`: the same-model test. ERF on 108 x 108 columns (gentle zone, hourly moved CONUS404 data) gives both the driving data of the 64 x 64 runs and the reference they are scored against, so that no difference between two models 
 
 ## tools/
 
@@ -38,6 +42,7 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `big2.sh`: the Gulf's 96 x 96 domain again, tuned Davies, with the MYNN fix (erf_MX); after stage4, before stage5.
 - `build.sh`: <tag> -- incremental build of ~/ERF-port; saves the binary as bin/erf_<tag>.
 - `c4.sh`: <deck name after inputs_c4_>...: the CONUS404 test, one run after the other, erf_CB. Names: <d|j>_<davies|wall|wind|comb>_<h1|h3>[_big].
+- `calm_runs.sh`: the same-model test with blended 3-hourly fields in the three calm cases (EXPERIMENTS.md, "5. Blended 3-hourly fields in the calm cases"): c404/<day>/Tf3, run_tr_<case>_davies_f3
 - `check48.sh`: C at cut 20 m/s and C at 12 with the thin zone, 600 steps on 48 cells; both must finish. Writes tools/modal_ok.
 - `check_A4.sh`: <binary>: 200 steps of every arm with the controls on; wall pressure and mass drift.
 - `check_GC.sh`: <binary>: checks of the two NSCBC forms, holding the GPU lock. If every run finishes, the
@@ -60,8 +65,10 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `frames_to_upstream.py`: Rewrite this campaign's CONUS404 frames in the layout stock upstream ERF reads.
 - `gulf_prep.sh`: after c404/scan.sh: pick the night by the rule, fetch 00 to 12 UTC (0.43 GB), build the driving files and decks.
 - `gulf_retry.sh`: the nights scan.sh could not read, one at a time, up to 5 rounds; then gulf_prep.sh.
+- `hvel_runs.sh`: 3-hourly fields moved with the velocities of the hourly data (EXPERIMENTS.md, "6. 3-hourly fields moved with the velocities of the hourly data"): c404/<day>/v3, run_m_<case>_davies_v3, erf_MX
 - `index.py`: writes RUNS.md (every run: program, source version, scheme, data, end time) and SCRIPTS.md (first line of every script) for this folder. python3 tools/index.py
 - `last.sh`: after extra.sh: Carolina summer, the characteristic wall without the wind in its waves, step 0.75 s, to 12 h (diag6.sh ran it to 2.5 h, short of the time the other form fails at). Not scored with the ten cases.
+- `limit_runs.sh`: the characteristic scheme with the limit on slow waves at 1 and 2 instead of 0.5 m/s (EXPERIMENTS.md, 2026-12-31, "Is .5 a lucky value?"); erf_NS
 - `make_arm_decks.py`: Write one deck per lateral boundary scheme from the baseline deck; they differ in the keys listed here and in nothing else.
 - `make_stock_deck.py`: Turn the fork's ocean deck into one that stock upstream ERF can read.
 - `move_frames.py`: Driving files between the hours, with the weather moved along instead of faded (B). move_frames.py <hourly 3d dir> <hourly sfc dir> <out dir> <first hour> <last minute> <step, minutes> [--still] [--test] For each hour, O
@@ -77,13 +84,16 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `r48.sh`: real | try | b3: the schemes on 48 x 48 cells. real: the real case from 00:00, 3 h 10. try: 40 steps of the truth. b3: the truth (128 x 128, 4 h 50),
 - `r96b.sh`: 96 cells against radar with every fix, dt 3 s: the August forms of Davies and NSCBC, and NSCBC with characteristic outflow (settings as in inputs_b3_*).
 - `rain_runs.sh`: what makes our rain differ from the UCSB WRF run? 96 cells, wall only, against Morrison with drop numbers and WENO3 (morr): WSM6 as in that run; its
+- `rebuild_check.sh`: the program built again from the committed source (d709d0ada's, tag RB): December, gentle zone, hourly; compared with the scored run of erf_MX.
 - `redo48.sh`: <scheme>...: single schemes of r48.sh real, then the table of all.
 - `repro.sh`: <program> <tag>: the MYNN spike. Wind-aware NSCBC, Gulf, to step 2830 (it spiked at 2802 with erf_CB), then tuned Davies, December, 1 h (must stay as it was). Waits for the GPU between other runs.
 - `ring.sh`: the trapped pressure wave of plain walls over 11 h (January known-answer test). Variants change one setting of wall_only_48.
 - `ring2.sh`: the wall that lets the external wave out (wall flux correction at tau = dx/c = 9.4 s), alone (fl) and with the tuned Davies zone (dfl), on every test; moved data in January.
+- `round1_runs.sh`: the runs asked for by the first review round; expectations in EXPERIMENTS.md, 2026-12-31. One at a time on the GPU.
 - `s2real.sh`: January, 48 cells driven by the CONUS404 files (every 5 min, moved), against radar and those files.
 - `scan_davies.sh`: <width>_<seconds>...: Davies with hourly data, December known-answer test, zone width (cells) and relaxation time at the wall.
 - `score4.sh`: gulf|repeats|fill|gulf3: scores of stage4's runs (and the Gulf's larger box) with c404/score.py. One storm after the other per letter, since score.py writes score_<letter>.npz; the letters at the same time.
+- `slow_test.sh`: Carolina summer, characteristic scheme, waves slower than a limit counted as coming in; output every 10 min. Diagnosis, not scored.
 - `smdiag.sh`: the Gulf, tuned Davies, 12 h, with erf_MXdiag: follows MYNN's formula as it was, prints every cell and step where SM > 1.5 and what the fixed formula gives there.
 - `smoke.sh`: Quick check of a fresh build: upstream's synthetic CustomBinary case, then 200 steps of
 - `smset.sh`: does a runaway of MYNN's SM kick the wind, and from what size? The Gulf, tuned Davies, 700 steps, erf_MXset: at the cells and steps where the old formula runs away by itself (SM > 1.5), SM is set to 1e3, 1e4, 1e5 (the fo
@@ -103,7 +113,9 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `strong3h.sh`: Davies with the strong zone (10 cells, 7.5 s), 3-hourly data, erf_MX: the seven evaluation cases. Expectations U1 to U4 in EXPERIMENTS.md, 2026-12-31, written before.
 - `strong7.sh`: after last.sh: Davies with the strong zone (10 cells, 7.5 s; all else as tuned Davies), erf_MX: the seven evaluation cases with hourly data, then the three main cases with 3-hourly data. Expectations S1 to S5 in EXPERIME
 - `three.sh`: faded|coarse|moved: PARKED, not to be started before it is agreed. January known-answer test with driving data every 3 hours (b3/fill3.py), 48 cells, 9 h. McDonald (2003) saw characteristic walls beat a relaxation zone t
+- `thvel_runs.sh`: the same-model test with 3-hourly fields moved with the hourly velocities (EXPERIMENTS.md, "7. The same with ERF as the source and the reference"): c404/<day>/Tv3, run_tr_<case>_davies_v3, erf_MX
 - `trial.sh`: which fix helps? 48 cells, December, 3 h, perfect and hourly moved data, erf_CB. slow: only the changing part of theta' drives the wall's wind (30 min). zone: 5 cells, 90 s, only where air comes in. both. davin: Davies t
+- `truth7_runs.sh`: the same-model test in the seven evaluation cases (EXPERIMENTS.md, 2026-12-31, "4. The same-model test in all ten cases"): for each case ERF on 108 x 108 columns, its files (c404/truth.py), then the 64 x 64 runs: four sc
 - `try_land.sh`: <binary>: Domain A for 10 min, with the files' ground temperature and without (300 K, dry); the 48-cell box with a plain wall, tuned Davies and C with the thin zone.
 - `wm.sh`: <name> <storm|mv|hr|perfect>... [-- 'sed script']: the wind-aware wall (erf.nscbc_modal_wind) in last night's December tests, 48 cells, 3 h, step 3 s, binary erf_WM, then its scores beside the others'.
 - `wm3.sh`: the wind-aware wall (no zone) in the three tests it had not been in: radar at 96 cells, Channel Islands 3 h, January 11 h. erf_WM, step 3 s, everything else as the gravity-wave runs.
@@ -152,7 +164,8 @@ Made by `tools/index.py`. The first line of each script, shortened.
 
 - `c404.py`: figures of the CONUS404 test from c404/score_*.npz: c404_wind.png (error by hour), c404_costs.png (what each change costs), c404_rain.png (12-h rain maps).
 - `fade.py`: figs/fade.png, wind error by hour of each wall method against the known answer (middle 28 x 28 cells, below 10 km, as b3/score2.py).
-- `paper.py`: the paper's figures from c404/final.npz (c404/final.py): figs/paper_map.png (the ten domains), paper_costs.png (what each choice costs, case by case), paper_interval.png (error against data interval, three walls), paper_
+- `paper.py`: the paper's figures from c404/final.npz (c404/final.py): figs/paper_map.png (the ten domains), paper_costs.png (what each choice costs, case by case, both references), paper_interval.png (error against data interval, bot
+- `paper_maps.py`: figs/paper_maps.png: how the error of 3-hourly data enters with the wind: January storm, ERF drives and scores (Section 3.2), gentle zone, wind at about 3 km at 8 h, two hours after the last data of the 3-hourly run. Lef
 - `rain_maps.py`: <figure>...: rain maps in the look of August's final_fig.py (turbo, one bar, bare panels). known_dec, known_jan: small box against the known answer (the big run it was cut from). august: August's runs before and after th
 
 ## checks/
@@ -191,14 +204,18 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `basecheck.py`: One hour, 48 cells, wall only: how far runs differ from h_old, inner 28 x 28 cells: repeat (noise), buoyancy 2, longer steps; and each against the driving data.
 - `basecheck_ld.py`: One hour, 48 cells, wall only: how far runs differ from h_old, inner 28 x 28 cells: repeat (noise), buoyancy 2, longer steps; and each against the driving data.
 - `better_b.py`: Hide an hour, predict it from its neighbours (2 h gap), compare at the four walls of the 48-cell domain and over it, below 12 km. Ways to fill the gap: fade: linear in time. one: one pattern velocity (B now). level: a ve
+- `big_ref.py`: Runs of the three main cases scored against (a) CONUS404 and (b) our own 96 x 96 run, same cells, by distance from the boundary.
 - `bigcrash.py`: the Gulf's 96 x 96 tuned Davies stopped at 40,046 s: turbulence energy not finite at cell (47, 94, 0), second row from the north wall. State around it at 10 and 11 h, and the same place on earth in the driving file.
 - `bigsame.py`: larger box against tuned Davies in the 64 x 64 box over the hours both have, middle 44 x 44 cells, m/s.
+- `bound.py`: how much the same-model test can overstate the interval (the larger ERF run is itself driven by hourly moved fields): at most half of the growth of the squared error from 1 to 3 h against CONUS404 is added to the squared
 - `budget.py`: First 64 s: change of theta, qv, density and w in the model against advection by its own winds (per hour), by height; and near the walls.
 - `c404_bbox.py`: one-off check, no description
 - `c404score.py`: CONUS404's OWN rain over the ocean box against radar, by hour, beside WRF d02, HRRR and us (December, 96 cells, 10+ in): is the error of place in the driving model or in ours? Rain sums, not the rain-water stand-in of so
+- `calm.py`: the same-model test with blended 3-hourly fields in the three calm cases (EXPERIMENTS.md, expectations Y1, Y2): wind error of the gentle zone with hourly moved, 3-hourly moved and 3-hourly blended fields, and the range o
 - `cbcheck.py`: reads the runs of tools/check_cb.sh.
 - `centre_error.py`: Departure of the model from the driving data in the centre of the domain (30 or more cells from a wall), by hour and height: rms, its horizontal mean, the size of the change to be forecast (driving data at that hour agai
 - `centre_error_ab.py`: Departure of the model from the driving data in the centre of the domain (30 or more cells from a wall), by hour and height: rms, its horizontal mean, the size of the change to be forecast (driving data at that hour agai
+- `charlib.py`: the matrix A of Appendix A for the mean column of a boundary (as theory/slowwaves.py and ERF_ModalNSCBC.cpp), the projection P = (1 + sign(A - c)) / 2 through the eigenvectors, and the fields of a driving file.
 - `compare1h.py`: At one time: rms departures from the driving data 10+ cells from the walls, by height, and wall-mean w in the first cell. compare1h.py <plt> <hour> LABEL=RUN...
 - `complexwaves.py`: are any wave speeds at the walls complex (McDonald 2009: strong shear), and more so at the wall that failed? Same matrix, walls and hours as slowwaves.py. Per wall: hours 0-3 mean and largest over 13 hours of the number 
 - `corner.py`: RUN...: largest |w| at 1 h, in the four corners (5 x 5 cells) and anywhere, and pressure in the NE corner: the crash of method 4.
@@ -219,8 +236,12 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `east3.py`: east.py: what happens in the outermost cells of the east wall, lower half (j 5-40), in August's Davies with the buoyancy fixed, against August's NSCBC and the port's Davies with the same settings and files.
 - `east4.py`: one-off check, no description
 - `east5.py`: one-off check, no description
+- `edge_share.py`: Share of a moved file's value at each boundary of the 64 x 64 domain that comes from beyond the driving columns (Section 2.3): mean over the gap and largest single file, from the velocities stored when the files were mad
+- `edge_share_108.py`: as edge_share.py for the larger run of the same-model test (108 x 108 columns, hourly data, 6 to 10 driving columns outside): share of a moved field at a boundary that comes from beyond the columns.
+- `edge_share_tr.py`: as edge_share.py for the same-model test (22 driving columns outside each boundary, velocities in t/truth_files.txt): share of a moved field at a boundary that comes from beyond the columns, mean over the gap (largest fi
 - `extra.py`: The part of the model's first wind change its forces do not explain, by height: mean, rms, and what it looks like.
 - `extra_pg.py`: The part of the model's first wind change its forces do not explain, by height: mean, rms, and what it looks like.
+- `facts.py`: every number of the paper's text that depends on the characteristic scheme or on all four schemes, from c404/final.npz (c404/final.py) (the same-model test: theory/same10.py). The characteristic scheme is `slow`; `wind` 
 - `fcheck.py`: one-off check, no description
 - `fcheck2.py`: one-off check, no description
 - `fdcheck.py`: the runs of tools/check_fd.sh. Option off: FD against CB. On, at 1 h: error against CONUS404, mean pressure at 12 m and in the wall cells, largest |w| there and in the corners.
@@ -240,15 +261,20 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `heat48.py`: The prediction of note 15 on the 48-cell runs: warm surplus (mean theta departure 1-10 km), and mean rain in the outer 5 cells and the middle; mass drift.
 - `heating.py`: Steady rain heating (a 30 km wide storm, 10 mm/h, sin profile 1-10 km) in the slice of slice.py, 48 and 96 cells, against a 1200-cell domain. Error after 1, 2, 3 h in the middle 28 cells: mean theta 1-10 km (K), mean sin
 - `heavy.py`: do the schemes differ in the HEAVIEST rain? Known-answer tests, whole 48-cell box and by place: wettest 1% and 5% of cells, and the fractions skill (3x3 cells) of the truth's wettest 10%.
+- `holm.py`: the descriptive tests given in the text of draft 7 (Sections 3.1 to 3.6 and Appendix D; those of Section 3.2 that were fixed beforehand are in tests10.py), and what the method of Holm would leave of them. p values from t
 - `howmany.py`: how many weather cases? Differences between paired runs in the three cases (wind error, middle, m/s), their t test, and the chance (power) that n new cases show a mean difference of the same size at 5%, two-sided.
+- `hvel.py`: the primary test when the 3-hourly fields are moved with the velocities of the hourly data (run_m_<case>_davies_v3; EXPERIMENTS.md, "6. 3-hourly fields moved with the velocities of the hourly data"): interval of the gent
 - `hydro_flux.py`: Water carried through the four walls of the small domain by the driving data (hours 0-3), as mm over the domain, and how far inland falling water drifts before it lands. Every boundary scheme sets the condensed part to z
 - `hydronum.py`: one-off check, no description
 - `landfiles.py`: Surface files for land runs, every 5 min to 03:20: CONUS404's skin temperature over land, the nearest sea's temperature at sea (no land mixed in), its land mask.
 - `landrain.py`: Truth over the Channel Islands: rain and wind change in the small box between 01:00 and 04:00, by surface, and how strongly the domain's walls blow (watch item: 4.8 m/s of w near the west wall in the trial).
 - `landtrial.py`: Land trial: lowest-cell temperature over land and sea against the driving data's ground, largest winds, and how much the first 10 min change things, with and without the files' ground.
 - `layers.py`: Moved filling between hourly files: one velocity for all levels and fields (now) against one per layer, and per layer for wind+theta and for moisture apart. Error on the small box's walls below 10 km, all 11 five-minute 
+- `layers10.py`: the wind error by layer (below 0.5 km, 0.5 to 3 km, 3 to 10 km), scored cells, mean of hours 1 to 12: interval against the range of the four schemes, ten cases against CONUS404 and the cases of the same-model test. c404/
 - `leak.py`: how much rain a falling pressure squeezes out by itself. Each cell of the August start and hour states is taken at NSCBC's and at Davies' domain-mean pressure change in hour 1, theta kept (adiabatic); vapour above satura
 - `level0.py`: one-off check, no description
+- `limit.py`: the characteristic scheme with the limit on slow waves at 1 and 2 m/s against 0.5 (tools/limit_runs.sh): wind error, its change, largest departure of the wind of the outermost columns is in theory/west_noise.py.
+- `local_matrix.py`: Carolina summer, western boundary, the characteristic scheme's repeat with output every 10 min: what the outgoing-wave matrix makes of the departures of single columns when it is built (a) from the mean column of the bou
 - `made.py`: one-off check, no description
 - `made1.py`: one-off check, no description
 - `modes.py`: 1. Vertical modes of the case's own column (hydrostatic, compressible, lid at the model top): their wave speeds. 2. How much of an outgoing wave of each mode comes back from each lateral boundary scheme (one-dimensional 
@@ -257,16 +283,22 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `modes_dump.py`: out.bin ref.npy: the column of slice.py for the stand-alone test of outgoing_matrix (ERF_ModalNSCBC.cpp): writes n, p, theta, alpha, U and the projector P of slice_shear.py.
 - `mynn_sm.py`: can MYNN 2.5's momentum stability function SM (capped at 1e18 = not at all) become huge? The code of ERF_ComputeDiffusivityMYNN25.cpp and ERF_MYNNStruct.H, in single (f4) and double (f8) precision, on 2e7 random unstable
 - `mzcheck.py`: one-off check, no description
+- `rain10.py`: the statements on rain amount (Section 3.6): ten cases against CONUS404 and the same-model cases: ratio case by case and summed, interval against range, paired tests.
 - `rainwater.py`: Where the water goes: ERF (96 cells, 3 km) and WRF d02 (1.5 km, averaged onto the same cells), interior 76 x 76, hours 1 2 3. Column vapour, cloud, ice, rain; updraughts; rain by intensity; and rain made per column of wa
+- `rb_score.py`: Scores of the rebuilt program's run beside those of the scored one (rebuild_check.sh).
 - `reach.py`: <truth> <t0> LABEL=RUN...: how much of a small box's error could a radiating wall touch at all? Error against the known answer (u, v, p'/rho), 10+ cells in, split into the vertical modes of the column. A mode of speed c 
-- `reflect.py`: <hour> <plt> LABEL=RUN...: the model's departure from the driving data, split into vertical modes. (1) share of its energy in each group of modes, 10+ cells from the walls, and how much of each is u,v rather than pressur
+- `reflect.py`: how much of an outgoing wave stays in the domain? The linear equations of Appendix A on a staggered grid of 64 cells across the boundary (slope and surface pressure at the cells, wind at the faces; winds of the mean colu
 - `refs_start.py`: how the nested WRF run and HRRR were started, from their own files.
 - `repeat.py`: how far the repeats of the CONUS404 test (same wall, start changed slightly) are from their originals, middle cells, by hour.
 - `restcheck.py`: Still air over mountains: any wind is error. Largest and rms horizontal wind, largest w, every 10 min, away from the walls (6 cells) and everywhere.
 - `restfiles.py`: Still, dry, horizontally uniform air (the mean theta profile of the 00 UTC driving file), in balance: driving files every 5 min to 00:40 for the test 'does air over mountains stay still'. Also a flat summary of the land 
+- `review1.py`: Numbers asked for by the first review round, from c404/final.npz (c404/final.py): interval against the range of the schemes for wind, temperature and vapour; complete cases only; 3-hourly runs at the hours when their fil
+- `review2.py`: Numbers asked for by the first review round, from c404/final.npz (c404/final.py): interval against the range of the schemes for wind, temperature and vapour; complete cases only; 3-hourly runs at the hours when their fil
 - `ring_rain.py`: RUN...: 3 h rain of the December known-answer test by distance from the wall (cells), minus the truth's.
 - `rot.py`: Is the wind in the driving files turned? Three tests that share no formula with the converter: (1) mass flowing in through the walls of the 96-cell box against the mass the box gains; (2) angle to the UCSB WRF wind turne
 - `rot2.py`: Is the wind in the driving files turned? Three tests that share no formula with the converter: (1) mass flowing in through the walls of the 96-cell box against the mass the box gains; (2) angle to the UCSB WRF wind turne
+- `same.py`: <run a> <run b> <hour>...: largest and rms difference of the fields of two runs at the given hours: is one program's forecast the other's?
+- `same10.py`: the same-model test (c404/truth.npz) over all cases that are complete: every number of Section 3.2; plain difference of the mean errors and the square root of the difference of their squares.
 - `same1h.py`: does the MYNN fix change an ordinary hour? December, tuned Davies, 1 h: old program twice, fixed program once; and wind-aware NSCBC, Gulf, 2 h. Root mean square difference of the wind (vector) and theta below 10 km.
 - `scan.py`: Ways to improve C, on 48 cells: heating (heating.py) and moving weather and waves (slice.py), rms error over the middle 28 cells against a 1200-cell domain, 1 2 3 h. modalX: modes faster than X m/s leave at their own spe
 - `sfcmask.py`: one-off check, no description
@@ -282,6 +314,7 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `slowwaves.py`: characteristic wall: the speeds of the 128 waves at each wall, from the mean column of the driving data (A as in ERF_ModalNSCBC.cpp), hours 0 to 12, all cases. Per wall: mean over the hours of the number of waves slower 
 - `smdiag.py`: [run]: from the diagnostic run (erf_MXdiag, MYNN's formula as it was): how often SM ran away, what the fixed formula gives for the same air, and whether the wind is kicked in the same step. Kick = fall of the step the mo
 - `source.py`: is the rain in the wrong place already in the CONUS404 files we start from? Rain water near 500 m to the power 1.14 (a stand-in for rain rate) at 0, 1, 2, 3 h against radar's rain of the hour around it; the same from our
+- `squares.py`: interval against range with errors added in squares (Section 3.2), ten cases against CONUS404 and the same-model cases.
 - `stiff.py`: the hole at August Davies' east wall. In a zone that pulls the wind to the files' value in a time tau, a lasting pressure gradient G only moves the wind by du = tau G / rho. Test: wind off the files' (model minus file) a
 - `stiff2.py`: the pressure hole a relaxation zone needs to let a wind du faster than the files' through: dp = rho du W / (3 tau) for a zone W wide with weight ((x-x0)/W)^2. Predicted from the wind just inside the zone against measured
 - `storm_bounce.py`: is the late error of storm_score.py a storm that bounced in the small box, or something the small box cannot know? Size of the storm's trace (run with - run without), its match with the known answer, and the part of the 
@@ -289,6 +322,10 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `strong.py`: [case...]: does a too strong zone dig a pressure hole at outflow in the fixed program? Written 2026-12-30, 22:05, before any strong-zone run. Runs run_m_<c>_strong_h1 (10 cells, 7.5 s) and tuned Davies, main cases, each 
 - `surface.py`: Surface and boundary layer against the UCSB WRF run, sea cells of the 76 x 76 interior, hours 1 2 3: what ERF's lowest levels imply and what WRF reports. ERF's own fluxes are not in the plotfiles, so bulk values are work
 - `swing.py`: characteristic wall: how many of the 128 waves leave through each wall, every 10 min (from run.log), and how much the number jumps from one renewal to the next. Usage: tools/py.sh theory/swing.py run_a ... Per wall: smal
+- `switch.py`: what is special about the boundary where the characteristic scheme failed (Carolina summer, west)? Every 10 min (the renewals), 10 cases, 4 boundaries, 12 h: number of waves slower than 0.5 m/s; and the share of a depart
+- `tempwind.py`: what stays at the boundary of a lasting departure with the characteristic scheme (limit 0.5 m/s), all 40 boundaries at 6 h: the wind made by +1 K of virtual potential temperature between 1 and 3 km (pressure from hydrost
+- `tests10.py`: the four tests of the ten-case same-model test fixed in EXPERIMENTS.md ("How the ten-case result will be worded"), with the Holm correction; the 90% interval of strong less gentle; outcomes of X1 to X5.
+- `thvel.py`: the same-model test when the 3-hourly fields are moved with the velocities of the hourly data (run_tr_<case>_davies_v3; EXPERIMENTS.md, "7. The same with ERF as the source and the reference"), and its bound: the largest 
 - `time_interp.py`: Predict the frame at hour n from hours n-1 and n+1 (a 2 h gap), over the small domain: linear in time, against moving both frames along with the wind (the mean wind of each level) and with the best single displacement.
 - `time_interp2.py`: As time_interp.py, but the displacement is ONE vector for the whole column, found from the two outer frames alone (the one that makes them agree best at mid-time), so the hour being predicted is not used.
 - `top.py`: Where the disturbance aloft starts and what it looks like: theta departure from the driving data and w, by height and hour, at the centre; its horizontal scale; and the stratification.
@@ -298,6 +335,7 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `trapped.py`: <plt> <hour> LABEL=RUN...: is the 85 m/s mode a uniform offset (heat that cannot leave), and does it match the heating? Domain-mean theta departure by height, share of each mode's pressure energy that is the domain mean,
 - `trialscore.py`: tools/trial.sh against the known answer: wind error (as b3/score2.py) every half hour, mean of hours 1, 2, 3 per data type, and over both: the rule for method 4 is the lowest of the last.
 - `trust_b.py`: moved weather (B) where it earns it. B shifts both hourly files with one velocity to the time wanted; it is worse than fading where the weather stands still (January, east wall). Here each place is given a weight for mov
+- `truth_hours.py`: same-model test by hour, and the part of the wind error against CONUS404 that is left when one model drives and scores (Section 3.6).
 - `usable.py`: Known-answer test, error by distance from the walls, 3 h (and mean of 1-3 h): wind (m/s, 0-10 km), rain 0-3 h: model/truth and rms mm. Which cells of a 48 x 48 forecast can be used?
 - `ustar.py`: one-off check, no description
 - `vapour.py`: who supplies the water of the false rain in the outermost east column of August's Davies? Rows 5-40, cells 90-95, at hours 1 2 3, from saved output. mm an hour, whole column: rain (from the hourly totals; the hours on bo
@@ -310,6 +348,8 @@ Made by `tools/index.py`. The first line of each script, shortened.
 - `wallwind.py`: Near-wall profiles: model minus driving data of the normal wind (outward +) and theta by distance from each wall, at some heights, 1 h.
 - `wave.py`: The wave aloft: w and theta departure by scale, height and time, from the short checks to 3 h; which way its energy goes (p'w'); map at 14 km.
 - `wave_pg.py`: The wave aloft: w and theta departure by scale, height and time, from the short checks to 3 h; which way its energy goes (p'w'); map at 14 km.
+- `west_jet.py`: Carolina summer, characteristic scheme, the repeat with output every 10 min: wind through the western boundary near the ground, by row, against the driving data. Is the fatal growth rough from cell to cell or a smooth je
+- `west_noise.py`: <run>...: western boundary, Carolina summer: largest departure of the outermost column's wind across the boundary from the driving data below 2 km, its row and level, and how rough it is along the boundary (rms differenc
 - `why2.py`: why_nscbc.py: where NSCBC's rain is better, and where its water comes from. 96 cells, 0-3 h. (1) rain by region against radar. (2) inside 10+ cells: water in the air, rain, and what must have come in (import + evaporatio
 - `why_nm.py`: why_nscbc.py: where NSCBC's rain is better, and where its water comes from. 96 cells, 0-3 h. (1) rain by region against radar. (2) inside 10+ cells: water in the air, rain, and what must have come in (import + evaporatio
 - `why_nscbc.py`: where NSCBC's rain is better, and where its water comes from. 96 cells, 0-3 h. (1) rain by region against radar. (2) inside 10+ cells: water in the air, rain, and what must have come in (import + evaporation = rain + cha
@@ -321,5 +361,10 @@ Made by `tools/index.py`. The first line of each script, shortened.
 
 ## paper/
 
-- `build.py`: puts the tables into paper/draft.md between their markers (<!--T1--> ... <!--/T1-->), from c404/final.npz. Run after c404/final.py: python3 paper/build.py (calls tools/py.sh for the numbers). Table 4 is rain over all cas
+- `build.py`: puts the tables into paper/draft_v7.md between their markers (<!--T1--> ... <!--/T1-->), from c404/final.npz, and Table 6 from c404/truth.npz. Run after c404/final.py: python3 paper/build.py (calls tools/py.sh for the nu
+- `check_refs.py`: every DOI in paper/references.md looked up in the public registries (Crossref, else DataCite): does it exist, and do title, authors, year, journal, volume and pages match what we write? Plain requests, nothing about us i
+- `reflist.py`: the reference list of a draft, made from the public registries (Crossref, DataCite) for the DOIs in paper/references.md; works without a DOI are written out below, from the documents themselves. Only works that the draft
+- `style.py`: the measures of review r3_S1 for a draft, by section: words per sentence, share of sentences that open with a condition or a connective, that end on a concession, that give a reason; numbers per sentence; paragraphs that
+- `table6.py`: Table 4 of the paper (marker T6), the same-model test (c404/truth.npz, from c404/truth.py score): cases in which all runs are there.
 - `tables.py`: the draft's tables in markdown from c404/final.npz and c404/final/*.npz (run c404/final.py first).
+- `wc.py`: word counts of a draft: abstract, body (Sections 1 to 5 without tables, captions, figures), each section. python3 paper/wc.py paper/draft_v5.md

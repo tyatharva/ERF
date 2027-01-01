@@ -1,0 +1,27 @@
+d hourly 1.204, 3-hourly found 1.486, hourly velocity 1.423, range 0.134
+j hourly 1.660, 3-hourly found 2.283, hourly velocity 1.993, range 0.208
+g hourly 0.742, 3-hourly found 0.968, hourly velocity 0.957, range 0.141
+e1 hourly 1.257, 3-hourly found 1.387, hourly velocity 1.350, range 0.249
+e2 hourly 0.821, 3-hourly found 1.241, hourly velocity 1.051, range 0.220
+e3 hourly 1.963, 3-hourly found 2.644, hourly velocity 2.417, range 0.305
+e4 hourly 1.076, 3-hourly found 1.263, hourly velocity 1.154, range 0.154
+e5 hourly 1.372, 3-hourly found 1.853, hourly velocity 1.857, range 0.275
+e6 hourly 0.729, 3-hourly found 1.197, hourly velocity 1.217, range 0.157
+e7 hourly 2.529, 3-hourly found 3.163, hourly velocity 3.079, range 0.428
+interval, hourly velocities                                +0.3145 (+0.1915 to +0.4374) p 0.0003 positive 10 of 10 [0.22 0.33 0.21 0.09 0.23 0.45 0.08 0.48 0.49 0.55]
+  share                                                    +0.2570 (+0.1355 to +0.3785) p 0.0010 positive 10 of 10 [0.18 0.2  0.29 0.07 0.28 0.23 0.07 0.35 0.67 0.22]
+  less range                                               +0.0873 (-0.0120 to +0.1865) p 0.0778 positive 8 of 10 [ 0.09  0.12  0.07 -0.16  0.01  0.15 -0.08  0.21  0.33  0.12]
+    seven new                                              +0.0842 (-0.0722 to +0.2406) p 0.2358 positive 5 of 7 [-0.16  0.01  0.15 -0.08  0.21  0.33  0.12]
+  less range without the strong zone, seven new            +0.1840 (+0.0196 to +0.3485) p 0.0338 positive 5 of 7 [-0.06  0.1   0.27 -0.02  0.31  0.4   0.3 ]
+  less range without the strong zone, all ten              +0.1817 (+0.0757 to +0.2877) p 0.0037 positive 8 of 10 [ 0.15  0.25  0.13 -0.06  0.1   0.27 -0.02  0.31  0.4   0.3 ]
+less the velocities found                                  -0.0985 (-0.1738 to -0.0233) p 0.0159 positive 2 of 10 [-0.06 -0.29 -0.01 -0.04 -0.19 -0.23 -0.11  0.    0.02 -0.08]
+in squares, less range                                     +0.1625 (-0.0128 to +0.3379) p 0.0655 positive 8 of 10 [ 0.19  0.28  0.14 -0.31  0.05  0.31 -0.16  0.37  0.49  0.28]
+ratio of means 1.38
+  0 to 500 m, less range                                   -0.0081 (-0.1634 to +0.1473) p 0.9092 positive 5 of 10 [-0.07 -0.27  0.07 -0.19 -0.11  0.01  0.09 -0.15  0.04  0.51]
+  500 to 3000 m, less range                                -0.0065 (-0.0552 to +0.0421) p 0.7679 positive 5 of 10 [-0.05 -0.03  0.08 -0.16 -0.04  0.05  0.02  0.01  0.05 -0.  ]
+  3000 to 10000 m, less range                              +0.1375 (+0.0010 to +0.2740) p 0.0487 positive 8 of 10 [ 0.16  0.29  0.07 -0.15  0.04  0.17 -0.12  0.37  0.42  0.14]
+  0 to 10000 m, less range                                 +0.0873 (-0.0120 to +0.1865) p 0.0778 positive 8 of 10 [ 0.09  0.12  0.07 -0.16  0.01  0.15 -0.08  0.21  0.33  0.12]
+  theta, interval less range, share of the gentle zone     -0.0050 (-0.0576 to +0.0477) p 0.8354 positive 4 of 10 [-0.01  0.14 -0.07 -0.01  0.01 -0.03 -0.14  0.02 -0.01  0.05]
+  vapor, interval less range, share of the gentle zone     +0.0151 (-0.0608 to +0.0909) p 0.6639 positive 5 of 10 [-0.08 -0.02  0.04 -0.11 -0.04  0.1   0.02  0.06 -0.08  0.25]
+blended at both intervals, 3 h less 1 h: {'d': np.float64(0.5648), 'j': np.float64(0.6754), 'g': np.float64(0.264)} moved: {'d': np.float64(0.2825), 'j': np.float64(0.6231), 'g': np.float64(0.2252)}
+growth of the squared error, 1 to 3 h over 1 to 2 h: velocities found {'d': np.float64(2.05), 'j': np.float64(2.21), 'g': np.float64(2.03)} hourly velocities at 3 h {'d': np.float64(1.55), 'j': np.float64(1.09), 'g': np.float64(1.92)}

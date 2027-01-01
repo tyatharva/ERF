@@ -1,0 +1,36 @@
+"""facts.py: every number of the paper's text that depends on the characteristic scheme or on all four schemes, from c404/final.npz (c404/final.py) (the same-model test: theory/same10.py).  The characteristic scheme is `slow`; `wind` is the same without the limit on slow waves.  Printed by section of the draft."""
+import os,numpy as np; from scipy import stats as st
+q=np.load('c404/final.npz'); W=dict(zip(q['keys'],q['byhour'])); NM=dict(q['names']); C=list(NM); SC=('davies','strong','wall','slow'); has=lambda c,s:'%s %s'%(c,s) in W
+m=lambda c,s,v=0,H=slice(None):W['%s %s'%(c,s)][H,v].mean() if has(c,s) else np.nan; TR={c:np.load('c404/final/truth_%s.npz'%c) for c in C}; PV={}
+def T(n,x,keep=None):
+    x=np.array(x,float); x=x[np.isfinite(x)]; k=len(x)
+    if k<3: print('  %-60s too few (%d): %s'%(n,k,x.round(3))); return
+    h=st.t.ppf(.975,k-1)*x.std(ddof=1)/k**.5; p=2*st.t.sf(abs(x.mean())*k**.5/x.std(ddof=1),k-1); print('  %-60s %+.3f (%+.3f to %+.3f) p %.4f n %d, positive %d, min %+.3f max %+.3f'%(n,x.mean(),x.mean()-h,x.mean()+h,p,k,(x>0).sum(),x.min(),x.max()))
+    if keep: PV[keep]=p
+D=lambda c,v=0:m(c,'davies_h1',v); R=lambda c,v=0,S=SC:np.ptp([m(c,s+'_h1',v) for s in S if has(c,s+'_h1')]); I=lambda c,v=0:m(c,'davies_h3',v)-D(c,v); full=[c for c in C if all(has(c,s+'_h1') for s in SC)]; new=[c for c in C if c[0]=='e']; fast=[c for c in C if float(TR[c]['wind'])>10]; calm=[c for c in C if c not in fast]
+print('complete cases:',len(full),'| fast:',fast,'| calm:',calm)
+print('\n3.1 schemes, hourly, m/s (less the gentle zone)')
+for s,n in (('strong','strong zone'),('wall','specified'),('slow','characteristic'),('wind','characteristic without the limit')): T(n,[m(c,s+'_h1')-D(c) for c in C],s if s!='wind' else None); T('  share',[(m(c,s+'_h1')-D(c))/D(c) for c in C]); T('  seven new',[m(c,s+'_h1')-D(c) for c in new])
+T('interval, gentle',[I(c) for c in C],'interval'); T('  share',[I(c)/D(c) for c in C]); T('  seven new',[I(c) for c in new]); print('  order, hourly:',{NM[c]:[s for s in sorted(SC,key=lambda s:m(c,s+'_h1')) if has(c,s+'_h1')] for c in C})
+print('range'); T('range',[R(c) for c in C]); T('  share',[R(c)/D(c) for c in C]); T('interval less range',[I(c)-R(c) for c in C],'primary'); T('  seven new',[I(c)-R(c) for c in new],'primary, new'); print('  interval over range (means) %.2f; not above it in: %s'%(np.mean([I(c) for c in C])/np.mean([R(c) for c in C]),[(NM[c],round(I(c),3),round(R(c),3)) for c in C if I(c)<=R(c)]))
+S3=lambda c:m(c,'strong_h3')-m(c,'strong_h1'); T('interval, strong',[S3(c) for c in C],'interval strong'); T('  share of its own',[S3(c)/m(c,'strong_h1') for c in C]); T('  less range',[S3(c)-R(c) for c in C],'strong less range'); T('  strong less gentle interval',[S3(c)-I(c) for c in C])
+qd=lambda a,b:np.sqrt(a*a-b*b); T('in squares: interval less range',[qd(m(c,'davies_h3'),D(c))-qd(*[f(m(c,s+'_h1') for s in SC) for f in (max,min)]) for c in C],'squares')
+T('range without the strong zone',[R(c,0,('davies','wall','slow')) for c in C]); T('interval less that',[I(c)-R(c,0,('davies','wall','slow')) for c in C])
+print('2-hourly, main cases'); [print('  %-9s 2 h %+.3f, range %.3f | gentle zone removed = %.1f min, range = %.1f min'%(NM[c],m(c,'davies_h2')-D(c),R(c),*[60*np.interp(D(c)+x,[m(c,'davies_h%d'%k) for k in (1,2,3,6)],[0,1,2,5]) for x in (m(c,'wall_h1')-D(c),R(c))])) for c in 'djg']
+for c in 'djg':
+    for s in SC: v=[m(c,'%s_h%d'%(s,k)) for k in (1,2,3,6) if has(c,'%s_h%d'%(s,k))]; print('  %-9s %-7s'%(NM[c],s),np.round(v,3),'grows' if all(np.diff(v)>0) else 'NOT MONOTONE')
+for v,n in ((1,'temperature'),(2,'vapor'),(0,'wind'),(3,'wind, outer ten cells')): print(n); T('interval, share',[I(c,v)/D(c,v) for c in C]); T('range, share',[R(c,v)/D(c,v) for c in C]); T('interval less range, share',[(I(c,v)-R(c,v))/D(c,v) for c in C],'share '+n if v<3 else None); T('range without strong, share',[R(c,v,('davies','wall','slow'))/D(c,v) for c in C]); print('   interval above the range without strong in',sum(I(c,v)>R(c,v,('davies','wall','slow')) for c in C))
+for n,cs in (('fast',fast),('calm',calm)): print('  %s: crossing %.1f to %.1f h; interval %.2f to %.2f, share %.3f; range share %.3f'%(n,min(256e3/3600/float(TR[c]['wind']) for c in cs),max(256e3/3600/float(TR[c]['wind']) for c in cs),min(I(c) for c in cs),max(I(c) for c in cs),np.mean([I(c)/D(c) for c in cs]),np.mean([R(c)/D(c) for c in cs])))
+print('\n3.2 characteristic'); T('less specified',[m(c,'slow_h1')-m(c,'wall_h1') for c in C],'char spec'); T('less strong',[m(c,'slow_h1')-m(c,'strong_h1') for c in C],'char strong'); T('with less without the limit, nine cases',[m(c,'slow_h1')-m(c,'wind_h1') for c in C]); print('  share behind the gentle zone by hour',[round(float(np.mean([(m(c,'slow_h1',0,h)-m(c,'davies_h1',0,h))/m(c,'davies_h1',0,h) for c in C if has(c,'slow_h1')])),3) for h in range(12)])
+for s in ('h2','h3','h6'): print('  %s: characteristic less gentle'%s,{NM[c]:round(m(c,'slow_'+s)-m(c,'davies_'+s),3) for c in 'djg'},'less specified',{NM[c]:round(m(c,'slow_'+s)-m(c,'wall_'+s),3) for c in 'djg'},'less without limit',{NM[c]:round(m(c,'slow_'+s)-m(c,'wind_'+s),3) for c in 'djg'})
+print('\n3.3, 3.4'); T('blended less moved',[m(c,'davies_f1')-D(c) for c in C],'moved'); T('  fast',[m(c,'davies_f1')-D(c) for c in fast]); T('  seven new',[m(c,'davies_f1')-D(c) for c in new],'moved, new'); T('strong less gentle, 3-hourly',[m(c,'strong_h3')-m(c,'davies_h3') for c in C],'strong 3h'); T('  fast',[m(c,'strong_h3')-m(c,'davies_h3') for c in fast]); T('  hours 3 6 9 12',[m(c,'strong_h3',0,[2,5,8,11])-m(c,'davies_h3',0,[2,5,8,11]) for c in C],'strong 3h exact'); T('  hours 4 5 7 8 10 11',[m(c,'strong_h3',0,[3,4,6,7,9,10])-m(c,'davies_h3',0,[3,4,6,7,9,10]) for c in C],'strong 3h between')
+T('interval, hours 3 6 9 12',[m(c,'davies_h3',0,[2,5,8,11])-m(c,'davies_h1',0,[2,5,8,11]) for c in C]); T('interval, other hours',[m(c,'davies_h3',0,[0,1,3,4,6,7,9,10])-m(c,'davies_h1',0,[0,1,3,4,6,7,9,10]) for c in C])
+RR=dict(zip(q['rainkeys'],q['rain'])); print('\n3.5 rain amount over CONUS404: mean, mean absolute departure, cases')
+for s in ('davies_h1','strong_h1','wall_h1','slow_h1','davies_h3','strong_h3'): a=np.array([RR['%s %s'%(c,s)][1] for c in C if '%s %s'%(c,s) in RR]); print('  %-10s %.3f %.3f n %d'%(s,a.mean(),np.abs(a-1).mean(),len(a)))
+E=[c for c in new if has(c,'slow_h1')]; print('\nApp. C'); T('1: 3-hourly less the worse of specified and characteristic, new',[m(c,'davies_h3')-max(m(c,'wall_h1'),m(c,'slow_h1')) for c in E],'expectation 1'); print('  2: gentle lowest of three in',sum(D(c)<min(m(c,'wall_h1'),m(c,'slow_h1')) for c in E),'of',len(E),'| 3: largest lead of the characteristic scheme %.3f'%max(D(c)-m(c,'slow_h1') for c in C if has(c,'slow_h1')))
+print('\n2.6 Holm, all without the primary one'); P=sorted((p,n) for n,p in PV.items() if n!='primary'); run=0
+for i,(p,n) in enumerate(P): run=max(run,min(1,p*(len(P)-i))); print('  %-26s p %.4f, corrected %.4f %s'%(n,p,run,'LOST' if p<.05<=run else ''))
+Q=sorted(PV.items(),key=lambda x:x[1]); a=0
+for i,(n,p) in enumerate(Q):
+    a=max(a,min(1,p*(len(Q)-i)))
+    if n=='primary': print('  the primary one if corrected with all %d: %.3f'%(len(Q),a))

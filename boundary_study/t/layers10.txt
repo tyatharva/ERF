@@ -1,0 +1,20 @@
+
+CONUS404 drives and scores: ['d', 'j', 'g', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7']
+      0 to   500 m: interval 0.27, range 0.23, difference +0.04 (-0.10 to +0.18) p 0.5432, more in 6 of 10 | strong zone's interval less range +0.14 (-0.03 to +0.31) p 0.0952, more in 9 of 10
+       shares 0.17 0.15; by case {'d': 0.04, 'j': -0.15, 'g': 0.09, 'e1': -0.18, 'e2': -0.06, 'e3': 0.02, 'e4': 0.1, 'e5': -0.04, 'e6': 0.04, 'e7': 0.53}
+    500 to  3000 m: interval 0.30, range 0.24, difference +0.07 (-0.01 to +0.14) p 0.0724, more in 9 of 10 | strong zone's interval less range +0.15 (+0.04 to +0.26) p 0.0118, more in 9 of 10
+       shares 0.22 0.16; by case {'d': 0.03, 'j': 0.29, 'g': 0.1, 'e1': -0.11, 'e2': 0.11, 'e3': 0.03, 'e4': 0.08, 'e5': 0.06, 'e6': 0.04, 'e7': 0.03}
+   3000 to 10000 m: interval 0.47, range 0.22, difference +0.25 (+0.09 to +0.40) p 0.0058, more in 9 of 10 | strong zone's interval less range +0.30 (+0.16 to +0.44) p 0.0009, more in 9 of 10
+       shares 0.41 0.19; by case {'d': 0.21, 'j': 0.61, 'g': 0.07, 'e1': -0.12, 'e2': 0.24, 'e3': 0.46, 'e4': 0.01, 'e5': 0.34, 'e6': 0.4, 'e7': 0.25}
+      0 to 10000 m: interval 0.41, range 0.23, difference +0.19 (+0.07 to +0.30) p 0.0053, more in 9 of 10 | strong zone's interval less range +0.25 (+0.14 to +0.37) p 0.0009, more in 9 of 10
+       shares 0.33 0.18; by case {'d': 0.15, 'j': 0.41, 'g': 0.08, 'e1': -0.12, 'e2': 0.2, 'e3': 0.38, 'e4': 0.03, 'e5': 0.21, 'e6': 0.31, 'e7': 0.21}
+
+ERF drives and scores: ['d', 'j', 'g', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7']
+      0 to   500 m: interval 0.71, range 0.13, difference +0.58 (+0.32 to +0.84) p 0.0007, more in 10 of 10 | strong zone's interval less range +0.59 (+0.33 to +0.85) p 0.0006, more in 10 of 10
+       shares 1.13 0.20; by case {'d': 0.46, 'j': 1.44, 'g': 0.22, 'e1': 0.45, 'e2': 0.57, 'e3': 0.41, 'e4': 0.43, 'e5': 0.61, 'e6': 0.27, 'e7': 0.96}
+    500 to  3000 m: interval 0.73, range 0.11, difference +0.62 (+0.31 to +0.93) p 0.0014, more in 10 of 10 | strong zone's interval less range +0.67 (+0.34 to +1.00) p 0.0013, more in 10 of 10
+       shares 0.98 0.16; by case {'d': 0.34, 'j': 1.46, 'g': 0.37, 'e1': 0.24, 'e2': 0.58, 'e3': 0.75, 'e4': 0.32, 'e5': 0.55, 'e6': 0.26, 'e7': 1.29}
+   3000 to 10000 m: interval 0.76, range 0.15, difference +0.61 (+0.39 to +0.83) p 0.0001, more in 10 of 10 | strong zone's interval less range +0.64 (+0.45 to +0.84) p 0.0000, more in 10 of 10
+       shares 1.08 0.21; by case {'d': 0.45, 'j': 0.96, 'g': 0.27, 'e1': 0.22, 'e2': 0.53, 'e3': 0.89, 'e4': 0.3, 'e5': 0.79, 'e6': 0.65, 'e7': 1.04}
+      0 to 10000 m: interval 0.75, range 0.14, difference +0.61 (+0.39 to +0.84) p 0.0002, more in 10 of 10 | strong zone's interval less range +0.65 (+0.44 to +0.86) p 0.0001, more in 10 of 10
+       shares 1.02 0.19; by case {'d': 0.41, 'j': 1.13, 'g': 0.29, 'e1': 0.24, 'e2': 0.56, 'e3': 0.83, 'e4': 0.32, 'e5': 0.72, 'e6': 0.56, 'e7': 1.08}

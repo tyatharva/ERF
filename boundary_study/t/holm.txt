@@ -1,0 +1,29 @@
+ 1 strong               p 0.0000, Holm 0.000
+ 2 wall                 p 0.0001, Holm 0.003
+ 3 interval             p 0.0001, Holm 0.003
+ 4 interval strong      p 0.0001, Holm 0.003
+ 5 ERF, hourly velocities, less range p 0.0003, Holm 0.007
+ 6 slow                 p 0.0014, Holm 0.032
+ 7   bound              p 0.0021, Holm 0.046
+ 8   without the strong zone p 0.0037, Holm 0.078
+ 9 strong 3h exact      p 0.0047, Holm 0.094
+10 primary              p 0.0053, Holm 0.101
+11 layer 3-10 km        p 0.0058, Holm 0.104
+12 rain strong          p 0.0066, Holm 0.112
+13 expectation 1        p 0.0071, Holm 0.114
+14 share wind           p 0.0078, Holm 0.117
+15 moved                p 0.0127, Holm 0.178
+16 rain range           p 0.0152, Holm 0.198
+17 rain strong, ERF     p 0.0161, Holm 0.198
+18   bound, larger growth p 0.0233, Holm 0.256
+19 primary, new         p 0.0342, Holm 0.342
+20   above 3 km         p 0.0487, Holm 0.438
+21 layer 0.5-3 km       p 0.0724, Holm 0.579
+22 hourly velocities, less range p 0.0778, Holm 0.579
+23 share vapor          p 0.0780, Holm 0.579
+24 rain departure       p 0.1827, Holm 0.913
+25 strong 3h            p 0.2167, Holm 0.913
+26 share temperature    p 0.2249, Holm 0.913
+27 char spec            p 0.4972, Holm 0.994
+28 layer 0-0.5 km       p 0.5432, Holm 0.994
+28 tests

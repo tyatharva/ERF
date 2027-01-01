@@ -1,0 +1,10 @@
+2020_12_28 ['every 3 h from 00 west 4.2% (28%)', 'every 3 h from 00 east 4.2% (28%)', 'every 3 h from 03 west 4.2% (28%)', 'every 3 h from 03 east 4.2% (28%)']
+2021_01_28 none
+2021_07_01 none
+2004_01_02 none
+2015_08_27 none
+2018_01_24 ['every 3 h from 03 west 10.5% (44%)', 'every 3 h from 03 east 10.5% (44%)']
+2003_07_02 ['every 3 h from 00 west 10.5% (44%)', 'every 3 h from 00 east 10.5% (44%)', 'every 3 h from 00 south 3.5% (25%)', 'every 3 h from 00 north 3.5% (25%)', 'every 3 h from 06 west 1.6% (17%)', 'every 3 h from 06 east 1.6% (17%)', 'every 3 h from 09 west 1.6% (17%)', 'every 3 h from 09 east 1.6% (17%)']
+2015_02_05 ['every 3 h from 00 west 1.2% (14%)', 'every 3 h from 00 east 1.2% (14%)', 'every 3 h from 03 west 1.2% (14%)', 'every 3 h from 03 east 1.2% (14%)', 'every 3 h from 06 west 1.2% (14%)', 'every 3 h from 06 east 1.2% (14%)']
+2016_07_20 ['every 3 h from 03 south 1.2% (14%)', 'every 3 h from 03 north 1.2% (14%)']
+2009_08_23 ['every 3 h from 00 south 6.0% (33%)', 'every 3 h from 00 north 6.0% (33%)', 'every 3 h from 03 south 2.8% (22%)', 'every 3 h from 03 north 2.8% (22%)', 'every 3 h from 06 south 6.0% (33%)', 'every 3 h from 06 north 6.0% (33%)', 'every 3 h from 09 south 2.8% (22%)', 'every 3 h from 09 north 2.8% (22%)']

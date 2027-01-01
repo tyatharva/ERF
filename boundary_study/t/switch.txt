@@ -1,0 +1,25 @@
+boundaries with a jump or 30 slow waves and more: most slow waves, hours with 30 or more | jumps without, with the limit, 12 h | the same in the first 170 min | largest mean outward wind of the six levels in the first 3 h
+  d   south  27,  0.0 h |  1  1 |  0  0 | -0.36
+  d   north  21,  0.0 h |  4  2 |  0  0 | +6.65
+  e2  east   20,  0.0 h |  4  2 |  0  0 | +2.63
+  e4  east   42,  2.0 h |  0  0 |  0  0 | -1.31
+  e5  west   32,  0.2 h |  1  1 |  0  0 | +4.63
+  e6  west   45,  5.0 h | 12  0 |  7  0 | +0.35
+  e6  east   43,  5.0 h |  5  3 |  0  0 | -1.58
+  e6  north  21,  0.0 h |  1  1 |  0  0 | +7.39
+  e7  west   15,  0.0 h |  4  3 |  4  3 | +7.12
+  e7  east   28,  0.0 h |  1  1 |  0  0 | -12.78
+  e7  south  17,  0.0 h |  2  1 |  0  0 | +20.23
+  e7  north  13,  0.0 h |  2  2 |  0  0 | -6.19
+failed boundary, lowest level, share given back every 10 min:
+  without the limit [0.01 0.01 0.08 0.04 0.03 0.03 0.98 0.99 0.98 0.97 0.89 0.02 0.02 0.97
+ 0.95 0.03 0.94 0.98] 
+  with              [0.01 0.01 0.01 0.01 0.01 0.01 0.01 0.01 0.09 0.04 0.02 0.01 0.01 0.01
+ 0.01 0.01 0.01 0.01] 
+  slow waves [41 42 42 41 42 42 43 43 41 41 41 42 41 42 41 42 43 43] 
+  mean outward wind, six levels [-0.08 -0.11 -0.09 -0.16 -0.18 -0.05  0.16  0.35  0.35  0.21 -0.01 -0.17
+ -0.08  0.06  0.03 -0.04 -0.02 -0.02]
+
+real	0m6.802s
+user	0m0.005s
+sys	0m0.010s

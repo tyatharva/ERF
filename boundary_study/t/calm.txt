@@ -1,0 +1,3 @@
+Gulf             hourly 0.358, 3-hourly moved 0.763, blended 0.845 | interval moved 0.405, blended 0.487, range 0.112 | in squares 0.67 0.77 0.30
+west Gulf summer hourly 0.889, 3-hourly moved 1.267, blended 1.192 | interval moved 0.378, blended 0.302, range 0.060 | in squares 0.90 0.79 0.33
+Carolina summer  hourly 0.394, 3-hourly moved 1.002, blended 1.102 | interval moved 0.609, blended 0.708, range 0.048 | in squares 0.92 1.03 0.20

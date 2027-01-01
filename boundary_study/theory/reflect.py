@@ -1,19 +1,24 @@
-"""reflect.py <hour> <plt> LABEL=RUN...: the model's departure from the driving data, split into vertical modes.  (1) share of its energy in each group of modes, 10+ cells
-from the walls, and how much of each is u,v rather than pressure.  (2) at each wall, 3-6 cells in: outgoing (un + f/c) and incoming (un - f/c) amplitude, where f = p'/rho.
-The departure at the start, which is all interpolation, is taken off.  Nothing should come in: incoming/outgoing near 1 means the wall sends waves back (or that the departures are not waves at all, which have both alike)."""
-import sys,numpy as np
-from scipy.linalg import eigh
-exec(open('theory/balance.py').read().split("M=[run(p)")[0].split('"""',2)[2]); R=''; h=int(sys.argv[1]); G_=[frame('frames_dry/3d/ERF_IC_2020_12_28_0%d_00.bin'%q) for q in (0,h)]; e_=461.505/287
-def dep(m,z,x0,y0,G):
-    n=m['theta'].shape[0]; X=x0+3e3*(np.arange(n)+.5); Y=y0+3e3*(np.arange(n)+.5); Q=np.stack(np.meshgrid(z,Y,X,indexing='ij'),-1); I=lambda f:RI((G[2],G[1],G[0]),f)(Q).transpose(2,1,0); F=G[3]
-    pd=np.exp(I(np.log(1e5*(287*F[0]*F[4]*(1+e_*F[5])/1e5)**(1/(1-287/1004.5))))); return m['x_velocity']-I(F[1]),m['y_velocity']-I(F[2]),(m['pressure']-pd)/(m['density']*(1+m['qv'])),m['theta']-I(F[4])
-def modes(m,z):
-    p,th=m['pressure'].mean((0,1)),m['theta'].mean((0,1)); al=1/(m['density']*(1+m['qv'])).mean((0,1)); n=len(p); dp=-np.diff(p); S=np.maximum((al[1:]+al[:-1])/(th[1:]+th[:-1])*np.diff(th)/dp,1e-9); K=np.zeros((n,n)); W=.5*(np.r_[p[0],p[:-1]]-np.r_[p[1:],p[-1]])
-    for k in range(n-1): q=1/(S[k]*dp[k]); K[k,k]+=q; K[k+1,k+1]+=q; K[k,k+1]-=q; K[k+1,k]-=q
-    K[0,0]+=1/al[0]; ev,E=eigh(K,np.diag(W)); return 1/np.sqrt(ev),E,W
-Gr=[('mode 0 (289)',0,1),('1 (85)',1,2),('2-4 (41-22)',2,5),('5-9',5,10),('10+',10,96)]
-for a in sys.argv[3:]:
-    n,r=a.split('='); d=yt.load(r+'/'+sys.argv[2]); m=run(r+'/'+sys.argv[2]); x0,y0=[float(v) for v in d.domain_left_edge[:2]]; z=m['z_phys'][5,5]; D1,D0=dep(m,z,x0,y0,G_[1]),dep(run(r+'/plt00000'),z,x0,y0,G_[0]); print('   (interpolation alone, taken off: f rms %.1f of %.1f m2/s2)'%tuple(np.sqrt((q[2]**2).mean()) for q in (D0,D1))); u,v,f,t=[a_-b_ for a_,b_ in zip(D1,D0)]; c,E,W=modes(m,z); P=lambda q:np.einsum('ijk,k,km->ijm',q,W,E); U,V,H=P(u),P(v),P(f)/c; s=np.s_[10:-10,10:-10]
-    ke=(U[s]**2+V[s]**2).mean((0,1)); pe=(H[s]**2).mean((0,1)); tot=(ke+pe).sum(); print('%s, hour %d: rms wind %.2f m/s (mass mean); share of energy: '%(n,h,np.sqrt(ke.sum()/W.sum()))+' | '.join('%s %.0f%% (wind part %.0f%%)'%(g,100*(ke+pe)[i:j].sum()/tot,100*ke[i:j].sum()/(ke+pe)[i:j].sum()) for g,i,j in Gr))
-    for w,q,un in (('W',np.s_[3:7,10:-10],-U),('E',np.s_[-7:-3,10:-10],U),('S',np.s_[10:-10,3:7],-V),('N',np.s_[10:-10,-7:-3],V)):
-        o,i_=(un+H)[q],(un-H)[q]; A=lambda y,i,j:np.sqrt((y[...,i:j]**2).sum(-1).mean()/W.sum()); print('   %s wall, outgoing / incoming m/s: '%w+' | '.join('%s %.2f/%.2f = %.2f'%(g,A(o,i,j),A(i_,i,j),A(i_,i,j)/A(o,i,j)) for g,i,j in Gr[:4]))
+"""reflect.py: how much of an outgoing wave stays in the domain?  The linear equations of Appendix A on a staggered grid of 64 cells across the boundary (slope and surface pressure at the cells, wind at the faces; winds of the mean column advect upwind), one packet of one wave (Gaussian, sigma 4 cells, 28 cells before the boundary), run until it would have left.  Amplitude left over amplitude sent, with the specified scheme and its outlet, the characteristic scheme, the gentle and the strong zone.  All 40 boundaries at 6 h."""
+from charlib import *; from multiprocessing import Pool
+N,n,SG,CE=64,64,4.,320.
+def run(A,sc,U,w,vec,cs,scheme,dx,P):
+    Us,Uv=U; G=A[:n,n:]; H=A[n:,:n]; Sh=A[n:,n:]-np.diag(Uv); x=np.arange(N)+.5; f=np.arange(1,N); g=lambda x:np.exp(-((x-36)/SG)**2/2); X=g(x)[:,None]*vec[:n]; V=g(f)[:,None]*vec[n:]; e0=(X**2).sum()+(V**2).sum(); zone={'gentle':(5,90.),'strong':(10,7.5)}.get(scheme); dt=2. if scheme=='strong' else 4.; W=w.sum()
+    if zone: K=lambda r:np.clip(1-r/zone[0],0,1)**2/zone[1]; kx,kv=K(N-x-.5)[:,None],K(N-f)[:,None]
+    def rhs(X,V):
+        if scheme=='characteristic': y=P@np.r_[X[-1],V[-1]]; gx,vb=y[:n],y[n:]
+        else: gx,vb=np.zeros(n),CE*X[-1,n-1]/sc[n-1]/W*sc[n:]     # outlet: same outward wind at all heights, c times the excess of mass
+        XX=np.vstack([0*X[:1],X,gx]); VV=np.vstack([0*V[:1],V,vb]); dV=np.diff(VV,axis=0)/dx
+        dX=-(np.maximum(Us,0)*(XX[1:-1]-XX[:-2])/dx+np.minimum(Us,0)*(XX[2:]-XX[1:-1])/dx+dV@G.T); dU=-(np.maximum(Uv,0)*dV[:-1]+np.minimum(Uv,0)*dV[1:]+np.diff(X,axis=0)/dx@H.T+.5*(dV[1:]+dV[:-1])@Sh.T)
+        return (dX-kx*X,dU-kv*V) if zone else (dX,dU)
+    for _ in range(int((N-36+3.5*SG)*dx/cs/dt)):
+        a,b=rhs(X,V); a,b=rhs(X+dt/3*a,V+dt/3*b); a,b=rhs(X+dt/2*a,V+dt/2*b); X=X+dt*a; V=V+dt*b
+    return np.sqrt(((X**2).sum()+(V**2).sum())/e0)
+def one(a):
+    c,w,k=a; F,z=read(c,360); A,sc,Us,wt=matrix(*(col:=column(F,w))); P,e,V=project(A,.5); i=np.argsort(-e)[k]; U=(np.r_[Us],col[3]); return a,e[i],[run(A,sc,U,wt,V[:,i],e[i],s,CASES[c][3],P) for s in S]
+S=('specified','characteristic','gentle','strong')
+if __name__=='__main__':
+    with Pool(10) as P: X=P.map(one,[(c,w,k) for c in C10 for w in range(4) for k in (0,1,2,4)],chunksize=2)
+    np.savez('t/reflect.npz',k=np.array([x[0][2] for x in X]),speed=np.array([x[1] for x in X]),left=np.array([x[2] for x in X]),case=np.array([x[0][0] for x in X]),side=np.array([x[0][1] for x in X]))
+    print('%-22s %-14s'%('wave','speed m/s')+''.join('%-24s'%s for s in S)+'   mean (least to most) of 40 boundaries')
+    for k,nme in ((0,'external'),(1,'first internal'),(2,'second internal'),(4,'fourth internal')):
+        v=np.array([x[2] for x in X if x[0][2]==k]); s=np.array([x[1] for x in X if x[0][2]==k]); print('%-22s %4.0f to %-7.0f'%(nme,s.min(),s.max())+''.join('%-24s'%('%.2f (%.2f to %.2f)'%(v[:,i].mean(),v[:,i].min(),v[:,i].max())) for i in range(4)))

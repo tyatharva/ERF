@@ -1,6 +1,6 @@
 # Runs
 
-Made by `tools/index.py` on 2026-12-31 13:41. "dirty" = built before the commit was made; the program is in `bin/`. Runs of August's own code are in `aug/` and use its own option names.
+Made by `tools/index.py` on 2027-01-01 04:33. "dirty" = built before the commit was made; the program is in `bin/`. Runs of August's own code are in `aug/` and use its own option names.
 
 | Run | Made | Program | Source | Cells, step | Scheme | Driving data | Start file | Reached |
 |---|---|---|---|---|---|---|---|---|
@@ -192,9 +192,14 @@ Made by `tools/index.py` on 2026-12-31 13:41. "dirty" = built before the commit 
 | c4_j_wind_h2 | 12-30 21:06 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2021_01_28/h2 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | c4_j_wind_h3 | 12-30 16:00 | erf_CB | d1415e31d319-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2021_01_28/h3 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | c4_j_wind_h6 | 12-30 21:58 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2021_01_28/h6 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| dg_e6_loc | 12-31 15:58 | erf_SL | 82a7b80da080-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 1.50 h |
+| dg_e6_loc_slow_0.5 | 12-31 15:55 | erf_SL | 82a7b80da080-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 3.24 h |
 | dg_e6_modal_12h | 12-31 07:03 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
 | dg_e6_modal_B | 12-31 01:15 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 2.52 h |
 | dg_e6_modal_B_dt3 | 12-31 01:09 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 0.00 h |
+| dg_e6_slow_0.5 | 12-31 15:50 | erf_SL | 82a7b80da080-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 3.24 h |
+| dg_e6_slow_1 | 12-31 15:52 | erf_SL | 82a7b80da080-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 3.24 h |
+| dg_e6_slow_2 | 12-31 15:54 | erf_SL | 82a7b80da080-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 3.24 h |
 | dg_e6_wind_A | 12-31 01:02 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 2.83 h |
 | dg_e6_wind_A075 | 12-31 01:25 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 2.83 h |
 | landb3_big | 12-30 02:03 | erf_LD | a4c1c1026f83-dirty | 192x96, 3.0 s | plain wall | frames_b3/3d | 3d/ERF_IC_2020_12_28_00_00.bin | 4.83 h |
@@ -212,6 +217,7 @@ Made by `tools/index.py` on 2026-12-31 13:41. "dirty" = built before the commit 
 | landb3_nscbc_modal | 12-30 04:57 | erf_LD | a4c1c1026f83-dirty | 48x48, 0.75 s | NSCBC gravity-wave (cut 20) | b3/frames | b3/start_0100.bin | 3.17 h |
 | landb3_wall_only | 12-30 03:51 | erf_LD | a4c1c1026f83-dirty | 48x48, 3.0 s | plain wall | b3/frames | b3/start_0100.bin | 3.17 h |
 | landb3_wm | 12-30 13:52 | erf_WM | 12aadc773b14-dirty | 48x48, 3.0 s | NSCBC wind-aware | b3/frames | b3/start_0100.bin | 3.17 h |
+| lm_d_wind_1h | 12-31 15:46 | erf_LM | b65ccaedeb82-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2020_12_28/h1 | hours/ERF_IC_2020_12_28_00_00.bin | 1.02 h |
 | m_d_davies_f1 | 12-31 04:49 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/f1 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | m_d_davies_f3 | 12-31 05:11 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/f3 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | m_d_davies_h1 | 12-31 01:47 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/h1 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
@@ -219,10 +225,16 @@ Made by `tools/index.py` on 2026-12-31 13:41. "dirty" = built before the commit 
 | m_d_davies_h1_s1 | 12-31 05:50 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/h1 | seeds/seed1.bin | 12.02 h |
 | m_d_davies_h2 | 12-31 04:27 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/h2 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | m_d_davies_h3 | 12-31 03:13 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/h3 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| m_d_davies_v3 | 01-01 02:32 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/v3 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | m_d_davin_h1 | 12-31 02:11 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/h1 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | m_d_davin_h3 | 12-31 04:10 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/h3 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | m_d_dfull_h1 | 12-31 02:05 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s | 2020_12_28/h1 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | m_d_dfull_h3 | 12-31 04:04 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s | 2020_12_28/h3 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| m_d_slow2_h1 | 12-31 20:53 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 2 m/s | 2020_12_28/h1 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| m_d_slow_h1 | 12-31 16:29 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2020_12_28/h1 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| m_d_slow_h2 | 12-31 20:04 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2020_12_28/h2 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| m_d_slow_h3 | 12-31 19:44 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2020_12_28/h3 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| m_d_slow_h6 | 12-31 20:23 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2020_12_28/h6 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | m_d_strong_h1 | 12-31 06:45 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2020_12_28/h1 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | m_d_strong_h3 | 12-31 08:04 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2020_12_28/h3 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | m_d_wall_f1 | 12-31 04:55 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.6 s outlet | 2020_12_28/f1 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
@@ -234,14 +246,37 @@ Made by `tools/index.py` on 2026-12-31 13:41. "dirty" = built before the commit 
 | m_d_wind_h1_s1 | 12-31 05:55 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2020_12_28/h1 | seeds/seed1.bin | 12.02 h |
 | m_d_wind_h2 | 12-31 04:38 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2020_12_28/h2 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | m_d_wind_h3 | 12-31 03:24 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2020_12_28/h3 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| m_e1_davies_v3 | 01-01 02:43 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2004_01_02/v3 | hours/ERF_IC_2004_01_02_00_00.bin | 12.02 h |
+| m_e1_slow_h1 | 12-31 16:56 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2004_01_02/h1 | hours/ERF_IC_2004_01_02_00_00.bin | 12.02 h |
+| m_e2_davies_v3 | 01-01 02:49 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2015_08_27/v3 | hours/ERF_IC_2015_08_27_00_00.bin | 12.02 h |
+| m_e2_slow_h1 | 12-31 17:02 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2015_08_27/h1 | hours/ERF_IC_2015_08_27_00_00.bin | 12.02 h |
+| m_e3_davies_v3 | 01-01 02:55 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.3 s outlet | 2018_01_24/v3 | hours/ERF_IC_2018_01_24_00_00.bin | 12.02 h |
+| m_e3_slow_h1 | 12-31 17:08 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2018_01_24/h1 | hours/ERF_IC_2018_01_24_00_00.bin | 12.02 h |
+| m_e4_davies_v3 | 01-01 03:00 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.3 s outlet | 2003_07_02/v3 | hours/ERF_IC_2003_07_02_00_00.bin | 12.02 h |
+| m_e4_slow_h1 | 12-31 17:14 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2003_07_02/h1 | hours/ERF_IC_2003_07_02_00_00.bin | 12.02 h |
+| m_e5_davies_v3 | 01-01 03:06 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2015_02_05/v3 | hours/ERF_IC_2015_02_05_00_00.bin | 12.02 h |
+| m_e5_slow_h1 | 12-31 17:20 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2015_02_05/h1 | hours/ERF_IC_2015_02_05_00_00.bin | 12.02 h |
+| m_e6_davies_v3 | 01-01 03:12 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2016_07_20/v3 | hours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| m_e6_loc_h1 | 12-31 15:47 | erf_LM | b65ccaedeb82-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 1.00 h |
+| m_e6_slow1_h1 | 12-31 20:41 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 1 m/s | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| m_e6_slow2_h1 | 12-31 20:47 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 2 m/s | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| m_e6_slow_h1 | 12-31 16:13 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| m_e7_davies_v3 | 01-01 03:17 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2009_08_23/v3 | hours/ERF_IC_2009_08_23_00_00.bin | 12.02 h |
+| m_e7_slow_h1 | 12-31 17:25 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2009_08_23/h1 | hours/ERF_IC_2009_08_23_00_00.bin | 12.02 h |
 | m_g_davies_f1 | 12-31 05:33 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/f1 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
 | m_g_davies_f3 | 12-31 05:39 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/f3 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
 | m_g_davies_h1 | 12-31 02:45 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/h1 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
 | m_g_davies_h1_big | 12-30 19:57 | erf_MX | 0d5ac3555b8c-dirty | 96x96, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/h1 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
 | m_g_davies_h1_s1 | 12-31 06:01 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/h1 | seeds/seed1.bin | 12.02 h |
 | m_g_davies_h3 | 12-31 03:47 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/h3 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| m_g_davies_v3 | 01-01 02:38 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/v3 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
 | m_g_davin_h1 | 12-31 03:08 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/h1 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
 | m_g_dfull_h1 | 12-31 03:02 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s | 2021_07_01/h1 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| m_g_slow2_h1 | 12-31 20:59 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 2 m/s | 2021_07_01/h1 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| m_g_slow_h1 | 12-31 16:50 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_07_01/h1 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| m_g_slow_h2 | 12-31 20:17 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_07_01/h2 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| m_g_slow_h3 | 12-31 19:57 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_07_01/h3 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| m_g_slow_h6 | 12-31 20:35 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_07_01/h6 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
 | m_g_strong_h1 | 12-31 06:57 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.4 s outlet | 2021_07_01/h1 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
 | m_g_strong_h3 | 12-31 08:16 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.4 s outlet | 2021_07_01/h3 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
 | m_g_wall_f3 | 12-31 05:44 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.4 s outlet | 2021_07_01/f3 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
@@ -256,10 +291,15 @@ Made by `tools/index.py` on 2026-12-31 13:41. "dirty" = built before the commit 
 | m_j_davies_h1_big | 12-31 06:29 | erf_MX | 0d5ac3555b8c-dirty | 96x96, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2021_01_28/h1 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | m_j_davies_h2 | 12-31 04:43 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2021_01_28/h2 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | m_j_davies_h3 | 12-31 03:30 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2021_01_28/h3 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| m_j_davies_v3 | 01-01 02:26 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2021_01_28/v3 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | m_j_davin_h1 | 12-31 02:39 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2021_01_28/h1 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | m_j_davin_h3 | 12-31 04:21 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2021_01_28/h3 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | m_j_dfull_h1 | 12-31 02:34 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s | 2021_01_28/h1 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | m_j_dfull_h3 | 12-31 04:15 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s | 2021_01_28/h3 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| m_j_slow_h1 | 12-31 16:44 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_01_28/h1 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| m_j_slow_h2 | 12-31 20:10 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_01_28/h2 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| m_j_slow_h3 | 12-31 19:51 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_01_28/h3 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| m_j_slow_h6 | 12-31 20:29 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_01_28/h6 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | m_j_strong_h1 | 12-31 06:51 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2021_01_28/h1 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | m_j_strong_h3 | 12-31 08:10 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2021_01_28/h3 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | m_j_wall_f1 | 12-31 05:06 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.6 s outlet | 2021_01_28/f1 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
@@ -268,6 +308,7 @@ Made by `tools/index.py` on 2026-12-31 13:41. "dirty" = built before the commit 
 | m_j_wall_h3 | 12-31 03:36 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.6 s outlet | 2021_01_28/h3 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | m_j_wind_h1 | 12-31 02:28 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2021_01_28/h1 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | m_j_wind_h3 | 12-31 03:41 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | NSCBC wind-aware | 2021_01_28/h3 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| rb_d_davies_h1 | 12-31 15:38 | erf_RB | b65ccaedeb82 | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/h1 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
 | ring_flather | 12-30 04:09 | erf_SW | f407b71b3c8e-dirty | 48x48, 3.0 s | plain wall, 9.4 s outlet | storm2/frames_hr | frames_hr/ERF_IC_2021_01_28_01_00.bin | 11.02 h |
 | ring_nomass | 12-30 04:22 | erf_SW | f407b71b3c8e-dirty | 48x48, 3.0 s | plain wall | storm2/frames_hr | frames_hr/ERF_IC_2021_01_28_01_00.bin | 7.02 h |
 | ring_nowall | 12-30 04:43 | erf_SW | f407b71b3c8e-dirty | 48x48, 3.0 s | plain wall | storm2/frames_hr | frames_hr/ERF_IC_2021_01_28_01_00.bin | 7.02 h |
@@ -310,6 +351,95 @@ Made by `tools/index.py` on 2026-12-31 13:41. "dirty" = built before the commit 
 | st_wall_fl_storm | 12-30 12:45 | erf_SW | f407b71b3c8e-dirty | 48x48, 3.0 s | plain wall, 9.4 s outlet | b3/frames | storm/storm.bin | 3.17 h |
 | st_wall_plain | 12-30 12:03 | erf_SW | f407b71b3c8e-dirty | 48x48, 3.0 s | plain wall | b3/frames | storm/plain.bin | 3.17 h |
 | st_wall_storm | 12-30 12:26 | erf_SW | f407b71b3c8e-dirty | 48x48, 3.0 s | plain wall | b3/frames | storm/storm.bin | 3.17 h |
+| tr_d_davies_h1 | 12-31 17:31 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/Th1 | Thours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| tr_d_davies_h3 | 12-31 18:38 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/Th3 | Thours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| tr_d_davies_v3 | 01-01 03:29 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/Tv3 | Thours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| tr_d_slow_h1 | 12-31 17:48 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2020_12_28/Th1 | Thours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| tr_d_slow_h3 | 12-31 18:55 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2020_12_28/Th3 | Thours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| tr_d_strong_h1 | 12-31 17:37 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2020_12_28/Th1 | Thours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| tr_d_strong_h3 | 12-31 18:44 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2020_12_28/Th3 | Thours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| tr_d_truth | 12-31 16:03 | erf_MX | 0d5ac3555b8c-dirty | 108x108, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2020_12_28/h1 | hours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| tr_d_wall_h1 | 12-31 17:43 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.6 s outlet | 2020_12_28/Th1 | Thours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| tr_d_wall_h3 | 12-31 18:49 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.6 s outlet | 2020_12_28/Th3 | Thours/ERF_IC_2020_12_28_00_00.bin | 12.02 h |
+| tr_e1_davies_h1 | 12-31 21:14 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2004_01_02/Th1 | Thours/ERF_IC_2004_01_02_00_00.bin | 12.02 h |
+| tr_e1_davies_h3 | 12-31 21:37 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2004_01_02/Th3 | Thours/ERF_IC_2004_01_02_00_00.bin | 12.02 h |
+| tr_e1_davies_v3 | 01-01 03:40 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2004_01_02/Tv3 | Thours/ERF_IC_2004_01_02_00_00.bin | 12.02 h |
+| tr_e1_slow_h1 | 12-31 21:31 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2004_01_02/Th1 | Thours/ERF_IC_2004_01_02_00_00.bin | 12.02 h |
+| tr_e1_strong_h1 | 12-31 21:20 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.7 s outlet | 2004_01_02/Th1 | Thours/ERF_IC_2004_01_02_00_00.bin | 12.02 h |
+| tr_e1_strong_h3 | 12-31 21:42 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.7 s outlet | 2004_01_02/Th3 | Thours/ERF_IC_2004_01_02_00_00.bin | 12.02 h |
+| tr_e1_truth | 12-31 21:05 | erf_MX | 0d5ac3555b8c-dirty | 108x108, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2004_01_02/h1 | hours/ERF_IC_2004_01_02_00_00.bin | 12.02 h |
+| tr_e1_wall_h1 | 12-31 21:26 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.7 s outlet | 2004_01_02/Th1 | Thours/ERF_IC_2004_01_02_00_00.bin | 12.02 h |
+| tr_e2_davies_h1 | 12-31 21:57 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2015_08_27/Th1 | Thours/ERF_IC_2015_08_27_00_00.bin | 12.02 h |
+| tr_e2_davies_h3 | 12-31 22:19 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2015_08_27/Th3 | Thours/ERF_IC_2015_08_27_00_00.bin | 12.02 h |
+| tr_e2_davies_v3 | 01-01 03:46 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2015_08_27/Tv3 | Thours/ERF_IC_2015_08_27_00_00.bin | 12.02 h |
+| tr_e2_slow_h1 | 12-31 22:14 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2015_08_27/Th1 | Thours/ERF_IC_2015_08_27_00_00.bin | 12.02 h |
+| tr_e2_strong_h1 | 12-31 22:03 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.7 s outlet | 2015_08_27/Th1 | Thours/ERF_IC_2015_08_27_00_00.bin | 12.02 h |
+| tr_e2_strong_h3 | 12-31 22:25 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.7 s outlet | 2015_08_27/Th3 | Thours/ERF_IC_2015_08_27_00_00.bin | 12.02 h |
+| tr_e2_truth | 12-31 21:48 | erf_MX | 0d5ac3555b8c-dirty | 108x108, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2015_08_27/h1 | hours/ERF_IC_2015_08_27_00_00.bin | 12.02 h |
+| tr_e2_wall_h1 | 12-31 22:09 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.7 s outlet | 2015_08_27/Th1 | Thours/ERF_IC_2015_08_27_00_00.bin | 12.02 h |
+| tr_e3_davies_h1 | 12-31 22:40 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.3 s outlet | 2018_01_24/Th1 | Thours/ERF_IC_2018_01_24_00_00.bin | 12.02 h |
+| tr_e3_davies_h3 | 12-31 23:02 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.3 s outlet | 2018_01_24/Th3 | Thours/ERF_IC_2018_01_24_00_00.bin | 12.02 h |
+| tr_e3_davies_v3 | 01-01 03:51 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.3 s outlet | 2018_01_24/Tv3 | Thours/ERF_IC_2018_01_24_00_00.bin | 12.02 h |
+| tr_e3_slow_h1 | 12-31 22:56 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2018_01_24/Th1 | Thours/ERF_IC_2018_01_24_00_00.bin | 12.02 h |
+| tr_e3_strong_h1 | 12-31 22:46 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.3 s outlet | 2018_01_24/Th1 | Thours/ERF_IC_2018_01_24_00_00.bin | 12.02 h |
+| tr_e3_strong_h3 | 12-31 23:08 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.3 s outlet | 2018_01_24/Th3 | Thours/ERF_IC_2018_01_24_00_00.bin | 12.02 h |
+| tr_e3_truth | 12-31 22:31 | erf_MX | 0d5ac3555b8c-dirty | 108x108, 3.0 s | Davies, zone 5 cells 90 s, 12.3 s outlet | 2018_01_24/h1 | hours/ERF_IC_2018_01_24_00_00.bin | 12.02 h |
+| tr_e3_wall_h1 | 12-31 22:51 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.3 s outlet | 2018_01_24/Th1 | Thours/ERF_IC_2018_01_24_00_00.bin | 12.02 h |
+| tr_e4_davies_f3 | 01-01 02:14 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.3 s outlet | 2003_07_02/Tf3 | Thours/ERF_IC_2003_07_02_00_00.bin | 12.02 h |
+| tr_e4_davies_h1 | 12-31 23:23 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.3 s outlet | 2003_07_02/Th1 | Thours/ERF_IC_2003_07_02_00_00.bin | 12.02 h |
+| tr_e4_davies_h3 | 12-31 23:45 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.3 s outlet | 2003_07_02/Th3 | Thours/ERF_IC_2003_07_02_00_00.bin | 12.02 h |
+| tr_e4_davies_v3 | 01-01 03:57 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.3 s outlet | 2003_07_02/Tv3 | Thours/ERF_IC_2003_07_02_00_00.bin | 12.02 h |
+| tr_e4_slow_h1 | 12-31 23:40 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2003_07_02/Th1 | Thours/ERF_IC_2003_07_02_00_00.bin | 12.02 h |
+| tr_e4_strong_h1 | 12-31 23:29 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.3 s outlet | 2003_07_02/Th1 | Thours/ERF_IC_2003_07_02_00_00.bin | 12.02 h |
+| tr_e4_strong_h3 | 12-31 23:51 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.3 s outlet | 2003_07_02/Th3 | Thours/ERF_IC_2003_07_02_00_00.bin | 12.02 h |
+| tr_e4_truth | 12-31 23:14 | erf_MX | 0d5ac3555b8c-dirty | 108x108, 3.0 s | Davies, zone 5 cells 90 s, 12.3 s outlet | 2003_07_02/h1 | hours/ERF_IC_2003_07_02_00_00.bin | 12.02 h |
+| tr_e4_wall_h1 | 12-31 23:34 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.3 s outlet | 2003_07_02/Th1 | Thours/ERF_IC_2003_07_02_00_00.bin | 12.02 h |
+| tr_e5_davies_h1 | 01-01 00:06 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2015_02_05/Th1 | Thours/ERF_IC_2015_02_05_00_00.bin | 12.02 h |
+| tr_e5_davies_h3 | 01-01 00:28 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2015_02_05/Th3 | Thours/ERF_IC_2015_02_05_00_00.bin | 12.02 h |
+| tr_e5_davies_v3 | 01-01 04:03 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2015_02_05/Tv3 | Thours/ERF_IC_2015_02_05_00_00.bin | 12.02 h |
+| tr_e5_slow_h1 | 01-01 00:22 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2015_02_05/Th1 | Thours/ERF_IC_2015_02_05_00_00.bin | 12.02 h |
+| tr_e5_strong_h1 | 01-01 00:12 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2015_02_05/Th1 | Thours/ERF_IC_2015_02_05_00_00.bin | 12.02 h |
+| tr_e5_strong_h3 | 01-01 00:33 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2015_02_05/Th3 | Thours/ERF_IC_2015_02_05_00_00.bin | 12.02 h |
+| tr_e5_truth | 12-31 23:57 | erf_MX | 0d5ac3555b8c-dirty | 108x108, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2015_02_05/h1 | hours/ERF_IC_2015_02_05_00_00.bin | 12.02 h |
+| tr_e5_wall_h1 | 01-01 00:17 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.6 s outlet | 2015_02_05/Th1 | Thours/ERF_IC_2015_02_05_00_00.bin | 12.02 h |
+| tr_e6_davies_f3 | 01-01 02:20 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2016_07_20/Tf3 | Thours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| tr_e6_davies_h1 | 01-01 00:48 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2016_07_20/Th1 | Thours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| tr_e6_davies_h3 | 01-01 01:10 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2016_07_20/Th3 | Thours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| tr_e6_davies_v3 | 01-01 04:08 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2016_07_20/Tv3 | Thours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| tr_e6_slow_h1 | 01-01 01:04 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2016_07_20/Th1 | Thours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| tr_e6_strong_h1 | 01-01 00:54 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2016_07_20/Th1 | Thours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| tr_e6_strong_h3 | 01-01 01:15 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2016_07_20/Th3 | Thours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| tr_e6_truth | 01-01 00:39 | erf_MX | 0d5ac3555b8c-dirty | 108x108, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2016_07_20/h1 | hours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| tr_e6_wall_h1 | 01-01 00:59 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.6 s outlet | 2016_07_20/Th1 | Thours/ERF_IC_2016_07_20_00_00.bin | 12.02 h |
+| tr_e7_davies_h1 | 01-01 01:30 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2009_08_23/Th1 | Thours/ERF_IC_2009_08_23_00_00.bin | 12.02 h |
+| tr_e7_davies_h3 | 01-01 01:52 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2009_08_23/Th3 | Thours/ERF_IC_2009_08_23_00_00.bin | 12.02 h |
+| tr_e7_davies_v3 | 01-01 04:13 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2009_08_23/Tv3 | Thours/ERF_IC_2009_08_23_00_00.bin | 12.02 h |
+| tr_e7_slow_h1 | 01-01 01:47 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2009_08_23/Th1 | Thours/ERF_IC_2009_08_23_00_00.bin | 12.02 h |
+| tr_e7_strong_h1 | 01-01 01:36 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.7 s outlet | 2009_08_23/Th1 | Thours/ERF_IC_2009_08_23_00_00.bin | 12.02 h |
+| tr_e7_strong_h3 | 01-01 01:58 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.7 s outlet | 2009_08_23/Th3 | Thours/ERF_IC_2009_08_23_00_00.bin | 12.02 h |
+| tr_e7_truth | 01-01 01:21 | erf_MX | 0d5ac3555b8c-dirty | 108x108, 3.0 s | Davies, zone 5 cells 90 s, 12.7 s outlet | 2009_08_23/h1 | hours/ERF_IC_2009_08_23_00_00.bin | 12.02 h |
+| tr_e7_wall_h1 | 01-01 01:42 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.7 s outlet | 2009_08_23/Th1 | Thours/ERF_IC_2009_08_23_00_00.bin | 12.02 h |
+| tr_g_davies_f3 | 01-01 02:08 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/Tf3 | Thours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| tr_g_davies_h1 | 12-31 18:16 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/Th1 | Thours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| tr_g_davies_h3 | 12-31 19:22 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/Th3 | Thours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| tr_g_davies_v3 | 01-01 03:35 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/Tv3 | Thours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| tr_g_slow_h1 | 12-31 18:32 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_07_01/Th1 | Thours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| tr_g_slow_h3 | 12-31 19:39 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_07_01/Th3 | Thours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| tr_g_strong_h1 | 12-31 18:21 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.4 s outlet | 2021_07_01/Th1 | Thours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| tr_g_strong_h3 | 12-31 19:28 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.4 s outlet | 2021_07_01/Th3 | Thours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| tr_g_truth | 12-31 16:35 | erf_MX | 0d5ac3555b8c-dirty | 108x108, 3.0 s | Davies, zone 5 cells 90 s, 12.4 s outlet | 2021_07_01/h1 | hours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| tr_g_wall_h1 | 12-31 18:27 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.4 s outlet | 2021_07_01/Th1 | Thours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| tr_g_wall_h3 | 12-31 19:34 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.4 s outlet | 2021_07_01/Th3 | Thours/ERF_IC_2021_07_01_00_00.bin | 12.02 h |
+| tr_j_davies_h1 | 12-31 17:54 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2021_01_28/Th1 | Thours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| tr_j_davies_h3 | 12-31 19:00 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2021_01_28/Th3 | Thours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| tr_j_davies_v3 | 01-01 03:24 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2021_01_28/Tv3 | Thours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| tr_j_slow_h1 | 12-31 18:10 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_01_28/Th1 | Thours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| tr_j_slow_h3 | 12-31 19:17 | erf_NS | c7742f816e1a | 64x64, 3.0 s | NSCBC wind-aware, limit 0.5 m/s | 2021_01_28/Th3 | Thours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| tr_j_strong_h1 | 12-31 17:59 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2021_01_28/Th1 | Thours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| tr_j_strong_h3 | 12-31 19:06 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | Davies, zone 10 cells 7.5 s, 12.6 s outlet | 2021_01_28/Th3 | Thours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| tr_j_truth | 12-31 16:19 | erf_MX | 0d5ac3555b8c-dirty | 108x108, 3.0 s | Davies, zone 5 cells 90 s, 12.6 s outlet | 2021_01_28/h1 | hours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| tr_j_wall_h1 | 12-31 18:05 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.6 s outlet | 2021_01_28/Th1 | Thours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
+| tr_j_wall_h3 | 12-31 19:12 | erf_MX | 0d5ac3555b8c-dirty | 64x64, 3.0 s | plain wall, 12.6 s outlet | 2021_01_28/Th3 | Thours/ERF_IC_2021_01_28_00_00.bin | 12.02 h |
 | wm_a_hr | 12-30 13:07 | erf_WM | 12aadc773b14-dirty | 48x48, 3.0 s | NSCBC wind-aware | b3/frames_hr | frames_hr/ERF_IC_2020_12_28_01_00.bin | 3.02 h |
 | wm_a_mv | 12-30 12:58 | erf_WM | 12aadc773b14-dirty | 48x48, 3.0 s | NSCBC wind-aware | b3/frames_mv | frames/ERF_IC_2020_12_28_01_00.bin | 3.02 h |
 | wm_a_perfect | 12-30 12:50 | erf_WM | 12aadc773b14-dirty | 48x48, 3.0 s | NSCBC wind-aware | b3/frames | frames/ERF_IC_2020_12_28_01_00.bin | 3.02 h |

@@ -1,0 +1,8 @@
+(a) interval less range, seven new             +0.615 (+0.344 to +0.886) p 0.0014, Holm 0.0057
+(b) strong less gentle, ten                    -0.011 (-0.057 to +0.034) p 0.5874, Holm 0.5874
+(c) that lead, ERF less CONUS404 reference     +0.083 (+0.025 to +0.141) p 0.0103, Holm 0.0206
+(d) specified less gentle                      +0.079 (+0.047 to +0.111) p 0.0004, Holm 0.0018
+(d) characteristic less gentle                 +0.102 (+0.042 to +0.162) p 0.0041, Holm 0.0122
+strong less gentle, 90% interval: -0.048 to +0.026
+against CONUS404, strong less gentle -0.094 (-0.122 to -0.067) p 0.0000
+X1 plain 7 of 7; X2 -0.011; X3 mean +0.102, lowest -0.012; X4 7 of 7; X5 7 of 7

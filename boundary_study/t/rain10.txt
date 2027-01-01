@@ -1,0 +1,28 @@
+
+CONUS404 [np.str_('d'), np.str_('j'), np.str_('g'), np.str_('e1'), np.str_('e2'), np.str_('e3'), np.str_('e4'), np.str_('e5'), np.str_('e6'), np.str_('e7')]
+  mean ratio {'davies_h1': np.float64(0.868), 'strong_h1': np.float64(0.747), 'wall_h1': np.float64(1.007), 'slow_h1': np.float64(0.863), 'davies_h3': np.float64(0.795), 'strong_h3': np.float64(0.734)}
+  summed      {'davies_h1': np.float64(0.985), 'strong_h1': np.float64(0.915), 'wall_h1': np.float64(1.04), 'slow_h1': np.float64(1.015), 'davies_h3': np.float64(0.935), 'strong_h3': np.float64(0.88)}
+  mean departure {'davies_h1': np.float64(0.246), 'strong_h1': np.float64(0.289), 'wall_h1': np.float64(0.164), 'slow_h1': np.float64(0.273), 'davies_h3': np.float64(0.266), 'strong_h3': np.float64(0.275)}
+  mean departure, cases above 1.5 mm (7) {'davies_h1': np.float64(0.111), 'strong_h1': np.float64(0.111), 'wall_h1': np.float64(0.13), 'slow_h1': np.float64(0.12), 'davies_h3': np.float64(0.104), 'strong_h3': np.float64(0.122)}
+  interval, size 0.118, range 0.294
+  range less interval                            +0.176 (+0.043 to +0.309) p 0.0152, positive 9 of 10
+  strong less gentle, share of the gentle rain   -0.174 (-0.285 to -0.062) p 0.0066, positive 0 of 10
+  departure, strong less davies_h1               +0.043 (-0.024 to +0.111) p 0.1827, positive 7 of 10
+  departure, strong less wall_h1                 +0.125 (-0.084 to +0.334) p 0.2083, positive 7 of 10
+  departure, strong less slow_h1                 +0.017 (-0.057 to +0.090) p 0.6171, positive 7 of 10
+  3-hourly less hourly, signed                   -0.073 (-0.172 to +0.026) p 0.1316, positive 3 of 10
+  threat score 2.5 mm, characteristic less gentle -0.024 (-0.037 to -0.010) p 0.0040, positive 0 of 10
+[ 5.36 21.74  1.41  1.29  3.05  9.56  4.04  6.4   0.65 33.38]
+
+ERF drives and scores [np.str_('d'), np.str_('j'), np.str_('g'), np.str_('e1'), np.str_('e2'), np.str_('e3'), np.str_('e4'), np.str_('e5'), np.str_('e6'), np.str_('e7')]
+  mean ratio {'davies_h1': np.float64(1.043), 'strong_h1': np.float64(0.886), 'wall_h1': np.float64(0.98), 'slow_h1': np.float64(0.97), 'davies_h3': np.float64(0.883), 'strong_h3': np.float64(0.794)}
+  summed      {'davies_h1': np.float64(0.981), 'strong_h1': np.float64(0.918), 'wall_h1': np.float64(1.001), 'slow_h1': np.float64(0.983), 'davies_h3': np.float64(0.864), 'strong_h3': np.float64(0.854)}
+  mean departure {'davies_h1': np.float64(0.065), 'strong_h1': np.float64(0.114), 'wall_h1': np.float64(0.049), 'slow_h1': np.float64(0.127), 'davies_h3': np.float64(0.141), 'strong_h3': np.float64(0.206)}
+  mean departure, cases above 1.5 mm (8) {'davies_h1': np.float64(0.016), 'strong_h1': np.float64(0.095), 'wall_h1': np.float64(0.015), 'slow_h1': np.float64(0.054), 'davies_h3': np.float64(0.117), 'strong_h3': np.float64(0.123)}
+  interval, size 0.161, range 0.192
+  range less interval                            +0.032 (-0.031 to +0.095) p 0.2858, positive 6 of 10
+  strong less gentle, share of the gentle rain   -0.137 (-0.243 to -0.032) p 0.0161, positive 0 of 10
+  departure, strong less davies_h1               +0.049 (-0.072 to +0.169) p 0.3840, positive 8 of 10
+  departure, strong less wall_h1                 +0.065 (-0.016 to +0.145) p 0.1015, positive 7 of 10
+  departure, strong less slow_h1                 -0.014 (-0.109 to +0.082) p 0.7555, positive 6 of 10
+  3-hourly less hourly, signed                   -0.161 (-0.262 to -0.059) p 0.0059, positive 0 of 10

@@ -1,7 +1,7 @@
 """rainall.py: rain over 12 h, all cases together, against CONUS404's own, 44 x 44 middle cells: critical success index, equitable threat score and frequency bias from the counts of all cases added up; fractions skill score from the sums of all cases (1, 7 and 15 cells = 4, 28, 60 km).
 Only cases that all six setups finished, so that the columns compare.  Then per threshold how many cases each setup beats tuned Davies in ETS."""
 import os,sys,numpy as np; from scipy.ndimage import uniform_filter; mid=np.zeros((64,64),bool); mid[10:54,10:54]=True; q=np.load('c404/final.npz'); C=[c for c,_ in q['names']]
-S=(('davies_h1','Davies'),('strong_h1','Strong zone'),('wall_h1','Plain wall'),('wind_h1','Characteristic'),('davies_h3','Davies, 3-hourly'),('davies_f1','Davies, blended')); T=(1,2.5,5,10,25); N=(1,7,15)
+S=(('davies_h1','Gentle zone'),('strong_h1','Strong zone'),('wall_h1','Specified'),('slow_h1','Characteristic'),('davies_h3','Gentle zone, 3-hourly'),('davies_f1','Gentle zone, blended')); T=(1,2.5,5,10,25); N=(1,7,15)
 def rain(c,s):
     for r in ('run_m_%s_%s'%(c,s),'run_c4_%s_%s'%(c,s)):
         f='c404/final/%s.npz'%r
