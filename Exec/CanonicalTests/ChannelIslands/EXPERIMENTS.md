@@ -1150,6 +1150,14 @@ All errors will be smaller than against CONUS404, since no difference between tw
 - Why it is clearer: in squares, 3-hourly data add .95, 1.82 and .67 m/s here and .87, 1.57 and .62 against CONUS404, so the interval costs about the same; the difference between the two models hides part of it, and taking the zone away adds less here (.22 to .35) than against CONUS404 (.37 to .53).
 - Limits of the test: three cases, and the larger run has tuned Davies at its own boundaries, 22 cells outside those of the small domain. Of the moved 3-hourly fields, 4% at the western and eastern boundary in December comes from beyond its columns in the first two gaps, nothing elsewhere (`theory/edge_share_tr.py`).
 
+**4. The same-model test in all ten cases** (written 2026-12-31, 20:10, before any of these runs). The editor's review of draft 6 asks for it: the clearest result of the paper rests on three cases, two of them used for calibration. The seven evaluation cases get the same test (`tools/truth7_runs.sh`): a larger ERF run on 108 x 108 columns, then four schemes hourly and both zones 3-hourly, 49 runs, about 5 h. Nothing is changed in the settings. Two measures, both decided now: the plain difference of the 12-h mean errors, and the square root of the difference of their squares (range: of the largest and the smallest of the four).
+- X1. 3-hourly instead of hourly data cost the gentle zone more than the range of the four schemes in at least six of the seven new cases, and on average over the ten (p < .05), in both measures.
+- X2. Over the ten cases, the strong zone's error is within .03 m/s of the gentle zone's on average with hourly data.
+- X3. The characteristic scheme is not ahead of the gentle zone on average over the ten, and in none by .05 m/s or more.
+- X4. The specified scheme has a larger error than the gentle zone in at least six of the seven.
+- X5. The strong zone makes less rain than the gentle zone in at least five of the seven; whether it is further from the reference's amount is open.
+Known weakness: the larger run is itself driven by hourly moved fields, 22 cells outside the small domain, so in strong wind the reference between the hours resembles what the hourly runs are given, and their error is understated. The calm cases, where that air needs hours to arrive, are the check.
+
 ## For the paper
 
 **Draft, HIRLAM report 62** (for related work, at the claim it touches; decided 2026-12-30: no copy can be had): "McDonald (2004) reported a first multi-level implementation of transparent lateral boundaries in HIRLAM. Printed copies of this technical report are catalogued in Swedish libraries, but we could not obtain one. Its author later noted that those tests used the full primitive equations with a
