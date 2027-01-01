@@ -1130,6 +1130,16 @@ With ten complete cases the range of the four schemes is .227 m/s (17.8%), the i
 
 **Is .5 a lucky value?** Four more runs with the limit at 1 m/s (Carolina summer) and 2 m/s (Carolina summer, December, Gulf), written at 17:40 before they are run. Expected: all reach 12 h and none changes the wind error by .03 m/s or more against the limit of .5.
 
+**It is not** (21:05; `theory/limit.py`, `theory/west_noise.py`): as expected, all four reach 12 h. Change of the wind error against the limit of .5: Carolina summer -.0001 (1 m/s) and +.006 (2 m/s), December -.0007 and Gulf -.0017 (2 m/s). Largest departure of the outermost column's wind below 2 km in Carolina summer 4.3 m/s.
+
+**The characteristic scheme with the limit at 2, 3 and 6 h** (20:42, main cases): 1.382, 1.516, 2.360 (December), 2.058, 2.335, 2.932 (January), .870, 1.012, 1.259 m/s (Gulf). Behind tuned Davies in all nine, by .006 to .121; the error grows with the interval as for the others.
+
+**What the second review found about the failed run and about reflection** (20:20 to 20:25; `theory/{switch,reflect,tempwind}.py`, outputs in `t/`).
+- Many slow waves are not enough to make the scheme fail: the eastern boundary of the west Gulf summer case has up to 42 of them, for 2 h, and ran without the limit. What is special about the failed boundary is a switch: the share of a low-level wind departure that the boundary gives back jumps between .01 (driving data) and .99 (copy of the inside) at 7 of the 17 renewals before the failure, at most 4 at any other boundary, never there with the limit.
+- The scheme does let waves out. Linear test, 40 boundaries, share of the amplitude of the fastest internal wave that stays: plain wall .82, NSCBC .08, tuned Davies .09, strong zone .11; external wave .07, .12, .08, .07. So reflection of internal waves is not what limits these forecasts, and the zones absorb them as well.
+- What a lasting departure does: 35 to 67% of a wind departure below 2 km stays at the boundary, and +1 K between 1 and 3 km drives .4 to 2.0 m/s of wind through it.
+- Other corrections of that round: the result against CONUS404 is clear only between 3 and 10 km (`theory/layers10.py`); in squares the interval is 1.4 times the range over ten cases (`theory/squares.py`); for the amount of rain the scheme matters more than the interval, in nine of ten cases, and the strong zone's departure from CONUS404's rain is not significantly larger than tuned Davies' (`theory/rain10.py`); against our own 96 x 96 run NSCBC is .004 to .04 m/s ahead of tuned Davies in all three cases.
+
 **3. The same model drives and scores** (`c404/truth.py`). CONUS404 (WRF) drives and scores the main test, which rewards a scheme that holds ERF close to it. Here ERF on 108 x 108 columns (gentle zone, hourly moved CONUS404 data) gives the driving data and the reference of the 64 x 64 runs; December, January, Gulf; gentle, strong, specified, characteristic; every 1 and 3 h, moved fields; same score, same cells.
 - T1. 3-hourly instead of hourly data cost the gentle zone more wind error than the range of the four schemes with hourly data, in all three cases.
 - T2. The specified scheme has a larger error than the gentle zone with hourly data in at least two of three.
