@@ -1,33 +1,34 @@
 # Channel Islands boundary experiments: state and log
 
-## Where things stand (2026-12-31, 10:35)
+## Where things stand (2026-12-31, evening)
 
 **Where things are.** Since 2026-12-31 the main branch (`ERF`) holds everything: upstream as of 2026-12-29 (74e0415bb), our 96 commits on it, August's scripts and notes, and the scripts, input files and scores of this study in `boundary_study/` (paths below that start with `~/ERF-port-runs/` are there, except model output, driving data, programs, the draft and the reading notes). Commit numbers in this log are those of branch `port-2026-12`, which stays as it is; on the main branch the same commits have other numbers and the same titles (`d709d0ada` is `068527c64`). August's model source is at `794196b3c`.
 
-**The paper:** complete draft in `~/ERF-port-runs/paper/draft.md`, tables put in by `paper/build.py`; `paper/premise.md` (question, design, style), `paper/question.md` (prior work), `paper/finish_line.md` (when to stop).
+**The paper:** newest draft in `~/ERF-port-runs/paper/` (`draft_v5.md` and later), tables put in by `paper/build.py`, every number of the text printed by `theory/facts.py`; `paper/premise.md` (question, design, style), `paper/question.md` (prior work), `paper/finish_line.md` (when to stop).
 
 **Question.** In a domain the weather crosses in a few hours, which costs more: the choice of wall scheme, or the time between driving files? And does a characteristic wall (wind-aware NSCBC) do better than a well-set relaxation zone (tuned Davies)?
 
-**Answer.** The time between files. Over ten cases at sea, 3-hourly instead of hourly data adds .41 m/s to the wind error (33%); from the best to the worst of four walls it is .23 (18%). The strong Davies zone (10 cells, 7.5 s) is lowest in all ten with hourly data and tuned Davies (5 cells, 90 s) second; the plain wall is .12 behind tuned Davies, and so is the wind-aware NSCBC (nine cases).
-The strong zone makes less rain, and with 3-hourly data it is level with tuned Davies (.03 ahead, p .22; ahead in seven of ten). Measured with the strong zone the interval costs .48 (41%). NSCBC is level with the plain wall, and in one case, with almost no wind through a wall, its run failed.
+**Answer.** The time between files. Over ten cases at sea, 3-hourly instead of hourly data adds .41 m/s to the wind error (33%); from the best to the worst of four walls it is .23 (18%). The strong Davies zone (10 cells, 7.5 s) is lowest in all ten with hourly data and tuned Davies (5 cells, 90 s) second; the plain wall is .12 behind tuned Davies and the wind-aware NSCBC .11.
+The strong zone makes less rain, and with 3-hourly data it is level with tuned Davies (.03 ahead, p .22; ahead in seven of ten). Measured with the strong zone the interval costs .48 (41%). NSCBC is level with the plain wall. In one case, with almost no wind through a wall, its run failed; the cause is the undecided direction of slow waves, and with waves slower than .5 m/s counted as coming in (`nscbc_modal_wind_slow`) all ten run and the scores stay the same.
+When ERF itself gives the driving data and the reference (three cases), the strong zone's lead over tuned Davies is gone, and the plain wall and NSCBC stay behind both.
 Moving the weather between files instead of blending it gains .12 on average, all of it in strong wind. August's lead of NSCBC does not carry over to the port: three quarters of it was a buoyancy fault, the rest is not explained (below).
 
 ### The main test: 64 x 64 x 64 at 4 km against CONUS404, 12 h, ten cases
 
-Wind error, m/s, middle 44 x 44 cells, mean of hours 1 to 12. One program for all, `erf_MX` (source d709d0ada). Scores: `c404/final.txt`, `c404/robust.txt`, `paper/rain_tables.md`; figures: `~/ERF-port-runs/figs/paper_*.png`.
+Wind error, m/s, middle 44 x 44 cells, mean of hours 1 to 12. One program for all, `erf_MX` (source d709d0ada), but `erf_NS` (c7742f816, which adds the limit on slow waves) for NSCBC. Scores: `c404/final.txt`, `c404/robust.txt`, `paper/rain_tables.md`; figures: `~/ERF-port-runs/figs/paper_*.png`.
 
-| Case | Davies, tuned | Plain wall, outlet | NSCBC, wind-aware | Davies, 3-hourly | Davies, blended |
+| Case | Davies, tuned | Plain wall, outlet | NSCBC, wind-aware, with the limit | Davies, 3-hourly | Davies, blended |
 |---|---|---|---|---|---|
-| December | 1.204 | 1.270 | 1.268 | 1.486 | 1.371 |
+| December | 1.204 | 1.270 | 1.265 | 1.486 | 1.371 |
 | January | 1.660 | 1.741 | 1.746 | 2.283 | 1.839 |
-| Gulf | .742 | .828 | .784 | .968 | .745 |
-| Oregon winter | 1.257 | 1.325 | 1.409 | 1.387 | 1.321 |
+| Gulf | .742 | .828 | .785 | .968 | .745 |
+| Oregon winter | 1.257 | 1.325 | 1.411 | 1.387 | 1.321 |
 | Oregon summer | .821 | .956 | .937 | 1.241 | .921 |
-| west Gulf winter | 1.963 | 2.151 | 2.136 | 2.644 | 2.312 |
-| west Gulf summer | 1.076 | 1.172 | 1.088 | 1.263 | 1.058 |
-| Carolina winter | 1.372 | 1.490 | 1.557 | 1.853 | 1.586 |
-| Carolina summer | .729 | .820 | stopped at 2.95 h | 1.197 | .687 |
-| New England summer | 2.529 | 2.777 | 2.745 | 3.163 | 2.706 |
+| west Gulf winter | 1.963 | 2.151 | 2.139 | 2.644 | 2.312 |
+| west Gulf summer | 1.076 | 1.172 | 1.081 | 1.263 | 1.058 |
+| Carolina winter | 1.372 | 1.490 | 1.551 | 1.853 | 1.586 |
+| Carolina summer | .729 | .820 | .748 | 1.197 | .687 |
+| New England summer | 2.529 | 2.777 | 2.744 | 3.163 | 2.706 |
 
 The strong zone, hourly, in the order of the table: 1.136, 1.537, .688, 1.162, .736, 1.845, 1.017, 1.277, .663, 2.349 (entry of 2026-12-31, 08:25); 3-hourly: 1.436, 2.229, 1.021, 1.345, 1.093, 2.568, 1.332, 1.844, 1.175, 3.175 (entry of 10:35).
 
@@ -48,7 +49,8 @@ Read it with this in mind: CONUS404 is both the driving data and the answer, so 
 | NSCBC, sound-wave ("char") | + `nscbc_characteristic_outflow` | 3 s | Behind the others |
 | NSCBC, ghost cells ("paper") | + `nscbc_ghost_cell` | 0.75 s | Dropped |
 | NSCBC, gravity-wave ("C", "modal"; "hybrid" with 3 cells at 600 s) | + `nscbc_modal` | 0.75 s | Retired 2026-12-30: 4 times the cost, no gain. Code kept: the next one shares its switch |
-| NSCBC, wind-aware ("WM") | + `nscbc_modal` and `nscbc_modal_wind` | 3 s | Best in the first hours of hourly data, then fades (3 h in December, 7 h in January) |
+| NSCBC, wind-aware ("WM") | + `nscbc_modal` and `nscbc_modal_wind` | 3 s | Failed in Carolina summer (weak wind through a wall) |
+| NSCBC, wind-aware, with the limit ("slow"; the paper's characteristic scheme) | + `nscbc_modal_wind_slow` 0.5 | 3 s | Runs in all ten cases; level with the plain wall, behind tuned Davies in all ten |
 
 ### The earlier tests, 48 and 96 cells
 
@@ -1134,6 +1136,19 @@ With ten complete cases the range of the four schemes is .227 m/s (17.8%), the i
 - T3. The strong zone's lead over the gentle one is smaller than against CONUS404 in all three, and gone in at least one.
 - T4. The characteristic scheme is not ahead of the gentle zone by 0.05 m/s or more in any.
 All errors will be smaller than against CONUS404, since no difference between two models is in them.
+
+**Outcome of set 3** (19:50; `c404/truth.py score d j g`, `t/truth_score.txt`, `theory/truth_hours.py`): all four as expected. Wind error, m/s:
+
+| Case | Tuned Davies | Strong zone | Plain wall | NSCBC with the limit | The same four, 3-hourly | Range, hourly | Interval, tuned Davies |
+|---|---|---|---|---|---|---|---|
+| December | .727 | .731 | .759 | .785 | 1.197, 1.203, 1.222, 1.215 | .058 | .470 |
+| January | .770 | .787 | .847 | .808 | 1.974, 1.914, 2.007, 1.998 | .077 | 1.203 |
+| Gulf | .358 | .348 | .450 | .459 | .763, .854, .852, .809 | .112 | .405 |
+
+- T1 holds: the interval costs tuned Davies 3.6 to 16 times the range of the four schemes, and the other three schemes 3.1 to 16 times. The same is found for temperature and vapour (2.5 times or more in every case with every scheme), where the score against CONUS404 gave no clear answer.
+- T2 holds in all three. T3 holds: the strong zone is +.004, +.016, -.011 m/s from tuned Davies, against -.068, -.123, -.055 with CONUS404; gone in December and January. T4 holds: NSCBC is behind in all three, by .037 to .101.
+- Why it is clearer: in squares, 3-hourly data add .95, 1.82 and .67 m/s here and .87, 1.57 and .62 against CONUS404, so the interval costs about the same; the difference between the two models hides part of it, and taking the zone away adds less here (.22 to .35) than against CONUS404 (.37 to .53).
+- Limits of the test: three cases, and the larger run has tuned Davies at its own boundaries, 22 cells outside those of the small domain. Of the moved 3-hourly fields, 4% at the western and eastern boundary in December comes from beyond its columns in the first two gaps, nothing elsewhere (`theory/edge_share_tr.py`).
 
 ## For the paper
 
