@@ -1162,6 +1162,7 @@ How the ten-case result will be worded, fixed at the advice of the statistics re
 - Above zero: "the interval also had the larger effect without a difference between two models", with the mean, its interval and the ratio in both measures.
 - Includes zero: "larger on average, but not significantly in the new cases", and no factor in the abstract.
 - Mean zero or negative: "not confirmed without a difference between two models".
+- Tests, corrected together (Holm): (a) interval less range in the seven new cases, (b) strong less gentle zone, hourly, ten cases, (c) the change of that lead from CONUS404 to ERF as the reference, (d) specified and characteristic less gentle zone. All else (3-hourly zones, layers, temperature, vapour, rain) is descriptive.
 - The two zones with hourly data, ten cases: "equivalent within .05 m/s" only if the 90% interval of their difference lies inside +-.05; if one is ahead with a 95% interval off zero, that one is named; else "could not be determined".
 
 ## For the paper
