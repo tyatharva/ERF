@@ -1,16 +1,16 @@
 # Channel Islands boundary experiments: state and log
 
-## Where things stand (2026-12-31, evening)
+## Where things stand (2027-01-01, night)
 
 **Where things are.** Since 2026-12-31 the main branch (`ERF`) holds everything: upstream as of 2026-12-29 (74e0415bb), our 96 commits on it, August's scripts and notes, and the scripts, input files and scores of this study in `boundary_study/` (paths below that start with `~/ERF-port-runs/` are there, except model output, driving data, programs, the draft and the reading notes). Commit numbers in this log are those of branch `port-2026-12`, which stays as it is; on the main branch the same commits have other numbers and the same titles (`d709d0ada` is `068527c64`). August's model source is at `794196b3c`.
 
-**The paper:** newest draft in `~/ERF-port-runs/paper/` (`draft_v5.md` and later), tables put in by `paper/build.py`, every number of the text printed by `theory/facts.py`; `paper/premise.md` (question, design, style), `paper/question.md` (prior work), `paper/finish_line.md` (when to stop).
+**The paper:** newest draft in `~/ERF-port-runs/paper/` (`draft_v7.md`), tables put in by `paper/build.py`, every number of the text printed by `theory/facts.py`, `same10.py`, `tests10.py`, `layers10.py`, `rain10.py`, `holm.py`; `paper/premise.md` (question, design, style), `paper/question.md` (prior work), `paper/finish_line.md` (when to stop).
 
 **Question.** In a domain the weather crosses in a few hours, which costs more: the choice of wall scheme, or the time between driving files? And does a characteristic wall (wind-aware NSCBC) do better than a well-set relaxation zone (tuned Davies)?
 
 **Answer.** The time between files. Over ten cases at sea, 3-hourly instead of hourly data adds .41 m/s to the wind error (33%); from the best to the worst of four walls it is .23 (18%). The strong Davies zone (10 cells, 7.5 s) is lowest in all ten with hourly data and tuned Davies (5 cells, 90 s) second; the plain wall is .12 behind tuned Davies and the wind-aware NSCBC .11.
 The strong zone makes less rain, and with 3-hourly data it is level with tuned Davies (.03 ahead, p .22; ahead in seven of ten). Measured with the strong zone the interval costs .48 (41%). NSCBC is level with the plain wall. In one case, with almost no wind through a wall, its run failed; the cause is the undecided direction of slow waves, and with waves slower than .5 m/s counted as coming in (`nscbc_modal_wind_slow`) all ten run and the scores stay the same.
-When ERF itself gives the driving data and the reference (three cases), the strong zone's lead over tuned Davies is gone, and the plain wall and NSCBC stay behind both.
+When ERF itself gives the driving data and the reference (all ten cases), the interval costs more than the range of the four walls in every case (.75 against .14 m/s; 2.8 times in squares), at every height, and for temperature and vapor too. The strong zone's lead over tuned Davies is gone there (equivalent within .05 m/s on average), and the plain wall (.08) and NSCBC (.10) stay behind tuned Davies.
 Moving the weather between files instead of blending it gains .12 on average, all of it in strong wind. August's lead of NSCBC does not carry over to the port: three quarters of it was a buoyancy fault, the rest is not explained (below).
 
 ### The main test: 64 x 64 x 64 at 4 km against CONUS404, 12 h, ten cases
@@ -1175,7 +1175,7 @@ How the ten-case result will be worded, fixed at the advice of the statistics re
 - Tests, corrected together (Holm): (a) interval less range in the seven new cases, (b) strong less gentle zone, hourly, ten cases, (c) the change of that lead from CONUS404 to ERF as the reference, (d) specified and characteristic less gentle zone. All else (3-hourly zones, layers, temperature, vapour, rain) is descriptive.
 - The two zones with hourly data, ten cases: "equivalent within .05 m/s" only if the 90% interval of their difference lies inside +-.05; if one is ahead with a 95% interval off zero, that one is named; else "could not be determined".
 
-**Outcome of the ten-case test** (2027-01-01, 02:15; all 49 runs reached 12 h; `c404/truth.py score`, `theory/{same10,tests10,layers10,rain10}.py`, outputs in `t/`). All five expectations hold.
+**Outcome of the ten-case test** (2027-01-01, 02:06; all 49 runs reached 12 h; `c404/truth.py score`, `theory/{same10,tests10,layers10,rain10}.py`, outputs in `t/`). All five expectations hold.
 - X1 holds: larger in seven of seven, in both measures. Ten cases: interval +.754 m/s (.508 to 1.000), range .140 (.068 to .213), difference +.614 (.385 to .842), p .0002; in squares 1.33 against .47, difference +.86 (.55 to 1.18). Ratio of the means 5.4 plain (1.9 to 15.7 by case), 2.8 in squares (1.5 to 5.2).
 - Wording, by the rule: seven new cases +.615 (.344 to .886), p .0014, with Holm .006: above zero, so "the interval also had the larger effect without a difference between two models".
 - X2 holds: strong less gentle -.011 (-.057 to +.034), p .59. 90% interval -.048 to +.026, inside +-.05, so by the rule "equivalent within .05 m/s" (narrowly; single cases -.155 to +.090). The lead against CONUS404 (.094) is .083 smaller here (.025 to .141), Holm .021.
@@ -1185,9 +1185,13 @@ How the ten-case result will be worded, fixed at the advice of the statistics re
 - Descriptive: larger in every case below .5 km, from .5 to 3 km and from 3 to 10 km (difference .58, .62, .61), for temperature (.145 against .026 K) and vapor (.164 against .024 g/kg). Rain amount: range .19, interval .16, no difference (p .29), unlike against CONUS404; correlation .84 to .66 with 3-hourly data, range of the schemes .07.
 - Values from beyond the driving columns: on average over a gap up to 10.5% at a boundary (west Gulf, both seasons), all with 3-hourly data.
 
-**5. Blended 3-hourly fields in the calm cases** (written 2027-01-01, 02:25, before these runs). In west Gulf summer the search finds 15 and 11 m/s for the first three hours, where the hourly data give 1 to 3 and 5: a false motion, which could make 3-hourly data look worse in calm weather than they are. Same-model test, gentle zone, 3-hourly data, blended, in the three calm cases (Gulf, west Gulf summer, Carolina summer; `run_tr_<case>_davies_f3`).
+**5. Blended 3-hourly fields in the calm cases** (written 2027-01-01, 02:07, before these runs). In west Gulf summer the search finds 15 and 11 m/s for the first three hours, where the hourly data give 1 to 3 and 5: a false motion, which could make 3-hourly data look worse in calm weather than they are. Same-model test, gentle zone, 3-hourly data, blended, in the three calm cases (Gulf, west Gulf summer, Carolina summer; `run_tr_<case>_davies_f3`).
 - Y1. With blended fields the interval still costs more than the range of the four schemes in all three cases.
 - Y2. In west Gulf summer, blended 3-hourly fields are better than moved ones.
+
+**6. 3-hourly fields moved with the velocities of the hourly data** (written 2027-01-01, 02:25, before these runs). The statistics review of draft 7 found that the search often fails over 3 h: in 13 of 40 gaps against CONUS404 (17 of 40 with ERF) the velocity is more than 5 m/s from the mean of the three hourly ones, in January in all four gaps (e.g. 1 and -4 instead of 10 and 3 m/s). Part of the cost of the interval is then the fault of the filling. Ten runs, gentle zone, CONUS404 as source and reference, 3-hourly states, moved with the mean of the three hourly velocities of `c404/build_*.out` and `prep_*.out` (`c404/hvel.py`, folder `v3`, `run_m_<case>_davies_v3`). A user of 3-hourly data does not have these velocities, so this is a lower bound of what the interval costs with one velocity per gap.
+- Z1. The interval still exceeds the range of the four schemes on average over the ten cases (p < .05); the review's estimate from the errors of the files is +.13 to +.14 m/s (.19 with the velocities found).
+- Z2. The interval costs less than with the velocities found, on average and in January.
 
 ## For the paper
 
